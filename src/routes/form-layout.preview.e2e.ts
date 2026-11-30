@@ -49,7 +49,7 @@ test('preview: fields side by side start on one line and are equally tall', asyn
 
 test('preview: a pair ending a two-column section loses both hairlines', async ({ page }) => {
 	await page.setViewportSize({ width: 1280, height: 900 });
-	await page.goto('werkzeuge/bewerbungsverfahren/eintraege/?neu=1', { waitUntil: 'networkidle' });
+	await page.goto('werkzeuge/veranstaltung/eintraege/?neu=1', { waitUntil: 'networkidle' });
 	const borders = await page
 		.locator('#sec-abschluss .cell')
 		.evaluateAll((all) => all.map((c) => getComputedStyle(c).borderBottomWidth));

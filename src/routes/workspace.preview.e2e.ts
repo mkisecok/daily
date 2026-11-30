@@ -21,7 +21,7 @@ test('preview: the Data Act and the BetrVG open with the tools that cite them', 
 	await expect(page.getByRole('heading', { level: 1 })).toContainText(
 		'Vertragsklauseln für den Wechsel'
 	);
-	await expect(page.locator('.cited')).toContainText('Dienstleister wechseln');
+	await expect(page.locator('.cited')).toContainText('Neue Software einführen');
 	await page.goto('normen/betrvg/p-87/');
 	await expect(page.getByRole('heading', { level: 1 })).toContainText('Mitbestimmungsrechte');
 	await expect(page.locator('.cited a').first()).toBeVisible();

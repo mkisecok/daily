@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { choose } from './e2e-helpers.js';
 
 test('preview: a new entry keeps its draft over a reload until saved or discarded', async ({
 	page
@@ -18,19 +19,21 @@ test('preview: a new entry keeps its draft over a reload until saved or discarde
 	await page.reload({ waitUntil: 'networkidle' });
 	await expect(name).toHaveValue('');
 
-	// a tool whose only required field is the name, so the entry saves
-	await page.goto('werkzeuge/standortwechsel/eintraege/?neu=1', { waitUntil: 'networkidle' });
+	// a tool that saves with the name and the kind
+	await page.goto('werkzeuge/schliessung/eintraege/?neu=1', { waitUntil: 'networkidle' });
 	await page.getByLabel('Bezeichnung').fill('Umzug Köln → Berlin');
+	await choose(page.locator('#field-art'), 'umzug');
 	await page.waitForTimeout(600);
 	await page.getByRole('button', { name: 'Speichern' }).click();
 	await expect(page).toHaveURL(/eintrag=/);
-	await page.goto('werkzeuge/standortwechsel/eintraege/?neu=1', { waitUntil: 'networkidle' });
+	await page.goto('werkzeuge/schliessung/eintraege/?neu=1', { waitUntil: 'networkidle' });
 	await expect(page.getByLabel('Bezeichnung')).toHaveValue('');
 });
 
 test('preview: unsaved changes to an entry are offered again on its page', async ({ page }) => {
-	await page.goto('werkzeuge/standortwechsel/eintraege/?neu=1', { waitUntil: 'networkidle' });
+	await page.goto('werkzeuge/schliessung/eintraege/?neu=1', { waitUntil: 'networkidle' });
 	await page.getByLabel('Bezeichnung').fill('Umzug Köln → Berlin');
+	await choose(page.locator('#field-art'), 'umzug');
 	await page.getByRole('button', { name: 'Speichern' }).click();
 	await expect(page).toHaveURL(/eintrag=/);
 

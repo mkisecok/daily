@@ -43,15 +43,11 @@ Phase 0 is done when no row has an open finding of severity "wrong result".
 | Datenpannen erkennen und melden                                                                        | `schulung-datenpanne`            | Schulung    |          |      |          |          | open   |
 | KI im Arbeitsalltag                                                                                    | `schulung-ki`                    | Schulung    |          |      |          |          | open   |
 | Anfragen Betroffener erkennen                                                                          | `schulung-anfragen`              | Schulung    |          |      |          |          | open   |
-| Standortwechsel                                                                                        | `standortwechsel`                | Datenschutz |          |      |          |          | open   |
 | Neue Software einführen                                                                                | `software-einfuehrung`           | Datenschutz |          |      |          |          | open   |
-| Eintritt und Austritt von Beschäftigten                                                                | `personalwechsel`                | Datenschutz |          |      |          |          | open   |
 | Videoüberwachung einrichten                                                                            | `videoueberwachung`              | Datenschutz |          |      |          |          | open   |
 | Website oder Shop starten                                                                              | `website-start`                  | Datenschutz |          |      |          |          | open   |
 | Anfrage der Aufsichtsbehörde                                                                           | `aufsichtsanfrage`               | Datenschutz |          |      |          |          | open   |
 | Homeoffice und mobiles Arbeiten                                                                        | `mobiles-arbeiten`               | Datenschutz |          |      |          |          | open   |
-| Dienstleister wechseln oder Vertrag beenden                                                            | `dienstleisterwechsel`           | Datenschutz |          |      |          |          | open   |
-| Bewerbungsverfahren                                                                                    | `bewerbungsverfahren`            | Datenschutz |          |      |          |          | open   |
 | Newsletter oder Werbekampagne                                                                          | `werbekampagne`                  | Datenschutz |          |      |          |          | open   |
 | Unternehmenskauf und Betriebsübergang                                                                  | `unternehmenskauf`               | Datenschutz |          |      |          |          | open   |
 | Standort schließen oder Geschäft aufgeben                                                              | `schliessung`                    | Datenschutz |          |      |          |          | open   |
@@ -66,10 +62,7 @@ Phase 0 is done when no row has an open finding of severity "wrong result".
 | KI-Nutzungsrichtlinie                                                                                  | `ki-nutzungsrichtlinie`          | KI          |          |      |          |          | open   |
 | AIMS-Gap-Analyse                                                                                       | `aims-gap`                       | KI          |          |      |          |          | open   |
 | KI-Register                                                                                            | `ki-register`                    | KI          |          |      |          |          | open   |
-| KI-Kompetenz                                                                                           | `ki-kompetenz`                   | KI          |          |      |          |          | open   |
 | KI-Tool einführen                                                                                      | `ki-einfuehrung`                 | KI          |          |      |          |          | open   |
-| KI im Personalbereich                                                                                  | `ki-personal`                    | KI          |          |      |          |          | open   |
-| Chatbot auf der Website                                                                                | `chatbot`                        | KI          |          |      |          |          | open   |
 | Vorfallmeldung                                                                                         | `vorfallmeldung`                 | KI          |          |      |          |          | open   |
 | Grundrechte-Folgenabschätzung                                                                          | `grundrechte-folgenabschaetzung` | KI          |          |      |          |          | open   |
 | Auditprogramm                                                                                          | `auditprogramm`                  | Audit       |          |      |          |          | open   |

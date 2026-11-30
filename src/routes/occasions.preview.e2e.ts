@@ -93,39 +93,6 @@ test('preview: introducing an AI tool adds the high-risk duties after a high-ris
 	);
 });
 
-test('preview: a leaver gets the exit points, the gap and the note on access requests', async ({
-	page
-}) => {
-	await page.setViewportSize({ width: 1280, height: 900 });
-	await page.goto('werkzeuge/personalwechsel/eintraege/?neu=1', { waitUntil: 'networkidle' });
-	await page.getByLabel('Person', { exact: true }).fill('P-1042');
-	await page.getByLabel('Vorgang', { exact: true }).click();
-	await page.getByRole('option', { name: 'Austritt' }).click();
-	await page
-		.locator('#sec-vorgang')
-		.getByRole('button', { name: 'Administrative Rechte oder gemeinsam genutzte Zugänge' })
-		.click();
-
-	// the joining part folds, the exit points and the admin point appear
-	await expect(page.locator('#sec-eintritt')).toContainText('Entfällt für den gewählten Umfang.');
-	await expect(page.locator('.check', { hasText: 'Gemeinsam genutzte Passwörter' })).toBeVisible();
-	await expect(page.locator('.check', { hasText: 'Private Inhalte nicht eingesehen' })).toHaveCount(
-		0
-	);
-	await page
-		.locator('.check', { hasText: 'Konten und Zugänge zum letzten Arbeitstag gesperrt' })
-		.getByText('Nein', { exact: true })
-		.click();
-	await page.getByRole('button', { name: 'Speichern' }).click();
-	await expect(page).toHaveURL(/eintrag=/);
-
-	await expect(page.locator('.verdict .headline')).toHaveText('Noch nicht abschließbar.');
-	await expect(page.locator('.verdict')).toContainText(
-		'Austritt: Konten und Zugänge zum letzten Arbeitstag gesperrt'
-	);
-	await expect(page.locator('.verdict')).toContainText('Betroffenenanfrage');
-});
-
 test('preview: video surveillance adds the storage part with recording and asks for the balancing test', async ({
 	page
 }) => {
@@ -264,27 +231,6 @@ test('preview: replacing a cloud provider adds the Data Act switching points', a
 	await expect(page.locator('.verdict')).toContainText('Art. 25, 29 Data Act');
 });
 
-test('preview: a hiring procedure adds the AI part and names the deletion date', async ({
-	page
-}) => {
-	await page.setViewportSize({ width: 1280, height: 900 });
-	await page.goto('werkzeuge/bewerbungsverfahren/eintraege/?neu=1', { waitUntil: 'networkidle' });
-	await page.getByLabel('Stelle', { exact: true }).fill('Buchhaltung');
-	await expect(page.locator('#sec-ki')).toContainText('Entfällt für den gewählten Umfang.');
-	await page
-		.locator('#sec-vorhaben')
-		.getByRole('button', { name: 'KI sichtet, filtert oder bewertet Bewerbungen' })
-		.click();
-	await expect(page.locator('.check', { hasText: 'ein Mensch entscheidet' })).toBeVisible();
-	await page.getByRole('button', { name: 'Speichern' }).click();
-	await expect(page).toHaveURL(/eintrag=/);
-
-	await expect(page.locator('.verdict .headline')).toHaveText('Verfahren läuft.');
-	await expect(page.locator('.verdict')).toContainText(
-		'Noch durchzuführen: Risikoklassifizierung.'
-	);
-});
-
 test('preview: a phone campaign asks for documented consent under § 7a UWG', async ({ page }) => {
 	await page.setViewportSize({ width: 1280, height: 900 });
 	await page.goto('werkzeuge/werbekampagne/eintraege/?neu=1', { waitUntil: 'networkidle' });
@@ -306,45 +252,6 @@ test('preview: a phone campaign asks for documented consent under § 7a UWG', as
 		'Telefon: Einwilligung bei Erteilung dokumentiert'
 	);
 	await expect(page.locator('.verdict')).toContainText('§ 7a UWG');
-});
-
-test('preview: AI for staff names the works council duties and the emotion ban', async ({
-	page
-}) => {
-	await page.setViewportSize({ width: 1280, height: 900 });
-	await page.goto('werkzeuge/ki-personal/eintraege/?neu=1&beispiel=1', {
-		waitUntil: 'networkidle'
-	});
-	await expect(page.locator('.check', { hasText: 'Keine Ableitung von Emotionen' })).toBeVisible();
-	await expect(page.locator('#sec-hochrisiko')).toContainText('Entfällt für den gewählten Umfang.');
-	await page.getByRole('button', { name: 'Speichern' }).click();
-	await expect(page).toHaveURL(/eintrag=/);
-
-	await expect(page.locator('.verdict .headline')).toHaveText('Noch nicht freigabefähig.');
-	await expect(page.locator('.verdict')).toContainText(
-		'Betriebsrat: Mitbestimmung bei technischer'
-	);
-	await expect(page.locator('.verdict')).toContainText(
-		'Noch durchzuführen: Risikoklassifizierung, DSFA-Schwellwertanalyse.'
-	);
-});
-
-test('preview: a self-built chatbot without the AI notice shows the gap and the checks to run', async ({
-	page
-}) => {
-	await page.setViewportSize({ width: 1280, height: 900 });
-	await page.goto('werkzeuge/chatbot/eintraege/?neu=1&beispiel=1', { waitUntil: 'networkidle' });
-	await expect(page.locator('.check', { hasText: 'Grundlage für die Übermittlung' })).toBeVisible();
-	await page.getByRole('button', { name: 'Speichern' }).click();
-	await expect(page).toHaveURL(/eintrag=/);
-
-	await expect(page.locator('.verdict .headline')).toHaveText('Noch nicht startklar.');
-	await expect(page.locator('.verdict')).toContainText(
-		'Transparenz: Klar erkennbar und barrierefrei'
-	);
-	await expect(page.locator('.verdict')).toContainText(
-		'Noch durchzuführen: Risikoklassifizierung, Prüfung der Transparenzpflichten, Drittlandprüfung.'
-	);
 });
 
 test('preview: an asset deal shows the DSK case groups and flags a personal data room', async ({

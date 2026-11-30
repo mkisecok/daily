@@ -27,19 +27,13 @@ import { schulungDatenpanne } from './schulung-datenpanne/tool.js';
 import { schulungGrundlagen } from './schulung-grundlagen/tool.js';
 import { schulungKi } from './schulung-ki/tool.js';
 import { schulungAnfragen } from './schulung-anfragen/tool.js';
-import { standortwechsel } from './standortwechsel/tool.js';
 import { softwareEinfuehrung } from './software-einfuehrung/tool.js';
 import { kiEinfuehrung } from './ki-einfuehrung/tool.js';
-import { personalwechsel } from './personalwechsel/tool.js';
 import { videoueberwachung } from './videoueberwachung/tool.js';
 import { websiteStart } from './website-start/tool.js';
 import { aufsichtsanfrage } from './aufsichtsanfrage/tool.js';
 import { mobilesArbeiten } from './mobiles-arbeiten/tool.js';
-import { dienstleisterwechsel } from './dienstleisterwechsel/tool.js';
-import { bewerbungsverfahren } from './bewerbungsverfahren/tool.js';
 import { werbekampagne } from './werbekampagne/tool.js';
-import { kiPersonal } from './ki-personal/tool.js';
-import { chatbot } from './chatbot/tool.js';
 import { unternehmenskauf } from './unternehmenskauf/tool.js';
 import { schliessung } from './schliessung/tool.js';
 import { veranstaltung } from './veranstaltung/tool.js';
@@ -52,7 +46,6 @@ import { bestandsaufnahme } from './bestandsaufnahme/tool.js';
 import { personalprozesse } from './personalprozesse/tool.js';
 import { loeschkonzept } from './loeschkonzept/tool.js';
 import { schulungsnachweis } from './schulungsnachweis/tool.js';
-import { kiKompetenz } from './ki-kompetenz/tool.js';
 import { vorfallmeldung } from './vorfallmeldung/tool.js';
 import { dsfa } from './dsfa/tool.js';
 import { grundrechteFolgenabschaetzung } from './grundrechte-folgenabschaetzung/tool.js';
@@ -92,15 +85,11 @@ export const tools: readonly ToolManifest[] = [
 	schulungDatenpanne.manifest,
 	schulungKi.manifest,
 	schulungAnfragen.manifest,
-	standortwechsel.manifest,
 	softwareEinfuehrung.manifest,
-	personalwechsel.manifest,
 	videoueberwachung.manifest,
 	websiteStart.manifest,
 	aufsichtsanfrage.manifest,
 	mobilesArbeiten.manifest,
-	dienstleisterwechsel.manifest,
-	bewerbungsverfahren.manifest,
 	werbekampagne.manifest,
 	unternehmenskauf.manifest,
 	schliessung.manifest,
@@ -119,10 +108,7 @@ export const tools: readonly ToolManifest[] = [
 	kiNutzungsrichtlinie.manifest,
 	aimsGap.manifest,
 	kiRegister.manifest,
-	kiKompetenz.manifest,
 	kiEinfuehrung.manifest,
-	kiPersonal.manifest,
-	chatbot.manifest,
 	vorfallmeldung.manifest,
 	grundrechteFolgenabschaetzung.manifest,
 	auditprogramm.manifest,
@@ -223,24 +209,17 @@ const recordTools: Record<string, RecordTool> = {
 	[grundrechteFolgenabschaetzung.manifest.slug]: grundrechteFolgenabschaetzung,
 	[dsfa.manifest.slug]: dsfa,
 	[vorfallmeldung.manifest.slug]: vorfallmeldung,
-	[kiKompetenz.manifest.slug]: kiKompetenz,
 	[schulungsnachweis.manifest.slug]: schulungsnachweis,
 	[loeschkonzept.manifest.slug]: loeschkonzept,
 	[tomKatalog.manifest.slug]: tomKatalog,
 	[sdmWuerfel.manifest.slug]: sdmWuerfel,
-	[standortwechsel.manifest.slug]: standortwechsel,
 	[softwareEinfuehrung.manifest.slug]: softwareEinfuehrung,
 	[kiEinfuehrung.manifest.slug]: kiEinfuehrung,
-	[personalwechsel.manifest.slug]: personalwechsel,
 	[videoueberwachung.manifest.slug]: videoueberwachung,
 	[websiteStart.manifest.slug]: websiteStart,
 	[aufsichtsanfrage.manifest.slug]: aufsichtsanfrage,
 	[mobilesArbeiten.manifest.slug]: mobilesArbeiten,
-	[dienstleisterwechsel.manifest.slug]: dienstleisterwechsel,
-	[bewerbungsverfahren.manifest.slug]: bewerbungsverfahren,
 	[werbekampagne.manifest.slug]: werbekampagne,
-	[kiPersonal.manifest.slug]: kiPersonal,
-	[chatbot.manifest.slug]: chatbot,
 	[unternehmenskauf.manifest.slug]: unternehmenskauf,
 	[schliessung.manifest.slug]: schliessung,
 	[veranstaltung.manifest.slug]: veranstaltung,

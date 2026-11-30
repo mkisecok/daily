@@ -1,14 +1,16 @@
 import { expect, test } from '@playwright/test';
+import { choose } from './e2e-helpers.js';
 
 test('preview: checklist points take ja/nein/entfällt, a note and a due date that becomes a deadline', async ({
 	page
 }) => {
 	await page.setViewportSize({ width: 1280, height: 900 });
-	await page.goto('werkzeuge/standortwechsel/eintraege/?neu=1', { waitUntil: 'networkidle' });
+	await page.goto('werkzeuge/schliessung/eintraege/?neu=1', { waitUntil: 'networkidle' });
 	await page.getByLabel('Bezeichnung').fill('Umzug Köln → Berlin');
+	await choose(page.locator('#field-art'), 'umzug');
 	await page
 		.locator('#sec-vorhaben')
-		.getByRole('button', { name: 'Papierakten und Archiv' })
+		.getByRole('button', { name: 'Papierakten', exact: true })
 		.click();
 
 	// the server room is not part of this move: folded, and marked so in the index
