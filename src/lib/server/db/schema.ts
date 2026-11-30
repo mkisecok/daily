@@ -239,6 +239,10 @@ export const feedSources = pgTable('feed_sources', {
 	failureCount: integer('failure_count').notNull().default(0)
 });
 
+/** one sentence or two per role; a role is left out when title and excerpt say nothing for it */
+export type FeedSummaryLang = { dsb?: string; dev?: string };
+export type FeedSummary = { de: FeedSummaryLang; en: FeedSummaryLang };
+
 /** title, excerpt and link only: never the article body */
 export const feedItems = pgTable(
 	'feed_items',
@@ -254,7 +258,12 @@ export const feedItems = pgTable(
 		publishedAt: timestamp('published_at', { withTimezone: true }).notNull(),
 		fetchedAt: timestamp('fetched_at', { withTimezone: true }).notNull().defaultNow(),
 		lang: text('lang').notNull().default('de'),
-		tags: text('tags').array().notNull().default([])
+		tags: text('tags').array().notNull().default([]),
+		/** AI summary of title and excerpt per role and language; see `feed/summarise.ts` */
+		summary: jsonb('summary').$type<FeedSummary>(),
+		summaryModel: text('summary_model'),
+		/** failed summary calls; the worker gives up after three */
+		summaryAttempts: integer('summary_attempts').notNull().default(0)
 	},
 	(table) => [
 		index('feed_items_published_idx').on(table.publishedAt),

@@ -246,6 +246,7 @@
 		<ol class="list">
 			{#each items as item (item.id)}
 				{@const bookmarked = toggled.get(item.id) ?? item.bookmarked}
+				{@const summary = item.summary?.[data.locale === 'en' ? 'en' : 'de']}
 				<li class="item" data-tier={item.source.tier}>
 					<p class="meta">
 						<span class="source">{item.source.name}</span>
@@ -264,6 +265,24 @@
 					</h3>
 					{#if item.excerpt}
 						<p class="excerpt">{item.excerpt}</p>
+					{/if}
+					{#if summary && (summary.dsb || summary.dev)}
+						<section class="summary" aria-label={m.feed_summary()}>
+							<p class="label">
+								<Icon name="sparkles" size={14} />
+								{m.feed_summary()} <span class="note">{m.feed_summary_note()}</span>
+							</p>
+							<dl>
+								{#if summary.dsb}
+									<dt>{m.feed_summary_dsb()}</dt>
+									<dd>{summary.dsb}</dd>
+								{/if}
+								{#if summary.dev}
+									<dt>{m.feed_summary_dev()}</dt>
+									<dd>{summary.dev}</dd>
+								{/if}
+							</dl>
+						</section>
 					{/if}
 					<div class="foot">
 						<p class="tags">
@@ -623,6 +642,69 @@
 			-webkit-line-clamp: 2;
 			line-clamp: 2;
 			-webkit-box-orient: vertical;
+		}
+
+		/* the AI summary: set apart by a thin rule and a label, so it never reads as the source's text */
+		& .summary {
+			margin-top: 0.6rem;
+			padding: 0.5rem 0 0.1rem 0.85rem;
+			font-size: 14px;
+			line-height: 1.5;
+			border-left: 2px solid var(--rule2);
+
+			& .label {
+				display: flex;
+				flex-wrap: wrap;
+				align-items: center;
+				gap: 0.3rem;
+				font-size: 12px;
+				font-weight: 600;
+				color: var(--ink3);
+
+				& .note {
+					font-weight: 400;
+
+					/* beside the label a dot separates them; on a phone the note takes its own line */
+					&::before {
+						content: '· ';
+					}
+
+					@media (max-width: 40rem) {
+						flex-basis: 100%;
+
+						&::before {
+							content: none;
+						}
+					}
+				}
+			}
+
+			& dl {
+				display: grid;
+				grid-template-columns: max-content minmax(0, 1fr);
+				gap: 0.25rem 0.75rem;
+				margin: 0.35rem 0 0;
+
+				@media (max-width: 40rem) {
+					grid-template-columns: minmax(0, 1fr);
+					gap: 0.1rem;
+
+					& dd + dt {
+						margin-top: 0.35rem;
+					}
+				}
+			}
+
+			& dt {
+				font-weight: 600;
+				color: var(--ink2);
+			}
+
+			& dd {
+				margin: 0;
+				color: var(--ink2);
+				overflow-wrap: anywhere;
+			}
 		}
 
 		/* the authorities and courts lead: a short blue rule and a larger headline */
