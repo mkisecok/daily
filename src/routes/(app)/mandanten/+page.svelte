@@ -3,6 +3,7 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import Icon from '#lib/ui/Icon.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
+	import ClientOverview from '#lib/workspace/ClientOverview.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -20,6 +21,10 @@
 
 {#if form && 'switched' in form && form.switched}
 	<p class="message" role="status">{m.org_switched({ name: form.switched })}</p>
+{/if}
+
+{#if data.overview}
+	<ClientOverview overview={data.overview} activeId={data.activeId} />
 {/if}
 
 <ul class="orgs">

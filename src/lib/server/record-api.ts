@@ -13,6 +13,14 @@ export async function storeFor(locals: App.Locals) {
 	return repository.forOrganisation(locals.organisation.id, locals.user.id);
 }
 
+/**
+ * the record store of an organisation the caller has already checked the
+ * user belongs to, as the overview of all clients does
+ */
+export function storeOf(organisationId: string, userId: string) {
+	return repository.forOrganisation(organisationId, userId);
+}
+
 /** the JSON object body of a request, or 400 */
 export async function readBody(request: Request): Promise<Record<string, unknown>> {
 	const body: unknown = await request.json().catch(() => undefined);

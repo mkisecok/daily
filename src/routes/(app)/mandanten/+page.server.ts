@@ -1,4 +1,4 @@
-import { error, fail } from '@sveltejs/kit';
+import { error, fail, redirect } from '@sveltejs/kit';
 import { ai } from '#lib/server/ai/index.js';
 import { db } from '#lib/server/db/index.js';
 import {
@@ -9,6 +9,8 @@ import {
 	renameOrganisation,
 	setOrganisationAi
 } from '#lib/server/org.js';
+import { clientOverview } from '#lib/server/overview.js';
+import { safeTarget } from '#lib/workspace/clients.js';
 import type { Actions, PageServerLoad, RequestEvent } from './$types';
 
 /** needs a signed-in user and the database; never part of a static build */
@@ -16,8 +18,11 @@ export const prerender = false;
 
 export const load: PageServerLoad = async ({ locals }) => {
 	if (!locals.user) error(401, 'Not signed in');
+	const organisations = await listOrganisations(db, locals.user.id);
 	return {
-		organisations: await listOrganisations(db, locals.user.id),
+		organisations,
+		/** what is due in every organisation; only worth showing with more than one */
+		overview: organisations.length > 1 ? await clientOverview(organisations, locals.user.id) : null,
 		activeId: locals.organisation?.id ?? null,
 		/** the deployment has a model endpoint; without one the switch is not shown */
 		aiAvailable: ai !== null
@@ -44,12 +49,15 @@ export const actions: Actions = {
 		return { switched: org.name };
 	},
 
+	/** switches the active organisation; with `ziel`, goes on to that page of Daily */
 	switch: async (event) => {
 		if (!event.locals.user) error(401, 'Not signed in');
-		const id = (await event.request.formData()).get('id');
+		const form = await event.request.formData();
+		const id = form.get('id');
 		const org = (await listOrganisations(db, event.locals.user.id)).find((o) => o.id === id);
 		if (!org) error(404, 'Organisation not found');
 		remember(event, org.id);
+		if (form.has('ziel')) redirect(303, safeTarget(form.get('ziel')));
 		return { switched: org.name };
 	},
 
