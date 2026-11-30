@@ -27,6 +27,23 @@ export const variables = defineEnvVars({
 		description: 'Bearer token for AI_URL; empty for a gateway without one.',
 		schema: (value) => value || undefined
 	},
+	SMTP_HOST: {
+		description:
+			"SMTP server for Daily's weekly email; empty: Keycloak's KC_SMTP_HOST is used, or no email.",
+		schema: (value) => value || undefined
+	},
+	SMTP_FROM: {
+		description: 'Sender address of the weekly email; empty: KC_SMTP_FROM.',
+		schema: (value) => value || undefined
+	},
+	KC_SMTP_HOST: {
+		description: 'SMTP server Keycloak sends with; the weekly email falls back to it.',
+		schema: (value) => value || undefined
+	},
+	KC_SMTP_FROM: {
+		description: 'Sender address Keycloak uses; the weekly email falls back to it.',
+		schema: (value) => value || undefined
+	},
 	PUBLIC_PREVIEW: {
 		public: true,
 		static: true,

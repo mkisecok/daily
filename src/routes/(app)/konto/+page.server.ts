@@ -1,5 +1,7 @@
 import { error, fail, redirect } from '@sveltejs/kit';
-import { accountOverview, deleteAccount } from '#lib/server/account.js';
+import { KC_SMTP_FROM, KC_SMTP_HOST, SMTP_FROM, SMTP_HOST } from '$app/env/private';
+import { accountOverview, deleteAccount, setWeeklyDigest } from '#lib/server/account.js';
+import { mailConfig } from '#lib/server/mail.js';
 import { buildDeleteAccountUrl } from '#lib/server/auth/login.js';
 import { destroySession } from '#lib/server/auth/session.js';
 import { db } from '#lib/server/db/index.js';
@@ -10,10 +12,21 @@ export const prerender = false;
 
 export const load: PageServerLoad = async ({ locals }) => {
 	if (!locals.user) error(401, 'Not signed in');
-	return { account: await accountOverview(db, locals.user.id) };
+	return {
+		account: await accountOverview(db, locals.user.id),
+		/** the deployment can send email; without SMTP the weekly email is not offered */
+		mailAvailable: mailConfig({ SMTP_HOST, SMTP_FROM, KC_SMTP_HOST, KC_SMTP_FROM }) !== null
+	};
 };
 
 export const actions: Actions = {
+	/** the weekly email of what is due, on or off */
+	wochenbericht: async ({ locals, request }) => {
+		if (!locals.user) error(401, 'Not signed in');
+		const form = await request.formData();
+		await setWeeklyDigest(db, locals.user.id, form.get('an') === 'on');
+		return { digestSaved: true };
+	},
 	/**
 	 * deletes the user's data in Daily, ends the session and hands over to
 	 * Keycloak, where the user confirms deleting the login itself

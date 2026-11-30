@@ -9,6 +9,9 @@
  * After each poll it writes AI summaries for new items when AI_URL and
  * AI_MODEL are set.
  *
+ * On Monday at 07:00 German time it sends the weekly email of what is due
+ * to users who asked for it, when SMTP is configured (SMTP_* or KC_SMTP_*).
+ *
  * Reads DATABASE_URL from the environment. `--once` exits after one pass.
  */
 import cron from 'node-cron';
@@ -17,6 +20,8 @@ import { aiConfig, purgeAiCalls } from '#lib/server/ai/gateway.js';
 import { purgeExpiredSessions } from '#lib/server/auth/purge.js';
 import { runIngest, syncSources } from '#lib/server/feed/ingest.js';
 import { summariseNew } from '#lib/server/feed/summarise.js';
+import { sendDigests } from '#lib/server/digest.js';
+import { createMailer, mailConfig } from '#lib/server/mail.js';
 
 const url = process.env.DATABASE_URL;
 if (!url) {
@@ -26,6 +31,9 @@ if (!url) {
 const db = createDb(url);
 /** null without AI_URL and AI_MODEL: the feed then runs without summaries */
 const ai = aiConfig(process.env);
+/** null without SMTP: no weekly email then */
+const mail = mailConfig(process.env);
+const origin = process.env.APP_ORIGIN ?? process.env.ORIGIN;
 
 function log(line: string) {
 	console.log(`[${new Date().toISOString()}] ${line}`);
@@ -65,4 +73,21 @@ cron.schedule('*/30 * * * *', () => {
 cron.schedule('15 3 * * *', () => {
 	purge().catch((error) => log(`session purge failed: ${error}`));
 });
+if (mail && origin) {
+	const send = createMailer(mail);
+	cron.schedule(
+		'0 7 * * 1',
+		() => {
+			sendDigests(db, send, origin)
+				.then((run) =>
+					log(`weekly email: ${run.sent} sent, ${run.quiet} with nothing due, ${run.failed} failed`)
+				)
+				.catch((error) => log(`weekly email crashed: ${error}`));
+		},
+		{ timezone: 'Europe/Berlin' }
+	);
+	log('scheduled: weekly email on Mondays at 07:00 Europe/Berlin');
+} else {
+	log('weekly email off: SMTP or APP_ORIGIN not set');
+}
 log('scheduled: ingest every 30 minutes, session purge daily at 03:15');

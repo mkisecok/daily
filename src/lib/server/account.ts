@@ -21,7 +21,15 @@ import { listOrganisations, type OrganisationSummary } from './org.js';
 export type AccountOrganisation = OrganisationSummary & { records: number; members: number };
 
 export type AccountOverview = {
-	user: { email: string; displayName: string; locale: string; createdAt: Date; lastLoginAt: Date };
+	user: {
+		email: string;
+		displayName: string;
+		locale: string;
+		createdAt: Date;
+		lastLoginAt: Date;
+		weeklyDigest: boolean;
+		digestSentAt: Date | null;
+	};
 	sessions: { createdAt: Date; expiresAt: Date }[];
 	organisations: AccountOrganisation[];
 };
@@ -46,6 +54,11 @@ async function memberCounts(db: Database, ids: string[]) {
 	return new Map(rows.map((row) => [row.id, row.n]));
 }
 
+/** switches the weekly email of what is due on or off */
+export async function setWeeklyDigest(db: Database, userId: string, on: boolean): Promise<void> {
+	await db.update(users).set({ weeklyDigest: on }).where(eq(users.id, userId));
+}
+
 /** what Daily stores about the user, for the account page */
 export async function accountOverview(db: Database, userId: string): Promise<AccountOverview> {
 	const [user] = await db
@@ -54,7 +67,9 @@ export async function accountOverview(db: Database, userId: string): Promise<Acc
 			displayName: users.displayName,
 			locale: users.locale,
 			createdAt: users.createdAt,
-			lastLoginAt: users.lastLoginAt
+			lastLoginAt: users.lastLoginAt,
+			weeklyDigest: users.weeklyDigest,
+			digestSentAt: users.digestSentAt
 		})
 		.from(users)
 		.where(eq(users.id, userId));

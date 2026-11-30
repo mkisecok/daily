@@ -50,6 +50,13 @@
       "when": 1796030844940,
       "tag": "0006_feed_summaries",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796074660173,
+      "tag": "0007_weekly_digest",
+      "breakpoints": true
     }
   ]
 }

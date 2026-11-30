@@ -10,6 +10,7 @@ import {
 	setOrganisationAi
 } from '#lib/server/org.js';
 import { clientOverview } from '#lib/server/overview.js';
+import { storeOf } from '#lib/server/record-api.js';
 import { safeTarget } from '#lib/workspace/clients.js';
 import type { Actions, PageServerLoad, RequestEvent } from './$types';
 
@@ -18,11 +19,15 @@ export const prerender = false;
 
 export const load: PageServerLoad = async ({ locals }) => {
 	if (!locals.user) error(401, 'Not signed in');
-	const organisations = await listOrganisations(db, locals.user.id);
+	const user = locals.user;
+	const organisations = await listOrganisations(db, user.id);
 	return {
 		organisations,
 		/** what is due in every organisation; only worth showing with more than one */
-		overview: organisations.length > 1 ? await clientOverview(organisations, locals.user.id) : null,
+		overview:
+			organisations.length > 1
+				? await clientOverview(organisations, (id) => storeOf(id, user.id))
+				: null,
 		activeId: locals.organisation?.id ?? null,
 		/** the deployment has a model endpoint; without one the switch is not shown */
 		aiAvailable: ai !== null

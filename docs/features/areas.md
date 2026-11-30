@@ -130,7 +130,10 @@ switch AI on or off per client. With more than one organisation, the page opens 
 glance: per client what is overdue, due this week, open and missing between registers, the client
 with most overdue first, then one list of everything overdue or due this week with its client. Opening
 an entry there switches to that client first. The account page exports a user's data and deletes the
-account.
+account, and switches on the weekly email: on Mondays at 07:00 German time, what is overdue or due that
+week and the gaps between registers, across all the user's organisations. It names deadlines by tool,
+kind, date and client, never by an entry's title, which may hold a data subject's name; with nothing due
+no email goes out.
 
 **Technology.**
 
@@ -138,6 +141,10 @@ account.
 - Backend: organisations and memberships with owner role in Postgres; Keycloak for sign-in; every query is
   scoped to the active organisation. The overview reads each of the user's organisations through the same
   store (`src/lib/server/overview.ts`, counted by `src/lib/workspace/clients.ts`).
+- Weekly email: worded by `src/lib/workspace/digest.ts`, sent by the worker (`src/lib/server/digest.ts`)
+  over SMTP with `nodemailer`; it uses `SMTP_*` or else Keycloak's `KC_SMTP_*`, and stays off without
+  them. `users.weekly_digest` is opt-in; `users.digest_sent_at` keeps a restarted worker from sending
+  twice.
 - Not in the preview: these pages need the server, so the screenshots come from a test page.
 
 **Review.** ✅ Keep: the base of the business model.

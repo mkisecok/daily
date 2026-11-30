@@ -194,6 +194,12 @@
 			through {operator.mailProvider.name}, {operator.mailProvider.seat}, as processor{/if}.
 	</p>
 	<p>
+		If you switch it on under Account, we send you an email on Mondays, the same way, with what is
+		overdue or due that week in your organisations. It names deadlines, tools and organisations, but
+		no entry titles. For this we store whether the email is on and when it was last sent. You can
+		switch it off under Account at any time.
+	</p>
+	<p>
 		The legal basis is Art. 6(1)(b) GDPR (terms of use). We cannot set up an account without an
 		email address and password; you are not obliged to provide anything else.
 	</p>

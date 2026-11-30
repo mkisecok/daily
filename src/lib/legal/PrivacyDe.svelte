@@ -207,6 +207,13 @@
 			über {operator.mailProvider.name}, {operator.mailProvider.seat}, als Auftragsverarbeiter{/if}.
 	</p>
 	<p>
+		Wenn Sie es unter Konto einschalten, schicken wir Ihnen montags eine E-Mail mit dem, was in
+		Ihren Organisationen überfällig oder in der Woche fällig ist, über denselben Weg. Sie nennt
+		Fristen, Werkzeuge und Organisationen, aber keine Titel von Einträgen. Dafür speichern wir, ob
+		die E-Mail eingeschaltet ist und wann sie zuletzt verschickt wurde. Sie können sie unter Konto
+		jederzeit abschalten.
+	</p>
+	<p>
 		Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (Nutzungsvertrag). Ohne E-Mail-Adresse und
 		Passwort können wir kein Konto einrichten; zu weiteren Angaben sind Sie nicht verpflichtet.
 	</p>
