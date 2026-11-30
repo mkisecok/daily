@@ -1,6 +1,7 @@
 /**
  * background worker: polls the news sources every 30 minutes and on start,
- * and deletes expired sessions on start and every night at 03:15.
+ * and deletes expired sessions and old AI call logs on start and every night
+ * at 03:15.
  *
  *   pnpm worker            (development, via tsx)
  *   node build-worker/index.js   (production bundle via pnpm build:worker)
@@ -9,6 +10,7 @@
  */
 import cron from 'node-cron';
 import { createDb } from '#lib/server/db/client.js';
+import { purgeAiCalls } from '#lib/server/ai/gateway.js';
 import { purgeExpiredSessions } from '#lib/server/auth/purge.js';
 import { runIngest, syncSources } from '#lib/server/feed/ingest.js';
 
@@ -36,6 +38,8 @@ async function pass() {
 async function purge() {
 	const deleted = await purgeExpiredSessions(db);
 	log(`expired sessions deleted: ${deleted}`);
+	const calls = await purgeAiCalls(db);
+	log(`old AI call log rows deleted: ${calls}`);
 }
 
 await purge().catch((error) => log(`session purge failed: ${error}`));

@@ -9,7 +9,8 @@ import {
 	createClientOrganisation,
 	listOrganisations,
 	renameOrganisation,
-	resolveOrganisation
+	resolveOrganisation,
+	setOrganisationAi
 } from './org.js';
 
 /** runs against the compose Postgres through `pnpm test:db`; see records.db.spec.ts */
@@ -77,5 +78,13 @@ describe.skipIf(!url)('organisations (Postgres)', () => {
 		const [row] = await db.select().from(organisations).where(eq(organisations.id, client.id));
 		expect(row.name).toBe('Mandant B');
 		expect(await renameOrganisation(db, otherId, client.id, 'Übernahme')).toBe(false);
+	});
+
+	it('starts with AI off and lets only owners switch it', async () => {
+		const [, client] = await listOrganisations(db, userId);
+		expect(client.aiEnabled).toBe(false);
+		expect(await setOrganisationAi(db, otherId, client.id, true)).toBe(false);
+		expect(await setOrganisationAi(db, userId, client.id, true)).toBe(true);
+		expect((await listOrganisations(db, userId))[1].aiEnabled).toBe(true);
 	});
 });

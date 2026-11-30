@@ -32,6 +32,8 @@ export const organisations = pgTable('organisations', {
 	id: uuid('id').primaryKey().defaultRandom(),
 	name: text('name').notNull(),
 	kind: organisationKind('kind').notNull(),
+	/** an owner switched on AI drafts; off by default, nothing of this organisation goes to a model */
+	aiEnabled: boolean('ai_enabled').notNull().default(false),
 	createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
 });
 
@@ -181,6 +183,37 @@ export const deadlines = pgTable(
 		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
 	},
 	(table) => [index('deadlines_org_due_idx').on(table.organisationId, table.doneAt, table.dueAt)]
+);
+
+/* ---------- ai ---------- */
+
+/**
+ * one call to the AI model: who, for what and how much, never the text
+ * itself (Art. 5(1)(c) DSGVO). `organisation_id` is null for public text such
+ * as news items. Rows older than 90 days are deleted by the worker.
+ */
+export const aiCalls = pgTable(
+	'ai_calls',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		organisationId: uuid('organisation_id').references(() => organisations.id, {
+			onDelete: 'cascade'
+		}),
+		userId: uuid('user_id').references(() => users.id, { onDelete: 'set null' }),
+		purpose: text('purpose').notNull(),
+		model: text('model').notNull(),
+		inputChars: integer('input_chars').notNull(),
+		outputChars: integer('output_chars').notNull().default(0),
+		/** distinct values replaced by placeholders before sending */
+		pseudonymised: integer('pseudonymised').notNull().default(0),
+		/** placeholders in the reply that could not be written back */
+		leftover: integer('leftover').notNull().default(0),
+		ok: boolean('ok').notNull(),
+		/** short reason when not ok, e.g. `HTTP 429` or `timeout` */
+		error: text('error'),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(table) => [index('ai_calls_org_idx').on(table.organisationId, table.createdAt)]
 );
 
 /* ---------- feed ---------- */

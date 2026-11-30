@@ -8,6 +8,8 @@
 	let { data, form }: PageProps = $props();
 
 	let renaming = $state<string | null>(null);
+
+	const activeOrg = $derived(data.organisations.find((org) => org.id === data.activeId));
 </script>
 
 <svelte:head>
@@ -73,6 +75,31 @@
 		</li>
 	{/each}
 </ul>
+
+{#if data.aiAvailable && activeOrg}
+	<section class="ai card" aria-labelledby="ai-title">
+		<h2 id="ai-title">{m.org_ai_title()}</h2>
+		<p>{m.org_ai_intro({ name: activeOrg.name })}</p>
+		<div class="toolbar">
+			<span class="badge" class:primary={activeOrg.aiEnabled}>
+				{activeOrg.aiEnabled ? m.org_ai_on() : m.org_ai_off()}
+			</span>
+			{#if activeOrg.role === 'owner'}
+				<form method="post" action="?/ai" use:enhance>
+					<input type="hidden" name="id" value={activeOrg.id} />
+					{#if !activeOrg.aiEnabled}
+						<input type="hidden" name="enabled" value="on" />
+					{/if}
+					<button type="submit" class:quiet={activeOrg.aiEnabled}>
+						{activeOrg.aiEnabled ? m.org_ai_disable() : m.org_ai_enable()}
+					</button>
+				</form>
+			{:else}
+				<span class="note">{m.org_ai_owner_only()}</span>
+			{/if}
+		</div>
+	</section>
+{/if}
 
 <form method="post" action="?/create" class="create card" use:enhance>
 	<label class="daily-label" for="new-name">{m.org_add()}</label>
@@ -190,6 +217,27 @@
 			overflow: hidden;
 			clip-path: inset(50%);
 			white-space: nowrap;
+		}
+	}
+
+	.ai {
+		display: grid;
+		gap: 0.75rem;
+		margin-top: 1.5rem;
+
+		& h2 {
+			font-size: 17px;
+		}
+
+		& p {
+			max-width: 65ch;
+			font-size: 14px;
+			color: var(--ink2);
+		}
+
+		& .note {
+			font-size: 13px;
+			color: var(--ink3);
 		}
 	}
 

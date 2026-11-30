@@ -14,6 +14,16 @@
 
 	const missing = '[missing]';
 	const date = $derived(new Date(version).toLocaleDateString('en-GB', { dateStyle: 'long' }));
+	/** the processors named under recipients, joined as a sentence */
+	const processorList = $derived(
+		new Intl.ListFormat('en', { type: 'conjunction' }).format([
+			'Hetzner as host',
+			...(operator.mailProvider ? [`${operator.mailProvider.name} for sending emails`] : []),
+			...(operator.aiProvider
+				? [`${operator.aiProvider.name} (${operator.aiProvider.seat}) for AI drafts`]
+				: [])
+		])
+	);
 </script>
 
 <p class="lead">
@@ -200,6 +210,16 @@
 		process them on your behalf. You or your client remain the controller; we conclude a data
 		processing agreement with you under Art. 28 GDPR.
 	</p>
+	{#if operator.aiProvider}
+		<p>
+			AI drafts are switched off until an owner of an organisation switches them on under “Client
+			organisations”. Our server then sends the text you request a draft for to the AI model of
+			{operator.aiProvider.name} ({operator.aiProvider.region}). Before that we replace names,
+			addresses, identifiers and special categories under Art. 9 GDPR with placeholders. We log only
+			the time, purpose, model and text length, not the text. The provider may not use the data for
+			its own purposes or for training.
+		</p>
+	{/if}
 {/if}
 
 <h2>{preview ? 5 : 7}. Tools that work only in the browser</h2>
@@ -223,8 +243,7 @@
 	<p>The recipient is GitHub as host (see 3). We do not pass on data beyond that.</p>
 {:else}
 	<p>
-		The only recipients are our processors: Hetzner as host{#if operator.mailProvider}
-			and {operator.mailProvider.name} for sending emails{/if}. We do not transfer data to third
+		The only recipients are our processors: {processorList}. We do not transfer data to third
 		countries, sell data or pass it on for advertising. We disclose data to authorities only where
 		the law requires it.
 	</p>
@@ -236,6 +255,9 @@
 	<ul>
 		<li>Server logs: 7 days.</li>
 		<li>Sessions: until they expire, at most 30 days; deleted the following night.</li>
+		{#if operator.aiProvider}
+			<li>Log of AI calls (without text): 90 days.</li>
+		{/if}
 		<li>
 			Account and content: until you delete the account. Organisations that belong only to you are
 			deleted with all their content.

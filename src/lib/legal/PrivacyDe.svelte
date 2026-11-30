@@ -14,6 +14,16 @@
 
 	const missing = '[fehlt]';
 	const date = $derived(new Date(version).toLocaleDateString('de-DE', { dateStyle: 'long' }));
+	/** the processors named under recipients, joined as a sentence */
+	const processorList = $derived(
+		new Intl.ListFormat('de', { type: 'conjunction' }).format([
+			'Hetzner als Hoster',
+			...(operator.mailProvider ? [`${operator.mailProvider.name} für den E-Mail-Versand`] : []),
+			...(operator.aiProvider
+				? [`${operator.aiProvider.name} (${operator.aiProvider.seat}) für KI-Entwürfe`]
+				: [])
+		])
+	);
 </script>
 
 <p class="lead">
@@ -213,6 +223,16 @@
 		Mandanten, verarbeiten wir diese in Ihrem Auftrag. Verantwortlich bleiben Sie bzw. Ihr Mandant;
 		dafür schließen wir mit Ihnen einen Vertrag zur Auftragsverarbeitung nach Art. 28 DSGVO.
 	</p>
+	{#if operator.aiProvider}
+		<p>
+			KI-Entwürfe sind ausgeschaltet, bis die Inhaberin oder der Inhaber einer Organisation sie
+			unter „Mandanten“ einschaltet. Dann schickt unser Server den Text, für den Sie einen Entwurf
+			anfordern, an das KI-Modell von {operator.aiProvider.name} ({operator.aiProvider.region}).
+			Namen, Adressen, Kennnummern und besondere Kategorien nach Art. 9 DSGVO ersetzen wir vorher
+			durch Platzhalter. Wir protokollieren nur Zeitpunkt, Zweck, Modell und Textlänge, nicht den
+			Text. Der Anbieter darf die Daten nicht für eigene Zwecke oder zum Training nutzen.
+		</p>
+	{/if}
 {/if}
 
 <h2>{preview ? 5 : 7}. Werkzeuge, die nur im Browser arbeiten</h2>
@@ -238,8 +258,7 @@
 	</p>
 {:else}
 	<p>
-		Empfänger sind nur unsere Auftragsverarbeiter: Hetzner als Hoster{#if operator.mailProvider}
-			und {operator.mailProvider.name} für den E-Mail-Versand{/if}. Wir übermitteln keine Daten in
+		Empfänger sind nur unsere Auftragsverarbeiter: {processorList}. Wir übermitteln keine Daten in
 		Drittländer, verkaufen keine Daten und geben sie nicht zu Werbezwecken weiter. An Behörden geben
 		wir Daten nur, wenn wir gesetzlich dazu verpflichtet sind.
 	</p>
@@ -254,6 +273,9 @@
 	<ul>
 		<li>Server-Protokolle: 7 Tage.</li>
 		<li>Sitzungen: bis zum Ablauf, spätestens 30 Tage; danach in der folgenden Nacht gelöscht.</li>
+		{#if operator.aiProvider}
+			<li>Protokoll der KI-Aufrufe (ohne Text): 90 Tage.</li>
+		{/if}
 		<li>
 			Konto und Inhalte: bis Sie das Konto löschen. Organisationen, die nur Ihnen gehören, werden
 			mit allen Inhalten gelöscht.
