@@ -19,6 +19,8 @@ import { dsfaHead } from './dsfa/print.js';
 import IncidentPrint from './vorfallmeldung/IncidentPrint.svelte';
 import { incidentHead } from './vorfallmeldung/print.js';
 import type { Answers, ToolManifest } from './types.js';
+import AudiencePrint from './vvt/AudiencePrint.svelte';
+import { audiences } from './vvt/audience.js';
 import NoticePrint from './vvt/NoticePrint.svelte';
 import { noticeHead as vvtNoticeHead, noticeReady } from './vvt/notice.js';
 import VvtPrint from './vvt/VvtPrint.svelte';
@@ -135,6 +137,28 @@ export const alsoPrints: Partial<
 		when: (record) => noticeReady(record.data),
 		letter: (record, organisation) => vvtNoticeHead(record, organisation, getLocale())
 	}
+};
+
+/** what a register's document for one group of its entries gets */
+export type AudiencePrintProps = RegisterPrintProps & { group: string };
+
+/**
+ * a document a register prints for a group its entries share, chosen next
+ * to "Drucken", such as the VVT's privacy notice for all employees
+ */
+export const audiencePrints: Partial<
+	Record<
+		string,
+		{
+			/** the menu's button */
+			label: () => string;
+			/** the groups the live entries offer */
+			choices: (records: StoredRecord[], locale: string) => { value: string; label: string }[];
+			component: Component<AudiencePrintProps>;
+		}
+	>
+> = {
+	vvt: { label: m.records_print_audience, choices: audiences, component: AudiencePrint }
 };
 
 /** what a questionnaire result printed as a document of its own gets */

@@ -34,7 +34,7 @@
 	import Verdict from '#lib/tools/_shared/Verdict.svelte';
 	import { recordAssists } from '#lib/tools/assists.js';
 	import { recordDashboards } from '#lib/tools/dashboards.js';
-	import { alsoPrints, entryPrints, registerPrints } from '#lib/tools/prints.js';
+	import { alsoPrints, audiencePrints, entryPrints, registerPrints } from '#lib/tools/prints.js';
 	import ConfirmDialog from '#lib/ui/ConfirmDialog.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import Select from '#lib/ui/form/Select.svelte';
@@ -76,6 +76,26 @@
 		return !print.when || print.when(detail.record) ? print : undefined;
 	});
 	let printingAlso = $state(false);
+	// a register's document for one group of its entries, such as the VVT's notice for employees
+	const Audience = $derived(audiencePrints[data.definition.slug]);
+	const audienceChoices = $derived(
+		Audience && data.view === 'list' && !data.archived ? Audience.choices(records, locale) : []
+	);
+	let audience = $state<string | null>(null);
+	/** `?gruppe=<group>` opens the list with that group's document on paper */
+	const printedGroup = $derived(
+		audience ??
+			audienceChoices.find((c) => c.value === page.url.searchParams.get('gruppe'))?.value ??
+			null
+	);
+	let audienceOpen = $state(false);
+
+	async function printAudience(group: string) {
+		audienceOpen = false;
+		audience = group;
+		await tick();
+		window.print();
+	}
 	const Print = $derived(
 		AlsoPrint && (printingAlso || page.url.searchParams.get('druck') === AlsoPrint.id)
 			? AlsoPrint
@@ -292,7 +312,12 @@
 	{/if}
 {/snippet}
 
-<svelte:window onafterprint={() => (printingAlso = false)} />
+<svelte:window
+	onafterprint={() => {
+		printingAlso = false;
+		audience = null;
+	}}
+/>
 
 <svelte:head>
 	<title>{text(data.tool.name)} — Daily</title>
@@ -310,6 +335,19 @@
 	{#if shown.length > 0}
 		<button type="button" class="quiet" onclick={exportCsv}>{m.records_csv()}</button>
 		<button type="button" class="quiet" onclick={() => window.print()}>{m.records_print()}</button>
+	{/if}
+	{#if Audience && audienceChoices.length > 0}
+		<details class="audience" bind:open={audienceOpen}>
+			<summary class="button quiet">{Audience.label()}</summary>
+			<div class="menu">
+				<p class="hint">{m.records_print_audience_hint()}</p>
+				{#each audienceChoices as choice (choice.value)}
+					<button type="button" class="quiet" onclick={() => printAudience(choice.value)}
+						>{choice.label}</button
+					>
+				{/each}
+			</div>
+		</details>
 	{/if}
 	<a class="button quiet" href={resolve(archived ? listPath : archivePath)}>
 		{archived ? m.records_show_current() : m.records_show_archived()}
@@ -678,7 +716,16 @@
 			{/if}
 		{/if}
 	</section>
-	{#if shown.length > 0}
+	{#if Audience && printedGroup}
+		<Audience.component
+			definition={data.definition}
+			tool={data.tool}
+			{records}
+			group={printedGroup}
+			organisation={data.organisation?.name}
+			details={data.details}
+		/>
+	{:else if shown.length > 0}
 		<RegisterPrint
 			definition={data.definition}
 			tool={data.tool}
@@ -692,6 +739,50 @@
 {/if}
 
 <style>
+	/* the groups a register prints a document for, opening below its button */
+	.audience {
+		position: relative;
+
+		& summary {
+			list-style: none;
+			cursor: pointer;
+
+			&::-webkit-details-marker {
+				display: none;
+			}
+		}
+
+		& .menu {
+			position: absolute;
+			top: calc(100% + 0.4rem);
+			right: 0;
+			z-index: 5;
+			display: grid;
+			gap: 2px;
+			width: max-content;
+			max-width: min(20rem, calc(100vw - 2rem));
+			padding: 0.4rem;
+			background: var(--sheet);
+			border: 1px solid var(--rule2);
+			border-radius: var(--radius-card);
+			box-shadow: var(--shadow-raised);
+
+			& .hint {
+				padding: 0.3rem 0.5rem 0.4rem;
+				font-size: 12.5px;
+				color: var(--ink3);
+			}
+
+			& button {
+				justify-content: flex-start;
+				margin: 0;
+				text-align: left;
+				border: 0;
+				box-shadow: none;
+			}
+		}
+	}
+
 	/* soft navy info cards: the preview notice and status messages */
 	.local,
 	.message {
