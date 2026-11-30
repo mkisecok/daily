@@ -12,7 +12,7 @@
 	import { applyListQuery, readListQuery, writeListQuery } from '#lib/records/listing.js';
 	import { getStore } from '#lib/records/store/index.js';
 	import type { StoreError } from '#lib/records/store/types.js';
-	import type { StoredRecord } from '#lib/records/types.js';
+	import type { RecordData, StoredRecord } from '#lib/records/types.js';
 	import DeadlineList from '#lib/records/ui/DeadlineList.svelte';
 	import { downloadText } from '#lib/records/ui/download.js';
 	import PrintRegister from '#lib/records/ui/PrintRegister.svelte';
@@ -286,8 +286,10 @@
 	}
 </script>
 
-{#snippet assist(apply: (patch: FormValues) => void)}
-	{#if Assist}<Assist definition={data.definition} {apply} />{/if}
+{#snippet assist(apply: (patch: FormValues) => void, current: RecordData)}
+	{#if Assist}
+		<Assist definition={data.definition} {apply} data={current} details={data.details} />
+	{/if}
 {/snippet}
 
 <svelte:window onafterprint={() => (printingAlso = false)} />

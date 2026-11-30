@@ -304,6 +304,16 @@ export const definition: RecordToolDefinition = {
 						}
 					],
 					cite: { law: 'DSGVO', ref: 'Art. 34 Abs. 3' }
+				},
+				{
+					id: 'benachrichtigung_text',
+					type: 'textarea',
+					label: L('Text der Benachrichtigung', 'Text of the communication'),
+					help: L(
+						'Was die Betroffenen erhalten haben, in klarer und einfacher Sprache; zum Nachweis nach Art. 33 Abs. 5.',
+						'What the data subjects received, in clear and plain language; kept as evidence under Art. 33(5).'
+					),
+					cite: { law: 'DSGVO', ref: 'Art. 34 Abs. 2' }
 				}
 			]
 		},

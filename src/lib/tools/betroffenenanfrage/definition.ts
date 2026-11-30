@@ -215,6 +215,16 @@ export const definition: RecordToolDefinition = {
 					cite: { law: 'DSGVO', ref: 'Art. 12 Abs. 4' }
 				},
 				{
+					id: 'antwort_text',
+					type: 'textarea',
+					label: L('Text des Antwortschreibens', 'Text of the reply'),
+					help: L(
+						'Was die Person erhalten hat, zum Nachweis. Die Auskunft nach Art. 15 entsteht beim Drucken.',
+						'What the person received, kept as evidence. The access reply under Art. 15 comes from printing.'
+					),
+					cite: { law: 'DSGVO', ref: 'Art. 12 Abs. 1' }
+				},
+				{
 					id: 'antwort_am',
 					type: 'datetime',
 					label: L('Antwort versandt am', 'Reply sent on'),

@@ -11,20 +11,15 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import type { FormValues } from '#lib/records/ui/inputs.js';
 	import { formatValue } from '#lib/records/format.js';
-	import type { FieldValue, RecordToolDefinition } from '#lib/records/types.js';
+	import type { FieldValue } from '#lib/records/types.js';
 	import { fieldById } from '#lib/records/validate.js';
 	import { text } from '#lib/tools/i18n.js';
 	import Icon from '#lib/ui/Icon.svelte';
 	import { noteId } from '../../records/checks.js';
+	import type { AssistProps } from '../assists.js';
 	import { noteFor, type Suggestion } from './contract.js';
 
-	let {
-		definition,
-		apply
-	}: {
-		definition: RecordToolDefinition;
-		apply: (patch: FormValues) => void;
-	} = $props();
+	let { definition, apply }: AssistProps = $props();
 
 	type Phase =
 		| { kind: 'idle' }
