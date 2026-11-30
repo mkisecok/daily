@@ -2,14 +2,16 @@
 
 Reviewed on 30 November 2026 against one question: does a data protection or AI officer, working for
 small and mid-sized clients, need this tool often enough, or for a legal duty, to justify keeping it?
-Nothing is deleted yet. The list below is a proposal; every removal waits for the owner's decision.
+The owner decided on 30 November 2026 to delete the retired tools only; the merges and niche tools
+stay as they are for now.
 
 ## Summary
 
-- **8 retired tools: delete the code.** They are hidden from the catalogue and only kept so that old
-  entries stay readable. Production has never run, so no customer has such entries. Removing them takes
-  out about 500 form fields of code that is still built, tested and translated.
-- **2 tools: merge.** SDM-Würfel overlaps the TOM catalogue and the DPIA. Beratungsvermerke overlap
+- **7 retired tools: deleted.** They were hidden from the catalogue and only kept so that old entries
+  stayed readable. Production has never run, so no customer had such entries.
+- **1 retired tool kept: KI und DSGVO.** It is hidden from the catalogue, but KI einführen attaches it
+  as the check “KI und DSGVO (bei personenbezogenen Daten)”, so it is still in use.
+- **2 tools: merge proposed, not done.** SDM-Würfel overlaps the TOM catalogue and the DPIA. Beratungsvermerke overlap
   Vorgang and Notizen.
 - **8 tools: niche, your call.** Legally correct but for a narrow audience: high-risk AI providers,
   ISO 42001, M&A, site closures, model training, developers. Keep them if your clients include that
@@ -22,18 +24,18 @@ Regulation (EU) 2026/1744 (in force since 27 July 2026). High-risk duties under 
 law yet: the Council agreed its mandate on 21 October 2026, and Parliament has no position. No tool
 needs to change for it now.
 
-## Retired tools (proposal: delete)
+## Retired tools
 
-| Tool                                                                 | Why it can go                                            |
-| -------------------------------------------------------------------- | -------------------------------------------------------- |
-| Standortwechsel (`standortwechsel`)                                  | Replaced by Standort schließen/verlegen (schliessung).   |
-| Eintritt und Austritt von Beschäftigten (`personalwechsel`)          | Replaced by Personalprozesse.                            |
-| Dienstleister wechseln oder Vertrag beenden (`dienstleisterwechsel`) | Covered by the AVV check and Software einführen.         |
-| Bewerbungsverfahren (`bewerbungsverfahren`)                          | Replaced by Personalprozesse.                            |
-| KI und DSGVO (`ki-dsgvo-schnittstelle`)                              | Covered by KI einführen and the DPIA.                    |
-| KI-Kompetenz (`ki-kompetenz`)                                        | Replaced by Schulungsnachweis and the AI lesson.         |
-| KI im Personalbereich (`ki-personal`)                                | Covered by Risikoklassifizierung and Betreiberpflichten. |
-| Chatbot auf der Website (`chatbot`)                                  | Covered by KI einführen and Transparenzpflichten.        |
+| Tool                                                                 | Decision                                                                             |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| Standortwechsel (`standortwechsel`)                                  | Deleted; replaced by Standort: Umzug oder Schließung (`schliessung`).                |
+| Eintritt und Austritt von Beschäftigten (`personalwechsel`)          | Deleted; replaced by Personalprozesse.                                               |
+| Dienstleister wechseln oder Vertrag beenden (`dienstleisterwechsel`) | Deleted; covered by the AVV check and Software einführen.                            |
+| Bewerbungsverfahren (`bewerbungsverfahren`)                          | Deleted; replaced by Personalprozesse.                                               |
+| KI-Kompetenz (`ki-kompetenz`)                                        | Deleted; replaced by Schulungsnachweis and the AI lesson.                            |
+| KI im Personalbereich (`ki-personal`)                                | Deleted; covered by KI einführen, Risikoklassifizierung and Betreiberpflichten.      |
+| Chatbot auf der Website (`chatbot`)                                  | Deleted; covered by KI einführen and Transparenzpflichten.                           |
+| KI und DSGVO (`ki-dsgvo-schnittstelle`)                              | **Kept**: KI einführen attaches it as a check. Remove only together with that field. |
 
 ## Active tools
 
