@@ -59,7 +59,7 @@ async function answerEverything(page: Page) {
 			return { name: pick.name, value: pick.value };
 		});
 		if (!next) return;
-		await page.locator(`input[name="${next.name}"][value="${next.value}"]`).check({ force: true });
+		await page.locator(`input[name="${next.name}"][value="${next.value}"]`).check();
 	}
 }
 
@@ -424,7 +424,7 @@ test('print: the AI usage policy prints as a policy to sign, not as a Prüfberic
 		p_council: 'yes'
 	};
 	for (const [name, value] of Object.entries(answers)) {
-		await page.locator(`input[name="answer.${name}"][value="${value}"]`).check({ force: true });
+		await page.locator(`input[name="answer.${name}"][value="${value}"]`).check();
 	}
 	await page.getByRole('button', { name: 'Auswerten' }).click();
 	await page.emulateMedia({ media: 'print' });
