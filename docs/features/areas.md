@@ -1,0 +1,140 @@
+# Areas
+
+The pages around the tools. Technology common to all of them is described in the
+[overview](README.md#how-daily-is-built).
+
+## Start page and tool catalogue
+
+**Business need.** A DPO starting the day needs to see what is due and find the right tool for what just
+happened, without knowing its name.
+
+**What it does.** The start page shows the next deadlines and open matters. The catalogue under
+Werkzeuge lists all tools by area, and "Was steht an?" offers 27 everyday situations ("A data breach
+happened", "Someone asks for access", "We are introducing an AI tool") that open the right tool. A
+command palette (Ctrl K) searches tools, entries and provisions.
+
+**Technology.**
+
+- Frontend: `src/routes/+page.svelte`, `src/routes/werkzeuge/+page.svelte`, situations in
+  `src/lib/tools/situations.ts`, the palette in `src/lib/ui`.
+- Backend: deadlines from `/api/deadlines`; in the preview from browser storage.
+- Business rules: situations with a running deadline come first.
+
+**Review.** ✅ Keep: the entry point.
+
+<p><img src="img/area-start-1.jpg" width="32%" alt="Start page"> <img src="img/area-start-2.jpg" width="32%" alt="Tool catalogue"> <img src="img/area-start-3.jpg" width="32%" alt="Situations in the catalogue"></p>
+
+## Nachrichten (news)
+
+**Business need.** A DPO must follow authorities, courts and legislators, but reads dozens of sites.
+
+**What it does.** One feed of titles and short excerpts from eight sources (EDPB, CJEU, BfDI, state
+authorities and the trade press), tagged by law (GDPR, AI Act, BDSG, …) and kind (fine, ruling,
+guidance, …). Items can be saved as a note. With AI on, each item gets two summary lines, one for DPOs
+and one for developers.
+
+**Technology.**
+
+- Frontend: `src/routes/nachrichten`.
+- Backend: the worker fetches the feeds every 30 minutes (`src/lib/server/feed`), stores items in
+  Postgres, tags them by rules and, with AI configured, summarises new items.
+- Business rules: only title, excerpt and link are kept; the text stays with the source.
+
+**Review.** ✅ Keep: a daily reason to open Daily.
+
+<p><img src="img/area-news-1.jpg" width="32%" alt="News feed"> <img src="img/area-news-2.jpg" width="32%" alt="More news items"> <img src="img/area-news-3.jpg" width="32%" alt="News filtered by AI Act"></p>
+
+## Normen (legal texts)
+
+**Business need.** Advice must rest on the exact wording of the law, and tools must cite it.
+
+**What it does.** GDPR, AI Act, Data Act, BDSG, TDDDG and BetrVG with contents, recitals, cross-links
+and, for each provision, the tools that cite it. Full-text search across all laws. With AI on, a
+question in plain words is answered only from the provisions Daily finds, each one linked.
+
+**Technology.**
+
+- Frontend: `src/routes/normen`, search index loaded on demand (`/normen/suche/de.json`).
+- Backend: texts as JSON in `src/lib/normen/data`; AI questions via `/api/ai/normen`.
+- Business rules: a weekly GitHub workflow checks that the EU texts are still the versions in force
+  and opens an issue when not; BDSG and TDDDG are checked locally.
+
+**Review.** ✅ Keep: every tool's citations depend on it.
+
+<p><img src="img/area-norms-1.jpg" width="32%" alt="Search in all laws"> <img src="img/area-norms-2.jpg" width="32%" alt="Contents of the GDPR"> <img src="img/area-norms-3.jpg" width="32%" alt="Art. 6 GDPR with citing tools"></p>
+
+## Notizen (notes)
+
+**Business need.** Not everything is a register entry: phone calls, ideas, a news item to follow up.
+
+**What it does.** Free notes per organisation, linkable to entries and news items.
+
+**Technology.** A record tool without workflow (`src/lib/notes`), stored like any entry.
+
+**Review.** ✅ Keep. Beratungsvermerke overlap with it; see the [review](review.md).
+
+<p><img src="img/area-notes-1.jpg" width="32%" alt="Notes list"> <img src="img/area-notes-2.jpg" width="32%" alt="New note"> <img src="img/area-deadlines-1.jpg" width="32%" alt="Deadlines"></p>
+
+## Fristen (deadlines)
+
+**Business need.** Data protection is full of deadlines: 72 hours for a breach, one month for a
+request, review dates. Missing one is the most common avoidable failure.
+
+**What it does.** Every deadline from every tool in one list, overdue first, with a badge in the menu
+and a calendar file (ICS) to subscribe or import.
+
+**Technology.**
+
+- Frontend: `src/routes/fristen`.
+- Backend: `/api/deadlines` gathers the deadlines each tool's `engine.ts` derives from its entries.
+- Business rules: deadlines are computed, never typed in, so they follow the entry's state.
+
+**Review.** ✅ Keep: one of Daily's main promises. The third screenshot above shows it.
+
+## Berichte (reports)
+
+**Business need.** A DPO reports to management at least once a year (Art. 38(3), 39(1) GDPR), and audits
+need period reports.
+
+**What it does.** A report for a period and area (all, data protection, AI, audit): entries per tool,
+states, ratings, overdue and coming deadlines, saved assessments; with a free preface and outlook,
+printed as PDF. With AI on, the preface can be drafted as a management summary from the figures.
+
+**Technology.**
+
+- Frontend: `src/routes/berichte`, composed in the browser by `src/lib/reports/compose.ts`.
+- Backend: entries from the store; saved assessments from `/api/runs`; AI summary via `/api/ai/bericht`.
+
+**Review.** ✅ Keep.
+
+<p><img src="img/area-reports-1.jpg" width="32%" alt="Report settings"> <img src="img/area-reports-2.jpg" width="32%" alt="Report content"> <img src="img/area-organisation-1.jpg" width="32%" alt="Organisation details"></p>
+
+## Organisation
+
+**Business need.** Letters, lessons and prints need the organisation's name, DPO and contacts, typed
+once.
+
+**What it does.** The organisation's details (name, address, DPO, contacts for requests and breaches)
+fill the placeholders in letters, lessons and prints. Backup and restore of all entries as one file.
+
+**Technology.** `src/routes/organisation`, slots in `src/lib/organisation`; backup via `/api/backup`.
+
+**Review.** ✅ Keep. The third screenshot of the reports row shows it.
+
+## Mandanten (clients) and Konto (account)
+
+**Business need.** An external DPO works for many clients and must keep their data strictly apart.
+
+**What it does.** Your own organisation plus clients; create them, switch between them, and (as owner)
+switch AI on or off per client. The account page exports a user's data and deletes the account.
+
+**Technology.**
+
+- Frontend: `src/routes/(app)/mandanten`, `src/routes/(app)/konto`.
+- Backend: organisations and memberships with owner role in Postgres; Keycloak for sign-in; every query is
+  scoped to the active organisation.
+- Not in the preview: these pages need the server, so the screenshots come from a test page.
+
+**Review.** ✅ Keep: the base of the business model.
+
+<p><img src="img/area-clients-1.jpg" width="32%" alt="Clients with AI off"> <img src="img/area-clients-2.jpg" width="32%" alt="Clients with AI on"> <img src="img/area-clients-3.jpg" width="32%" alt="Clients on a phone"></p>
