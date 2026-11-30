@@ -18,6 +18,11 @@ export type Operator = {
 	authority?: { name: string; url: string };
 	/** who sends Keycloak's mails (verification, password reset) */
 	mailProvider?: { name: string; seat: string };
+	/**
+	 * the processor running the AI model behind AI_URL; set together with
+	 * AI_URL, since the privacy notice names it (Art. 13(1)(e) DSGVO)
+	 */
+	aiProvider?: { name: string; seat: string; region: string };
 };
 
 export const OPERATOR: Operator = {

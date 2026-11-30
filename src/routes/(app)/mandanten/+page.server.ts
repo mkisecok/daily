@@ -1,11 +1,13 @@
 import { error, fail } from '@sveltejs/kit';
+import { ai } from '#lib/server/ai/index.js';
 import { db } from '#lib/server/db/index.js';
 import {
 	cleanName,
 	createClientOrganisation,
 	listOrganisations,
 	ORG_COOKIE,
-	renameOrganisation
+	renameOrganisation,
+	setOrganisationAi
 } from '#lib/server/org.js';
 import type { Actions, PageServerLoad, RequestEvent } from './$types';
 
@@ -16,7 +18,9 @@ export const load: PageServerLoad = async ({ locals }) => {
 	if (!locals.user) error(401, 'Not signed in');
 	return {
 		organisations: await listOrganisations(db, locals.user.id),
-		activeId: locals.organisation?.id ?? null
+		activeId: locals.organisation?.id ?? null,
+		/** the deployment has a model endpoint; without one the switch is not shown */
+		aiAvailable: ai !== null
 	};
 };
 
@@ -58,5 +62,16 @@ export const actions: Actions = {
 		if (!name) return fail(400, { action: 'rename' as const, id, invalid: true });
 		if (!(await renameOrganisation(db, locals.user.id, id, name))) error(403, 'Not an owner');
 		return { renamed: id };
+	},
+
+	ai: async ({ request, locals }) => {
+		if (!locals.user) error(401, 'Not signed in');
+		if (!ai) error(404, 'AI is not set up');
+		const form = await request.formData();
+		const id = form.get('id');
+		if (typeof id !== 'string') error(400, 'id missing');
+		const enabled = form.get('enabled') === 'on';
+		if (!(await setOrganisationAi(db, locals.user.id, id, enabled))) error(403, 'Not an owner');
+		return { ai: enabled };
 	}
 };

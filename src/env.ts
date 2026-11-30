@@ -14,6 +14,19 @@ export const variables = defineEnvVars({
 			return value.replace(/\/$/, '');
 		}
 	},
+	AI_URL: {
+		description:
+			'Chat completions URL of an OpenAI-compatible model endpoint, hosted in the EU. Empty: no AI features.',
+		schema: (value) => value || undefined
+	},
+	AI_MODEL: {
+		description: 'Model name sent to AI_URL.',
+		schema: (value) => value || undefined
+	},
+	AI_KEY: {
+		description: 'Bearer token for AI_URL; empty for a gateway without one.',
+		schema: (value) => value || undefined
+	},
 	PUBLIC_PREVIEW: {
 		public: true,
 		static: true,
