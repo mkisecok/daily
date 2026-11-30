@@ -1,6 +1,6 @@
 # Data protection tools
 
-27 tools. Screenshots come from the public preview with each tool’s example; see [the overview](README.md) for how Daily is built and how to refresh them.
+26 tools. Screenshots come from the public preview with each tool’s example; see [the overview](README.md) for how Daily is built and how to refresh them.
 
 | Tool                                                                                  | Kind          | Review              |
 | ------------------------------------------------------------------------------------- | ------------- | ------------------- |
@@ -26,7 +26,6 @@
 | [Veranstaltung mit Fotos und Gästeliste](#veranstaltung-mit-fotos-und-gästeliste)     | Workflow      | ✅ Keep             |
 | [Hinweisgebersystem einrichten](#hinweisgebersystem-einrichten)                       | Workflow      | ✅ Keep             |
 | [Vorgänge](#vorgänge)                                                                 | Workflow      | ✅ Keep             |
-| [Beratungsvermerke](#beratungsvermerke)                                               | Register      | 🔁 Merge            |
 | [Bestandsaufnahme](#bestandsaufnahme)                                                 | Workflow      | ✅ Keep             |
 | [Personalprozesse](#personalprozesse)                                                 | Workflow      | ✅ Keep             |
 | [Löschkonzept](#löschkonzept)                                                         | Register      | ✅ Keep             |
@@ -540,47 +539,23 @@
 
 **Business need.** A consultant needs one list of open matters per client: next step and due date.
 
-**What it does.** Your own work in hand: each matter with a running number, who it is for, the next step and by when. Open matters and steps due show on the start page.
+**What it does.** Your own work in hand: each matter with a running number, who it is for, what was asked and recommended and whether it was followed, the next step and by when. Open matters and steps due show on the start page. The advice section was a tool of its own (Beratungsvermerke) until 30 November 2026; further conversations go into notes on the matter, and asking again is the next step with a date.
 
-**What you fill in.** Sections: Matter; Next step; Filing.
+**What you fill in.** Sections: Matter; Advice; Next step; Filing.
 
 **What you get.** A saved entry with history, deadlines, print.
 
 **Technology.**
 
-- Frontend: generic record UI (`RecordForm`, record view, list) built from `src/lib/tools/vorgang/definition.ts` (10 fields in 3 sections); an example entry (“Beispiel laden”); print view.
+- Frontend: generic record UI (`RecordForm`, record view, list) built from `src/lib/tools/vorgang/definition.ts` (16 fields in 4 sections); an example entry (“Beispiel laden”); print view.
 - Backend: records via `/api/records` in Postgres (Drizzle), per organisation, with history; in the static preview in browser storage; deadlines via `/api/deadlines`, shown under Fristen and in reports.
 - Business rules: workflow Open → Waiting → Done with checked transitions; `engine.ts` derives the deadlines.
 
-**Legal basis.** DSGVO Art. 39 Abs. 1 lit. a, b.
+**Legal basis.** DSGVO Art. 39 Abs. 1 lit. a, b, Art. 38 Abs. 1.
 
-**Review.** Daily work list; links to deadlines.
+**Review.** Daily work list; links to deadlines. Took over the advice memos.
 
 <p><img src="img/vorgang-1.jpg" width="32%" alt="Vorgänge, screenshot 1"> <img src="img/vorgang-2.jpg" width="32%" alt="Vorgänge, screenshot 2"> <img src="img/vorgang-3.jpg" width="32%" alt="Vorgänge, screenshot 3"></p>
-
-## Beratungsvermerke
-
-`beratungsvermerk` · Register · beta · **🔁 Merge**
-
-**Business need.** Advice given should be documented: question, recommendation, recipient, implementation.
-
-**What it does.** What was asked, what was recommended, to whom and when, and was it followed? Memos per piece of advice, filed under a matter, with a reminder to ask again.
-
-**What you fill in.** Sections: Occasion; Advice; What became of it.
-
-**What you get.** A saved entry with history, deadlines, print.
-
-**Technology.**
-
-- Frontend: generic record UI (`RecordForm`, record view, list) built from `src/lib/tools/beratungsvermerk/definition.ts` (12 fields in 3 sections); an example entry (“Beispiel laden”); print view.
-- Backend: records via `/api/records` in Postgres (Drizzle), per organisation, with history; in the static preview in browser storage; deadlines via `/api/deadlines`, shown under Fristen and in reports.
-- Business rules: `engine.ts` derives the deadlines.
-
-**Legal basis.** DSGVO Art. 39 Abs. 1 lit. a.
-
-**Review.** Overlaps Vorgang (matters) and Notizen (notes); a third note-like register. Merge into Vorgang as an advice note.
-
-<p><img src="img/beratungsvermerk-1.jpg" width="32%" alt="Beratungsvermerke, screenshot 1"> <img src="img/beratungsvermerk-2.jpg" width="32%" alt="Beratungsvermerke, screenshot 2"> <img src="img/beratungsvermerk-3.jpg" width="32%" alt="Beratungsvermerke, screenshot 3"></p>
 
 ## Bestandsaufnahme
 

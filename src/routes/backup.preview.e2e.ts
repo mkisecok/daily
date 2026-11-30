@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
-import { choose, pickDate } from './e2e-helpers.js';
+import { choose } from './e2e-helpers.js';
 
 test('preview: a backup brings the entries and their links back into a cleared browser', async ({
 	page
@@ -9,12 +9,9 @@ test('preview: a backup brings the entries and their links back into a cleared b
 	await page.locator('#field-bezeichnung').fill('Videoüberwachung Lager');
 	await page.getByRole('button', { name: 'Speichern' }).click();
 	await expect(page).toHaveURL(/eintrag=/);
-	await page.goto('werkzeuge/beratungsvermerk/eintraege/?neu=1', { waitUntil: 'networkidle' });
-	await page.locator('#field-betreff').fill('Speicherdauer der Aufnahmen');
-	await pickDate(page, 'Datum', '2026-11-13');
+	await page.goto('werkzeuge/bestandsaufnahme/eintraege/?neu=1', { waitUntil: 'networkidle' });
+	await page.locator('#field-organisation').fill('Lager Nord');
 	await choose(page.locator('#field-vorgang'), { label: 'Videoüberwachung Lager' });
-	await page.locator('#field-frage').fill('30 Tage speichern?');
-	await page.locator('#field-empfehlung').fill('72 Stunden.');
 	await page.getByRole('button', { name: 'Speichern' }).click();
 	await expect(page).toHaveURL(/eintrag=/);
 
@@ -50,7 +47,7 @@ test('preview: a backup brings the entries and their links back into a cleared b
 		.getByRole('link', { name: /Videoüberwachung Lager/ })
 		.first()
 		.click();
-	await expect(page.locator('section.links')).toContainText('Speicherdauer der Aufnahmen');
+	await expect(page.locator('section.links')).toContainText('Lager Nord');
 
 	// a file from elsewhere is refused
 	await page.goto('organisation/', { waitUntil: 'networkidle' });

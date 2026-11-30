@@ -40,7 +40,6 @@ import { hinweisgebersystem } from './hinweisgebersystem/tool.js';
 import { modelltraining } from './modelltraining/tool.js';
 import { auditvorbereitung } from './auditvorbereitung/tool.js';
 import { vorgang } from './vorgang/tool.js';
-import { beratungsvermerk } from './beratungsvermerk/tool.js';
 import { bestandsaufnahme } from './bestandsaufnahme/tool.js';
 import { personalprozesse } from './personalprozesse/tool.js';
 import { loeschkonzept } from './loeschkonzept/tool.js';
@@ -96,7 +95,6 @@ export const tools: readonly ToolManifest[] = [
 	modelltraining.manifest,
 	auditvorbereitung.manifest,
 	vorgang.manifest,
-	beratungsvermerk.manifest,
 	bestandsaufnahme.manifest,
 	personalprozesse.manifest,
 	loeschkonzept.manifest,
@@ -224,7 +222,6 @@ const recordTools: Record<string, RecordTool> = {
 	[modelltraining.manifest.slug]: modelltraining,
 	[auditvorbereitung.manifest.slug]: auditvorbereitung,
 	[vorgang.manifest.slug]: vorgang,
-	[beratungsvermerk.manifest.slug]: beratungsvermerk,
 	[bestandsaufnahme.manifest.slug]: bestandsaufnahme,
 	[personalprozesse.manifest.slug]: personalprozesse,
 	[avvPruefung.manifest.slug]: avvPruefung,

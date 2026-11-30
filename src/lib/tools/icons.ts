@@ -35,7 +35,6 @@ export const TOOL_ICONS: Record<string, IconName> = {
 	modelltraining: 'brain',
 	auditvorbereitung: 'zoom-check',
 	vorgang: 'archive',
-	beratungsvermerk: 'notes',
 	bestandsaufnahme: 'binoculars',
 	personalprozesse: 'id-badge',
 	loeschkonzept: 'trash-x',

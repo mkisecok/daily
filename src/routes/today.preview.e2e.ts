@@ -9,7 +9,7 @@ test('preview: the start page shows what is due and which cases are open', async
 	await expect(today).toContainText('Kein offener Vorgang');
 	await expect(
 		today.getByRole('navigation', { name: 'Neu anlegen' }).getByRole('link')
-	).toHaveCount(8);
+	).toHaveCount(7);
 
 	// a breach known since yesterday: its 72 hours run out this week
 	await today.getByRole('link', { name: 'Datenpanne' }).click();

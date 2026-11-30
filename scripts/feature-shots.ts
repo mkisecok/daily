@@ -39,7 +39,6 @@ const TOOLS: Record<string, 'example' | 'record' | 'questionnaire' | 'lesson' | 
 	modelltraining: 'example',
 	auditvorbereitung: 'example',
 	vorgang: 'example',
-	beratungsvermerk: 'example',
 	bestandsaufnahme: 'example',
 	personalprozesse: 'example',
 	loeschkonzept: 'example',
