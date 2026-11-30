@@ -30,7 +30,10 @@ which technology carries it. Each tool has three screenshots from the public pre
 | Preview        | The same app as a static build on GitHub Pages: no server, records in the browser                                                                                                                | `PUBLIC_PREVIEW`, `.github/workflows/pages.yml`         |
 | Operations     | Docker image on GHCR, Caddy for TLS, Keycloak and Postgres in one Compose stack on a Hetzner server                                                                                              | `infra/`, `.github/workflows/image.yml`                 |
 
-Tools come in five kinds, and the kind decides most of the technology:
+Tools come in five kinds, and the kind decides most of the technology. Every form of more than one
+section, of a register, workflow or questionnaire, has an index of its sections (Abschnitte) beside it,
+or in the action bar on narrow screens, showing how far each section is filled
+(`src/lib/ui/sections`).
 
 - **Questionnaire**: questions revealed step by step, a verdict from `engine.ts`, printable; signed-in
   users save runs, and a run can be attached to a record (for example a risk class into the AI register).
