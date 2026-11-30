@@ -2,7 +2,8 @@ import type { SearchEntry } from '../server/normen.js';
 
 export type SearchHit = { entry: SearchEntry; score: number; snippet: string };
 
-const fold = (s: string) =>
+/** lower case without accents, ß as ss: how search compares text */
+export const fold = (s: string) =>
 	s
 		.toLowerCase()
 		.normalize('NFD')

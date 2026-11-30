@@ -5,6 +5,7 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { lawById } from '#lib/normen/laws.js';
+	import AskCard from '#lib/normen/ui/AskCard.svelte';
 	import { search, type SearchHit } from '#lib/normen/search.js';
 	import type { SearchEntry } from '#lib/server/normen.js';
 	import { text } from '#lib/tools/i18n.js';
@@ -83,6 +84,7 @@
 		{/if}
 		{#if hits.length > LIMIT}<p class="status more">{m.normen_more({ count: LIMIT })}</p>{/if}
 	{/if}
+	{#if data.aiAsk}<AskCard />{/if}
 </section>
 
 <ol class="laws">
