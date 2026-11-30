@@ -30,7 +30,7 @@ test('preview: a remembered answer returns when a part is asked again', async ({
 	const first = page.locator('fieldset.row').first();
 	await first.getByText('Ja', { exact: true }).click();
 	const employment = page.locator('input[name="answer.h_employment"][value="yes"]');
-	await employment.check({ force: true });
+	await employment.check();
 	// an Annex III area reveals the Art. 6(3) exception
 	await expect(page.locator('input[name="answer.x_procedural"]').first()).toBeAttached();
 
@@ -44,12 +44,12 @@ test('preview: transparency asks only the part of the role and follow-ups after 
 	page
 }) => {
 	await page.goto('werkzeuge/transparenzpflichten/pruefen/', { waitUntil: 'networkidle' });
-	await page.locator('input[name="answer.r_provider"][value="no"]').check({ force: true });
-	await page.locator('input[name="answer.r_deployer"][value="yes"]').check({ force: true });
+	await page.locator('input[name="answer.r_provider"][value="no"]').check();
+	await page.locator('input[name="answer.r_deployer"][value="yes"]').check();
 	await expect(page.locator('input[name="answer.a_interaction"]')).toHaveCount(0);
 	await expect(page.locator('input[name="answer.r_existing"]')).toHaveCount(0);
 	await expect(page.locator('input[name="answer.b_artistic"]')).toHaveCount(0);
-	await page.locator('input[name="answer.b_deepfake"][value="yes"]').check({ force: true });
+	await page.locator('input[name="answer.b_deepfake"][value="yes"]').check();
 	await expect(page.locator('input[name="answer.b_artistic"]').first()).toBeAttached();
 
 	await answerAll(page, () => 'no');

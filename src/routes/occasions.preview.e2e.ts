@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { answerAll } from './e2e-helpers.js';
 
 test('preview: introducing software links the DPIA screening and attaches its result', async ({
 	page
@@ -34,11 +35,7 @@ test('preview: introducing software links the DPIA screening and attaches its re
 		.getByRole('link', { name: /Prüfung durchführen/ })
 		.click();
 	await expect(page.getByText('Prüfung für den Eintrag „Bewerbermanagement“')).toBeVisible();
-	const names = await page
-		.locator('input[type=radio]')
-		.evaluateAll((inputs) => [...new Set(inputs.map((i) => (i as HTMLInputElement).name))]);
-	for (const name of names)
-		await page.locator(`input[name="${name}"][value="no"]`).check({ force: true });
+	await answerAll(page, () => 'no');
 	await page.getByRole('button', { name: 'Auswerten' }).click();
 	await page.getByRole('button', { name: 'In Neue Software einführen übernehmen' }).click();
 
