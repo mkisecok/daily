@@ -1,6 +1,6 @@
 import { and, desc, eq, gte, inArray, lt, sql } from 'drizzle-orm';
 import type { Database } from '../db/client.js';
-import { bookmarks, feedItems, feedSources } from '../db/schema.js';
+import { bookmarks, feedItems, feedSources, type FeedSummary } from '../db/schema.js';
 
 export type FeedFilter = {
 	/** exclusive upper bound for publishedAt (pagination by day) */
@@ -17,6 +17,8 @@ export type FeedRow = {
 	publishedAt: Date;
 	lang: string;
 	tags: string[];
+	/** AI summary in both languages, null until the worker wrote one */
+	summary: FeedSummary | null;
 	source: { slug: string; name: string; region: string; tier: number };
 	bookmarked: boolean;
 };
@@ -59,6 +61,7 @@ export async function listFeed(
 			publishedAt: feedItems.publishedAt,
 			lang: feedItems.lang,
 			tags: feedItems.tags,
+			summary: feedItems.summary,
 			sourceSlug: feedSources.slug,
 			sourceName: feedSources.name,
 			sourceRegion: feedSources.region,
@@ -79,6 +82,7 @@ export async function listFeed(
 		publishedAt: row.publishedAt,
 		lang: row.lang,
 		tags: row.tags,
+		summary: row.summary ?? null,
 		source: {
 			slug: row.sourceSlug,
 			name: row.sourceName,

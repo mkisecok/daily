@@ -66,6 +66,7 @@ async function load() {
 				publishedAt: item.publishedAt,
 				lang: source.lang,
 				tags,
+				summary: null,
 				source: { slug: source.slug, name: source.name, region: source.region, tier: source.tier },
 				bookmarked: false
 			});
