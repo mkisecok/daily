@@ -32,6 +32,7 @@
 	import { getRecordTool } from '#lib/tools/registry.js';
 	import ToolMeta from '#lib/tools/_shared/ToolMeta.svelte';
 	import Verdict from '#lib/tools/_shared/Verdict.svelte';
+	import { recordAssists } from '#lib/tools/assists.js';
 	import { recordDashboards } from '#lib/tools/dashboards.js';
 	import { alsoPrints, entryPrints, registerPrints } from '#lib/tools/prints.js';
 	import ConfirmDialog from '#lib/ui/ConfirmDialog.svelte';
@@ -59,6 +60,7 @@
 		}))
 	);
 	const Dashboard = $derived(recordDashboards[data.definition.slug]);
+	const Assist = $derived(data.aiDrafts ? recordAssists[data.definition.slug] : undefined);
 	// a register with a document of its own prints that instead of the Registerauszug
 	const RegisterPrint = $derived(registerPrints[data.definition.slug] ?? PrintRegister);
 	// an entry with a document of its own prints that instead of the Vorgangsblatt
@@ -284,6 +286,10 @@
 	}
 </script>
 
+{#snippet assist(apply: (patch: FormValues) => void)}
+	{#if Assist}<Assist definition={data.definition} {apply} />{/if}
+{/snippet}
+
 <svelte:window onafterprint={() => (printingAlso = false)} />
 
 <svelte:head>
@@ -384,6 +390,7 @@
 			draftKey={newDraftKey}
 			onsave={create}
 			oncancel={() => goto(resolve(listPath))}
+			assist={Assist ? assist : undefined}
 		/>
 	{/key}
 {:else if data.view === 'detail'}
@@ -499,6 +506,7 @@
 					draftKey={draftKey.record(slug, record.id)}
 					version={record.version}
 					onsave={(input, values) => save(record, input, values)}
+					assist={Assist ? assist : undefined}
 					oncancel={() => {
 						pendingDropped = record.id;
 						editing = false;
