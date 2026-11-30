@@ -2,7 +2,7 @@
 	@component
 	"Heute" on the start page: what is overdue or due this week, the open
 	cases (requests, breaches, findings) with the deadline that presses most,
-	and a quick start for the tasks that come up most. Loads from the record
+	gaps between the registers, and a quick start for the tasks that come up most. Loads from the record
 	store in the browser, so it shows in the preview and when signed in.
 -->
 <script lang="ts">
@@ -21,6 +21,8 @@
 	import { getRecordTool, getTool } from '#lib/tools/registry.js';
 	import Icon from '#lib/ui/Icon.svelte';
 	import { CASE_TOOLS, QUICK_START, dueNow, openCases, sortCases, type OpenCase } from './today.js';
+	import Gaps from './Gaps.svelte';
+	import { GAP_TOOLS, registerGaps, type Gap } from './gaps.js';
 
 	const locale = getLocale();
 	const now = new Date();
@@ -28,6 +30,7 @@
 	let loaded = $state(false);
 	let deadlines = $state<Deadline[]>([]);
 	let cases = $state<OpenCase[]>([]);
+	let gaps = $state<Gap[]>([]);
 
 	onMount(() => {
 		(async () => {
@@ -39,8 +42,10 @@
 					return tool ? openCases(tool.definition, await store.list(slug)) : [];
 				})
 			);
+			const registers = await Promise.all(GAP_TOOLS.map((slug) => store.list(slug)));
 			deadlines = all;
 			cases = sortCases(lists.flat(), all);
+			gaps = registerGaps(Object.fromEntries(GAP_TOOLS.map((slug, i) => [slug, registers[i]])));
 			loaded = true;
 		})();
 	});
@@ -110,6 +115,14 @@
 		</section>
 	</div>
 
+	{#if gaps.length > 0}
+		<section class="card block gaps" aria-labelledby="today-gaps">
+			<h3 id="today-gaps"><Icon name="alert-triangle" size={18} />{m.gaps_title()}</h3>
+			<p class="quiet intro">{m.gaps_intro()}</p>
+			<Gaps {gaps} limit={5} />
+		</section>
+	{/if}
+
 	<nav class="quick" aria-label={m.today_quick()}>
 		<h3>{m.today_quick()}</h3>
 		<ul>
@@ -165,6 +178,14 @@
 		& .quiet {
 			font-size: 14px;
 			color: var(--ink2);
+		}
+
+		& .gaps {
+			margin-top: 1.25rem;
+
+			& .intro {
+				margin: -0.4rem 0 0.75rem;
+			}
 		}
 
 		& .more {

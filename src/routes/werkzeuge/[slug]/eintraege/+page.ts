@@ -37,7 +37,8 @@ export type Start =
  * `?eintrag=<id>` shows a record, `?neu=1` the empty form, otherwise the
  * list; `?archiviert=1` lists the archived records instead. With `?neu=1`,
  * `&vorlage=<id>` starts from a copy of that entry and `&beispiel=1` from
- * the tool's example.
+ * the tool's example; `&bezug=<field>:<id>` points a reference field to
+ * that entry, as when a gap between registers is closed.
  */
 export const load: PageLoad = async ({ params, data, url, depends }) => {
 	const tool = getTool(params.slug);
@@ -122,6 +123,12 @@ export const load: PageLoad = async ({ params, data, url, depends }) => {
 		} else if (url.searchParams.get('beispiel') === '1' && definition.example) {
 			prefill = definition.example;
 			start = { kind: 'example' };
+		}
+		const [field, target] = (url.searchParams.get('bezug') ?? '').split(':');
+		const reference = field ? fieldById(definition, field) : undefined;
+		if (reference?.type === 'reference' && target) {
+			const linked = await store.get(target);
+			if (linked?.record.toolSlug === reference.tool) prefill = { ...prefill, [field]: target };
 		}
 		if (definition.numbering) {
 			// a new entry never takes over a number, also not from a copy or the example
