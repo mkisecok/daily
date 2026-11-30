@@ -1,5 +1,4 @@
 import type { RecordView } from '../../records/types.js';
-import { GOALS } from '../tom-katalog/definition.js';
 import type { Localized } from '../types.js';
 
 const L = (de: string, en: string): Localized => ({ de, en });
@@ -32,8 +31,16 @@ export const EBENEN = [
 	{ id: 'e3', n: 3, title: L('Infrastruktur', 'Infrastructure') }
 ] as const;
 
-/** the seven protection goals, as the TOM catalogue names them */
-export const ZIELE = GOALS.map((goal) => ({ id: goal.id, title: goal.title }));
+/** the seven protection goals of the SDM, in its order */
+export const ZIELE = [
+	{ id: 'vertraulichkeit', title: L('Vertraulichkeit', 'Confidentiality') },
+	{ id: 'integritaet', title: L('Integrität', 'Integrity') },
+	{ id: 'verfuegbarkeit', title: L('Verfügbarkeit', 'Availability') },
+	{ id: 'datenminimierung', title: L('Datenminimierung', 'Data minimisation') },
+	{ id: 'nichtverkettung', title: L('Nichtverkettung', 'Unlinkability') },
+	{ id: 'transparenz', title: L('Transparenz', 'Transparency') },
+	{ id: 'intervenierbarkeit', title: L('Intervenierbarkeit', 'Intervenability') }
+] as const;
 
 /** how far a goal is met in one cell; `entfaellt` when the cell does not apply */
 export type CellStatus = 'umgesetzt' | 'teilweise' | 'luecke' | 'offen' | 'entfaellt';
@@ -45,6 +52,111 @@ export const LEVEL_STATUS: { value: Exclude<CellStatus, 'offen'>; label: Localiz
 	{ value: 'luecke', label: L('Lücke', 'Gap') },
 	{ value: 'entfaellt', label: L('Nicht relevant', 'Not relevant') }
 ];
+
+/**
+ * what a goal typically asks for on each level, after SDM V3.1a, part C and
+ * D2.6 b): the same goal takes a different form in the business process,
+ * the application and the infrastructure
+ */
+export const REQUIREMENTS: Record<string, [Localized, Localized, Localized]> = {
+	vertraulichkeit: [
+		L(
+			'Rollen und Befugnisse fachlich festlegen, Beschäftigte auf Vertraulichkeit verpflichten.',
+			'Define roles and authorisations, bind staff to confidentiality.'
+		),
+		L(
+			'Rollen- und Rechtekonzept in der Anwendung, Authentisierung der Nutzenden.',
+			'Role and permission concept in the application, user authentication.'
+		),
+		L(
+			'Verschlüsselung bei Übertragung und Speicherung, Härtung, getrennte Netze.',
+			'Encryption in transit and at rest, hardening, separated networks.'
+		)
+	],
+	integritaet: [
+		L(
+			'Vier-Augen-Prinzip und fachliche Plausibilitätsprüfung.',
+			'Four-eyes principle and plausibility checks.'
+		),
+		L(
+			'Eingabeprüfungen und Änderungsprotokoll in der Anwendung.',
+			'Input validation and change log in the application.'
+		),
+		L(
+			'Prüfsummen, Schreibschutz, Schutz vor Schadsoftware.',
+			'Checksums, write protection, malware protection.'
+		)
+	],
+	verfuegbarkeit: [
+		L(
+			'Vertretungsregeln und Notfallabläufe im Fachverfahren.',
+			'Deputy rules and emergency procedures in the business process.'
+		),
+		L('Wiederanlauf der Anwendung, Export der Daten.', 'Restart of the application, data export.'),
+		L(
+			'Datensicherung, getestete Wiederherstellung, Redundanz.',
+			'Backups, tested restore, redundancy.'
+		)
+	],
+	datenminimierung: [
+		L(
+			'Je Zweck die erforderlichen Daten und Löschfristen festlegen.',
+			'Set the necessary data and retention periods per purpose.'
+		),
+		L(
+			'Nur erforderliche Felder, datenschutzfreundliche Voreinstellungen, Pseudonymisierung.',
+			'Only necessary fields, privacy-friendly defaults, pseudonymisation.'
+		),
+		L(
+			'Automatisierte Löschung, auch in Protokollen und Sicherungen.',
+			'Automated deletion, including logs and backups.'
+		)
+	],
+	nichtverkettung: [
+		L(
+			'Zweckbindung und getrennte Zuständigkeiten festlegen.',
+			'Set purpose limitation and separate responsibilities.'
+		),
+		L(
+			'Mandantentrennung, keine zweckfremden Schnittstellen.',
+			'Tenant separation, no interfaces for other purposes.'
+		),
+		L(
+			'Getrennte Datenbanken oder Netze, kontrollierte Schnittstellen.',
+			'Separate databases or networks, controlled interfaces.'
+		)
+	],
+	transparenz: [
+		L(
+			'Information der Betroffenen, Dokumentation des Verfahrens, fachliche Nachweise.',
+			'Informing data subjects, documenting the procedure, business-level evidence.'
+		),
+		L(
+			'Fachliches Protokoll der Verarbeitungsschritte in der Anwendung.',
+			'Business log of the processing steps in the application.'
+		),
+		L('Technisches Protokoll, etwa in der Datenbank.', 'Technical log, e.g. in the database.')
+	],
+	intervenierbarkeit: [
+		L(
+			'Abläufe für Auskunft, Berichtigung, Löschung und Widerspruch.',
+			'Procedures for access, rectification, erasure and objection.'
+		),
+		L(
+			'Funktionen zum Berichtigen, Sperren, Löschen und Exportieren.',
+			'Functions to rectify, restrict, erase and export.'
+		),
+		L(
+			'Löschen und Einschränken lassen sich auch technisch durchsetzen.',
+			'Erasure and restriction can be enforced technically as well.'
+		)
+	]
+};
+
+export const VORGANG_OPTIONS = VORGAENGE.map((v) => ({
+	value: v.id,
+	label: L(`${v.title.de} (${v.code})`, `${v.title.en} (${v.code})`)
+}));
 
 /** the worse status wins when cells are combined */
 const WEIGHT: Record<CellStatus, number> = {
@@ -93,7 +205,7 @@ export function levelStatus(record: RecordView, goal: string, level: string): Ce
 }
 
 const LEVELS = EBENEN.map((e) => e.id);
-const GOAL_IDS = ZIELE.map((z) => z.id);
+const GOAL_IDS: string[] = ZIELE.map((z) => z.id);
 
 /**
  * reads an entry once and judges its cells. A gap recorded for an operation
@@ -195,6 +307,15 @@ export function cells(record: RecordView, axis: Axis): CellStatus[][][] {
 	);
 }
 
+/** a high or very high protection requirement */
+export const highRisk = (record: RecordView) =>
+	record.data.schutzbedarf === 'hoch' || record.data.schutzbedarf === 'sehr_hoch';
+
 /** the default x axis: phases suffice for a normal risk, a high one needs all nine groups */
 export const defaultAxis = (record: RecordView): Axis =>
-	record.data.risikostufe === 'hoch' ? 'vorgaenge' : 'phasen';
+	highRisk(record) ? 'vorgaenge' : 'phasen';
+
+/** whether the entry uses the cube at all: an operation chosen or a level rated */
+export const usesCube = (record: RecordView) =>
+	activeVorgaenge(record).length > 0 ||
+	ZIELE.some((z) => EBENEN.some((e) => levelStatus(record, z.id, e.id) !== 'offen'));

@@ -488,7 +488,7 @@ test('preview: the privacy notice describes the preview, not the signed-in app',
 
 test('preview: the tool catalogue narrows by search and area', async ({ page }) => {
 	await page.goto('werkzeuge/', { waitUntil: 'networkidle' });
-	await expect(page.locator('li.tile')).toHaveCount(50);
+	await expect(page.locator('li.tile')).toHaveCount(49);
 
 	await page.getByRole('searchbox', { name: 'Werkzeuge durchsuchen' }).fill('Art. 35');
 	await expect(page.locator('.bento')).toBeHidden();
@@ -621,7 +621,7 @@ test('preview: a DPIA shows its risk picture before and after measures', async (
 	expect(download.suggestedFilename()).toMatch(/^dsfa-Bewerbervorauswahl-\d{4}-\d{2}-\d{2}\.xlsx$/);
 });
 
-test('preview: the SDM cube shows its faces, slices and views', async ({ page }) => {
+test('preview: the SDM cube of a TOM entry shows its faces, slices and views', async ({ page }) => {
 	const at = '2026-11-08T09:00:00.000Z';
 	const met = (goal: string) => ({
 		[`${goal}_e1`]: 'umgesetzt',
@@ -629,8 +629,9 @@ test('preview: the SDM cube shows its faces, slices and views', async ({ page })
 		[`${goal}_e3`]: 'umgesetzt'
 	});
 	const data = {
-		bezeichnung: 'Bewerbermanagement',
-		risikostufe: 'normal',
+		system: 'Bewerberportal',
+		schutzbedarf: 'normal',
+		status: 'teilweise',
 		vorgaenge: ['sn', 'aw', 'bn', 'bt', 'bs'],
 		...met('vertraulichkeit'),
 		...met('integritaet'),
@@ -648,10 +649,10 @@ test('preview: the SDM cube shows its faces, slices and views', async ({ page })
 			localStorage.setItem('daily.records.v1', JSON.stringify({ records: [record], events: [] })),
 		{
 			id: 'sdm-1',
-			toolSlug: 'sdm-wuerfel',
-			definitionVersion: 1,
+			toolSlug: 'tom-katalog',
+			definitionVersion: 4,
 			state: null,
-			title: data.bezeichnung,
+			title: data.system,
 			data,
 			version: 1,
 			createdAt: at,
@@ -659,9 +660,11 @@ test('preview: the SDM cube shows its faces, slices and views', async ({ page })
 			archivedAt: null
 		}
 	);
-	await page.goto('werkzeuge/sdm-wuerfel/eintraege/?eintrag=sdm-1', { waitUntil: 'networkidle' });
+	await page.goto('werkzeuge/tom-katalog/eintraege/?eintrag=sdm-1', { waitUntil: 'networkidle' });
 
-	await expect(page.locator('.verdict .headline')).toHaveText('Lücken im SDM-Würfel.');
+	await expect(page.locator('.verdict')).toContainText(
+		'Lücken im SDM-Würfel: Transparenz beim Bereitstellen (Bt).'
+	);
 	const cube = page.getByRole('region', { name: 'SDM-Würfel', exact: true });
 	// 5 of 9 operations apply: 105 cells, 1 gap (Bt on level 2), 4 partly, 10 open
 	await expect(cube.locator('.figure strong')).toHaveText(['105', '1', '4', '10']);

@@ -25,12 +25,12 @@
 		EBENEN,
 		LEVEL_STATUS,
 		levelStatus,
+		REQUIREMENTS,
 		VORGAENGE,
 		ZIELE,
 		type Axis,
 		type CellStatus
 	} from './cube.js';
-	import { REQUIREMENTS } from './definition.js';
 
 	let {
 		record,
@@ -279,7 +279,7 @@
 		const goal = ZIELE[read.z]!;
 		const level = EBENEN[read.y]!;
 		const column = cols[read.x]!;
-		const notes = record.data[`${goal.id}_anmerkungen`];
+		const notes = record.data[`${goal.id}_details`];
 		const marked = record.data[`${goal.id}_luecken`];
 		const gaps = VORGAENGE.filter(
 			(v) => column.vorgaenge.includes(v.id) && Array.isArray(marked) && marked.includes(v.id)
@@ -293,7 +293,7 @@
 			href: record.id
 				? resolve(
 						localized(
-							`/werkzeuge/sdm-wuerfel/eintraege?eintrag=${record.id}&bearbeiten=${goal.id}_${level.id}`
+							`/werkzeuge/tom-katalog/eintraege?eintrag=${record.id}&bearbeiten=${goal.id}_${level.id}`
 						)
 					)
 				: null

@@ -22,13 +22,13 @@ const REPORT_PAGES: Record<string, number> = { 'aims-gap': 4 };
 /**
  * at most this many pages for a Vorgangsblatt of the example or of the
  * required fields; the DSFA adds its landscape risk picture after the
- * report, the SDM cube its views
+ * report, the TOM catalogue its SDM cube's views
  */
 const ENTRY_PAGES: Record<string, number> = {
 	// the EDPB template's safeguards, decision and approval, then the landscape risk picture
 	dsfa: 6,
-	// the example's notes on seven goals, what to fix first and the cube's two views
-	'sdm-wuerfel': 6,
+	// seven goals with measures and ratings, what to fix first and the SDM cube's two views
+	'tom-katalog': 7,
 	// 23 checkpoints, and a Rechtsstand line naming five laws
 	bestandsaufnahme: 4,
 	// the record, then its data flow on a landscape page of its own

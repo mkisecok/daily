@@ -17,7 +17,6 @@ export const TOOL_ICONS: Record<string, IconName> = {
 	pseudonymisierer: 'eye-off',
 	'avv-pruefung': 'file-certificate',
 	'tom-katalog': 'lock',
-	'sdm-wuerfel': 'box',
 	'schulung-grundlagen': 'info-circle',
 	'schulung-datenpanne': 'alert-triangle',
 	'schulung-ki': 'sparkles',

@@ -38,7 +38,6 @@ Phase 0 is done when no row has an open finding of severity "wrong result".
 | Pseudonymisierer: Gründliche Erkennung (Abruf von huggingface.co, Hinweis in der Datenschutzerklärung) | `pseudonymisierer`               | Datenschutz |          |      |          |          | open   |
 | AVV-Prüfung                                                                                            | `avv-pruefung`                   | Datenschutz |          |      |          |          | open   |
 | TOM-Katalog                                                                                            | `tom-katalog`                    | Datenschutz |          |      |          |          | open   |
-| SDM-Würfel                                                                                             | `sdm-wuerfel`                    | Schulung    |          |      |          |          | open   |
 | Datenschutz-Grundlagen                                                                                 | `schulung-grundlagen`            | Schulung    |          |      |          |          | open   |
 | Datenpannen erkennen und melden                                                                        | `schulung-datenpanne`            | Schulung    |          |      |          |          | open   |
 | KI im Arbeitsalltag                                                                                    | `schulung-ki`                    | Schulung    |          |      |          |          | open   |
