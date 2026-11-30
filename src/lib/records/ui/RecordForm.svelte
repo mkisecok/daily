@@ -7,8 +7,9 @@
 	again after a reload. Forms of three or more sections get an index of
 	their sections with how far each is filled, beside the form on wide
 	screens and in the save bar on narrow ones; the save bar stays at the
-	bottom of the window. An `assist` snippet, such as reading a contract
-	with AI, sits above the sections and may fill fields through `apply`.
+	bottom of the window. An `assist` snippet, such as reading a contract or
+	drafting a letter with AI, sits above the sections, sees the current input
+	and may fill fields through `apply`.
 -->
 <script lang="ts">
 	import { beforeNavigate, goto } from '$app/navigation';
@@ -58,8 +59,11 @@
 		/** `values` is the raw form state, for keeping the input after a conflict */
 		onsave: (input: Record<string, unknown>, values: FormValues) => void | Promise<void>;
 		oncancel: () => void;
-		/** a helper above the sections; `apply` sets fields as if typed, nothing is saved */
-		assist?: Snippet<[apply: (patch: FormValues) => void]>;
+		/**
+		 * a helper above the sections; `apply` sets fields as if typed, nothing is
+		 * saved; `current` is the input as record data
+		 */
+		assist?: Snippet<[apply: (patch: FormValues) => void, current: RecordData]>;
 	} = $props();
 
 	// seeded once from the stored record; the parent remounts the form to reset it.
@@ -319,7 +323,7 @@
 			{#if hasErrors}
 				<p class="errors" role="alert">{m.records_errors()}</p>
 			{/if}
-			{@render assist?.(apply)}
+			{@render assist?.(apply, current)}
 
 			{#each sections as section (section.id)}
 				{@const open = applies(section)}

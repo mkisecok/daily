@@ -1,0 +1,192 @@
+<!--
+	@component
+	Drafts a letter from the record with AI, such as the communication of a
+	breach to the people affected. The model writes the body from the facts in
+	the form; Daily adds the salutation, the contacts and rights the law
+	requires, and the closing. The draft can be edited here and is taken into
+	the record's text field only on request; it is saved with the record. The
+	card shows only while a letter of the tool is due.
+-->
+<script lang="ts">
+	import { getLocale } from '#lib/paraglide/runtime.js';
+	import { m } from '#lib/paraglide/messages.js';
+	import { fieldById } from '#lib/records/validate.js';
+	import { text } from '#lib/tools/i18n.js';
+	import Icon from '#lib/ui/Icon.svelte';
+	import type { AssistProps } from '../assists.js';
+	import { letterDrafts } from '../drafts.js';
+	import { compose, missing, type LetterDraft } from './letters.js';
+
+	let { definition, apply, data, details }: AssistProps = $props();
+
+	const locale = $derived(getLocale() === 'en' ? 'en' : 'de');
+	const due = $derived((letterDrafts[definition.slug] ?? []).filter((d) => d.applies(data)));
+
+	type Phase =
+		| { kind: 'idle' }
+		| { kind: 'busy'; draft: LetterDraft }
+		| { kind: 'error'; text: string }
+		| { kind: 'review'; draft: LetterDraft; leftover: string[] }
+		| { kind: 'applied'; draft: LetterDraft };
+
+	let phase = $state<Phase>({ kind: 'idle' });
+	let draftText = $state('');
+
+	const label = (id: string) => {
+		const field = fieldById(definition, id);
+		return field ? text(field.label) : id;
+	};
+
+	async function write(draft: LetterDraft) {
+		phase = { kind: 'busy', draft };
+		try {
+			const response = await fetch('/api/ai/entwurf', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({ tool: definition.slug, draft: draft.id, data, locale })
+			});
+			const body = await response.json().catch(() => null);
+			if (!body?.ok) {
+				phase = { kind: 'error', text: m.draft_ai_failed() };
+				return;
+			}
+			draftText = compose(draft, body.text, data, locale, details);
+			phase = { kind: 'review', draft, leftover: body.leftover ?? [] };
+		} catch {
+			phase = { kind: 'error', text: m.draft_ai_failed() };
+		}
+	}
+
+	function take(draft: LetterDraft) {
+		apply({ [draft.field]: draftText });
+		phase = { kind: 'applied', draft };
+	}
+
+	const filledAlready = (draft: LetterDraft) =>
+		typeof data[draft.field] === 'string' && (data[draft.field] as string).trim() !== '';
+</script>
+
+{#if due.length > 0}
+	<section class="assist card" aria-labelledby="draft-title">
+		<h2 id="draft-title"><Icon name="sparkles" size={18} /> {m.draft_ai_title()}</h2>
+		<p class="measure">{m.draft_ai_intro()}</p>
+
+		{#if phase.kind === 'review'}
+			{@const draft = phase.draft}
+			<label class="daily-label" for="draft-text">{text(draft.label)}</label>
+			<textarea id="draft-text" bind:value={draftText} rows="16"></textarea>
+			{#if phase.leftover.length > 0}
+				<p class="warn">
+					<Icon name="alert-triangle" size={14} />
+					{m.draft_ai_leftover({ tokens: phase.leftover.join(', ') })}
+				</p>
+			{/if}
+			{#if filledAlready(draft)}
+				<p class="note">{m.draft_ai_replaces({ field: label(draft.field) })}</p>
+			{/if}
+			<div class="toolbar">
+				<button type="button" onclick={() => take(draft)}>
+					{m.draft_ai_apply({ field: label(draft.field) })}
+				</button>
+				<button type="button" class="quiet" onclick={() => (phase = { kind: 'idle' })}>
+					{m.draft_ai_discard()}
+				</button>
+			</div>
+		{:else}
+			{#if phase.kind === 'busy'}
+				<p class="status" role="status" aria-live="polite">{m.draft_ai_busy()}</p>
+			{:else if phase.kind === 'error'}
+				<p class="status error" role="alert">{phase.text}</p>
+			{:else if phase.kind === 'applied'}
+				<p class="status" role="status">
+					{m.draft_ai_applied({ field: label(phase.draft.field) })}
+				</p>
+			{/if}
+			<ul class="drafts">
+				{#each due as draft (draft.id)}
+					{@const open = missing(draft, data)}
+					<li>
+						<button
+							type="button"
+							class="button quiet"
+							onclick={() => write(draft)}
+							disabled={open.length > 0 || phase.kind === 'busy'}
+						>
+							<Icon name="edit" size={16} />
+							{m.draft_ai_write({ letter: text(draft.label) })}
+						</button>
+						{#if open.length > 0}
+							<span class="note">{m.draft_ai_needs({ fields: open.map(label).join(', ') })}</span>
+						{/if}
+					</li>
+				{/each}
+			</ul>
+		{/if}
+	</section>
+{/if}
+
+<style>
+	.assist {
+		display: grid;
+		gap: 0.75rem;
+		margin-bottom: 1.5rem;
+
+		& h2 {
+			display: flex;
+			align-items: center;
+			gap: 0.4rem;
+			font-size: 17px;
+		}
+
+		& > p.measure {
+			font-size: 14px;
+			color: var(--ink2);
+		}
+
+		& textarea {
+			width: 100%;
+			font-size: 14px;
+			line-height: 1.55;
+		}
+	}
+
+	.status {
+		font-size: 14px;
+
+		&.error {
+			color: var(--wax);
+		}
+	}
+
+	.note {
+		font-size: 13px;
+		color: var(--ink3);
+	}
+
+	.warn {
+		display: flex;
+		align-items: center;
+		gap: 0.3rem;
+		font-size: 13px;
+		color: var(--wax);
+	}
+
+	.drafts {
+		display: grid;
+		gap: 0.5rem;
+		list-style: none;
+
+		& li {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 0.35rem 0.75rem;
+		}
+
+		& button {
+			display: inline-flex;
+			align-items: center;
+			gap: 0.45rem;
+		}
+	}
+</style>
