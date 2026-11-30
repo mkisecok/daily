@@ -14,6 +14,7 @@
 	import DatePicker from '#lib/ui/form/DatePicker.svelte';
 	import Select from '#lib/ui/form/Select.svelte';
 	import PrintDocument from '#lib/ui/PrintDocument.svelte';
+	import Gaps from '#lib/workspace/Gaps.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -267,6 +268,13 @@
 				{/each}
 			{/if}
 		</section>
+
+		{#if data.gaps.length > 0}
+			<section>
+				<h3>{m.gaps_title()}</h3>
+				<div class="tool card"><Gaps gaps={data.gaps} /></div>
+			</section>
+		{/if}
 
 		{#if report.deadlines.overdue.length > 0}
 			<section>

@@ -12,6 +12,7 @@ import {
 import { getStore } from '#lib/records/store/index.js';
 import type { StoredRecord } from '#lib/records/types.js';
 import { getQuestionnaire, getRecordTool, tools } from '#lib/tools/registry.js';
+import { GAP_TOOLS, registerGaps, type Gap, type GapArea } from '#lib/workspace/gaps.js';
 import type { PageLoad } from './$types';
 
 /** records come from the store, so the page renders on the client only */
@@ -19,6 +20,14 @@ export const ssr = false;
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const KINDS: ReportKind[] = ['gesamt', 'datenschutz', 'ki', 'audit'];
+
+/** the gaps between registers each kind of report names */
+const GAP_AREAS: Record<ReportKind, GapArea[]> = {
+	gesamt: ['datenschutz', 'ki'],
+	datenschutz: ['datenschutz'],
+	ki: ['ki'],
+	audit: []
+};
 
 /** `?art=datenschutz&von=2026-01-01&bis=2026-12-31`; defaults to this year's overall report */
 export const load: PageLoad = async ({ data, url, fetch, depends }) => {
@@ -32,7 +41,7 @@ export const load: PageLoad = async ({ data, url, fetch, depends }) => {
 		from: DAY.test(from) ? from : `${year}-01-01`,
 		to: DAY.test(to) ? to : `${year}-12-31`
 	};
-	const base = { ...data, kind, period, report: null as Report | null };
+	const base = { ...data, kind, period, report: null as Report | null, gaps: [] as Gap[] };
 	// prerendering still calls load; the browser loads again
 	if (!browser) return base;
 
@@ -66,5 +75,10 @@ export const load: PageLoad = async ({ data, url, fetch, depends }) => {
 		locale: getLocale(),
 		now: new Date()
 	});
-	return { ...base, report };
+	// gaps are a state of today, not of the period: they read every live entry
+	const registers = await Promise.all(GAP_TOOLS.map((slug) => store.list(slug)));
+	const gaps = registerGaps(
+		Object.fromEntries(GAP_TOOLS.map((slug, i) => [slug, registers[i]]))
+	).filter((gap) => GAP_AREAS[kind].includes(gap.area));
+	return { ...base, report, gaps };
 };

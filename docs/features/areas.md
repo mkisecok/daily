@@ -8,7 +8,7 @@ The pages around the tools. Technology common to all of them is described in the
 **Business need.** A DPO starting the day needs to see what is due and find the right tool for what just
 happened, without knowing its name.
 
-**What it does.** The start page shows the next deadlines and open matters. The catalogue under
+**What it does.** The start page shows the next deadlines, open matters and gaps between registers: a processing activity with processors but no processor contract check, a required DPIA not started, no technical and organisational measures, or AI systems in use without evidenced AI training (Art. 4 AI Act). Each gap starts the missing entry, already linked to the one it belongs to. The catalogue under
 Werkzeuge lists all tools by area, and "Was steht an?" offers 27 everyday situations ("A data breach
 happened", "Someone asks for access", "We are introducing an AI tool") that open the right tool. A
 command palette (Ctrl K) searches tools, entries and provisions.
@@ -18,7 +18,7 @@ command palette (Ctrl K) searches tools, entries and provisions.
 - Frontend: `src/routes/+page.svelte`, `src/routes/werkzeuge/+page.svelte`, situations in
   `src/lib/tools/situations.ts`, the palette in `src/lib/ui`.
 - Backend: deadlines from `/api/deadlines`; in the preview from browser storage.
-- Business rules: situations with a running deadline come first.
+- Business rules: situations with a running deadline come first; the gaps come from `src/lib/workspace/gaps.ts`, which reads every live entry of the VVT, AVV check, DSFA, TOM catalogue, AI register and training log. A new entry takes `?bezug=<field>:<id>` to point its reference field to the entry.
 
 **Review.** ✅ Keep: the entry point.
 
@@ -97,7 +97,7 @@ and a calendar file (ICS) to subscribe or import.
 need period reports.
 
 **What it does.** A report for a period and area (all, data protection, AI, audit): entries per tool,
-states, ratings, overdue and coming deadlines, saved assessments; with a free preface and outlook,
+states, ratings, gaps between registers, overdue and coming deadlines, saved assessments; with a free preface and outlook,
 printed as PDF. With AI on, the preface can be drafted as a management summary from the figures.
 
 **Technology.**
