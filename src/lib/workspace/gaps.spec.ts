@@ -3,11 +3,7 @@ import type { RecordData, StoredRecord } from '../records/types.js';
 import { registerGaps } from './gaps.js';
 
 let n = 0;
-const record = (
-	toolSlug: string,
-	data: RecordData,
-	archived = false
-): StoredRecord => ({
+const record = (toolSlug: string, data: RecordData, archived = false): StoredRecord => ({
 	id: `${toolSlug}-${++n}`,
 	toolSlug,
 	definitionVersion: 1,
