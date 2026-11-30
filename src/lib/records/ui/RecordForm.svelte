@@ -14,7 +14,6 @@
 <script lang="ts">
 	import { beforeNavigate, goto } from '$app/navigation';
 	import type { Snippet } from 'svelte';
-	import type { Attachment } from 'svelte/attachments';
 	import { formatShortDate, formatTime } from '#lib/i18n/date.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { clearDraft, loadDraft, saveDraft } from '../drafts.js';
@@ -24,7 +23,13 @@
 	import type { FieldDef, Option, RecordData, RecordToolDefinition } from '../types.js';
 	import type { ValidationErrors } from '../validate.js';
 	import ConfirmDialog from '#lib/ui/ConfirmDialog.svelte';
-	import Icon from '#lib/ui/Icon.svelte';
+	import SectionIndex from '#lib/ui/sections/SectionIndex.svelte';
+	import {
+		SectionTracker,
+		sectionAnchor,
+		type SectionItem,
+		type SectionState
+	} from '#lib/ui/sections/tracker.svelte.js';
 	import { dueId, noteId } from '../checks.js';
 	import { validateRecord } from '../validate.js';
 	import CheckRow from './CheckRow.svelte';
@@ -154,15 +159,6 @@
 			? value.length > 0
 			: value !== null && value !== undefined && `${value}`.trim() !== '';
 
-	type SectionState = 'done' | 'partial' | 'empty' | 'error' | 'skipped';
-	const STATE_LABEL: Record<SectionState, () => string> = {
-		skipped: m.form_section_skipped,
-		done: m.form_section_done,
-		partial: m.form_section_partial,
-		empty: m.form_section_empty,
-		error: m.form_section_error
-	};
-
 	/** how far each section is filled; a section with an error shows the error */
 	/**
 	 * the input as stored data, for sections that apply only to some records;
@@ -202,7 +198,16 @@
 			.filter((field) => field.required && !filled(values[field.id])).length
 	});
 
-	const showIndex = $derived(sections.length >= 3);
+	const showIndex = $derived(sections.length >= 2);
+	const indexItems = $derived<SectionItem[]>(
+		progress.map(({ section, total, count, state }) => ({
+			id: section.id,
+			title: text(section.title),
+			count,
+			total,
+			state
+		}))
+	);
 	/** field types that keep the full width in a two-column section */
 	const WIDE = new Set(['textarea', 'multiselect', 'reference', 'assessment']);
 
@@ -231,38 +236,7 @@
 		if (row.length > 0) rows.push(row);
 		return new Set(rows.at(-1) ?? []);
 	}
-	let active = $state<string | null>(null);
-	let menuOpen = $state(false);
-	/** after a jump the chosen section stays current until the scroll settles */
-	let jumpedAt = 0;
-	const position = $derived(Math.max(1, sections.findIndex((s) => s.id === active) + 1));
-
-	/** marks the section in the upper part of the window as the current one */
-	function watch(id: string): Attachment {
-		return (element) => {
-			const observer = new IntersectionObserver(
-				(entries) => {
-					if (Date.now() - jumpedAt < 1500) return;
-					if (entries.some((entry) => entry.isIntersecting)) active = id;
-				},
-				{ rootMargin: '-25% 0px -65% 0px' }
-			);
-			observer.observe(element);
-			return () => observer.disconnect();
-		};
-	}
-
-	/** scrolls to a section and focuses its first field */
-	function jump(id: string) {
-		menuOpen = false;
-		active = id;
-		jumpedAt = Date.now();
-		const section = document.getElementById(`sec-${id}`);
-		section?.scrollIntoView({ block: 'start' });
-		section
-			?.querySelector<HTMLElement>('input:not([type=hidden]), select, textarea, button')
-			?.focus({ preventScroll: true });
-	}
+	const tracker = new SectionTracker();
 
 	function apply(patch: FormValues) {
 		for (const [id, value] of Object.entries(patch)) {
@@ -281,33 +255,10 @@
 	}
 </script>
 
-{#snippet sectionList()}
-	<ol class="section-list">
-		{#each progress as { section, total, count, state } (section.id)}
-			<li>
-				<button
-					type="button"
-					class="section-link"
-					aria-current={active === section.id ? 'location' : undefined}
-					onclick={() => jump(section.id)}
-				>
-					<span class="mark" data-state={state} aria-hidden="true"></span>
-					<span class="name">{text(section.title)}</span>
-					<span class="count">{state === 'skipped' ? '–' : `${count}/${total}`}</span>
-					<span class="visually-hidden">{STATE_LABEL[state]()}</span>
-				</button>
-			</li>
-		{/each}
-	</ol>
-{/snippet}
-
 <div class="form-shell">
 	<div class="form-layout" data-index={showIndex}>
 		{#if showIndex}
-			<nav class="index" aria-label={m.form_sections()}>
-				<p class="index-title">{m.form_sections()}</p>
-				{@render sectionList()}
-			</nav>
+			<SectionIndex items={indexItems} {tracker} placement="side" />
 		{/if}
 
 		<form class="record-form" onsubmit={submit} novalidate>
@@ -329,9 +280,9 @@
 				{@const open = applies(section)}
 				<section
 					class="section card"
-					id="sec-{section.id}"
+					id={sectionAnchor(section.id)}
 					data-applies={open}
-					{@attach watch(section.id)}
+					{@attach tracker.watch(section.id)}
 				>
 					<h2>{text(section.title)}</h2>
 					{#if !open}
@@ -388,14 +339,7 @@
 					{/if}
 				</p>
 				{#if showIndex}
-					<details class="sections-menu" bind:open={menuOpen}>
-						<summary aria-label="{m.form_sections()} {position}/{sections.length}">
-							<Icon name="list-details" size={16} />
-							<span class="summary-label">{m.form_sections()}</span>
-							<span class="summary-count">{position}/{sections.length}</span>
-						</summary>
-						<div class="menu">{@render sectionList()}</div>
-					</details>
+					<SectionIndex items={indexItems} {tracker} placement="menu" />
 				{/if}
 				<button type="submit" disabled={busy}>{m.records_save()}</button>
 				<button type="button" class="quiet" onclick={cancel} disabled={busy}>
@@ -432,107 +376,9 @@
 		align-items: start;
 	}
 
-	.index {
-		display: none;
-	}
-
 	@container (min-width: 56rem) {
 		.form-layout[data-index='true'] {
 			grid-template-columns: 13rem minmax(0, 1fr);
-		}
-
-		.index {
-			position: sticky;
-			top: 5rem;
-			display: block;
-			max-height: calc(100dvh - 6rem);
-			overflow-y: auto;
-		}
-
-		.sections-menu {
-			display: none;
-		}
-	}
-
-	.index-title {
-		margin-bottom: 0.5rem;
-		font-size: 11px;
-		letter-spacing: 0.08em;
-		text-transform: uppercase;
-		color: var(--ink3);
-	}
-
-	.section-list {
-		display: grid;
-		gap: 1px;
-		list-style: none;
-	}
-
-	/* reset, since the phone menu sits in the toolbar, whose buttons are filled */
-	.section-link {
-		display: grid;
-		margin: 0;
-		font-family: var(--sans);
-		font-weight: 400;
-		background: none;
-		border: 0;
-		box-shadow: none;
-		grid-template-columns: 0.75rem minmax(0, 1fr) auto;
-		gap: 0.6rem;
-		align-items: center;
-		width: 100%;
-		min-height: 2.25rem;
-		padding: 0.3rem 0.5rem;
-		font-size: 13px;
-		line-height: 1.3;
-		text-align: left;
-		color: var(--ink2);
-		border-radius: var(--radius);
-
-		&:hover {
-			color: var(--ink);
-			background: var(--sheet);
-		}
-
-		&[aria-current='location'] {
-			font-weight: 600;
-			color: var(--ink);
-			background: var(--sheet);
-			box-shadow: inset 2px 0 0 var(--primary);
-		}
-
-		& .count {
-			font-family: var(--mono);
-			font-size: 11px;
-			font-variant-numeric: tabular-nums;
-			color: var(--ink3);
-		}
-
-		/* empty ring, half-filled, full, or an error dot */
-		& .mark {
-			width: 0.7rem;
-			height: 0.7rem;
-			border: 1.5px solid var(--ink3);
-			border-radius: 50%;
-
-			&[data-state='partial'] {
-				background: linear-gradient(90deg, var(--primary) 50%, transparent 50%);
-				border-color: var(--primary);
-			}
-
-			&[data-state='done'] {
-				background: var(--risk-low);
-				border-color: var(--risk-low);
-			}
-
-			&[data-state='error'] {
-				background: var(--wax);
-				border-color: var(--wax);
-			}
-
-			&[data-state='skipped'] {
-				border-style: dashed;
-			}
 		}
 	}
 
@@ -654,53 +500,9 @@
 				flex: 0 0 auto;
 			}
 
-			& .progress,
-			& .summary-label {
+			& .progress {
 				display: none;
 			}
-		}
-	}
-
-	/* the section list in the save bar, opening upwards */
-	.sections-menu {
-		position: relative;
-		flex: 1 1 auto;
-
-		& summary {
-			display: inline-flex;
-			gap: 0.4rem;
-			align-items: center;
-			white-space: nowrap;
-			min-height: 44px;
-			padding: 0 0.9rem;
-			font-size: 14px;
-			font-weight: 500;
-			list-style: none;
-			cursor: pointer;
-			border: 1px solid var(--rule);
-			border-radius: var(--radius);
-
-			&::-webkit-details-marker {
-				display: none;
-			}
-		}
-
-		& .summary-count {
-			font-variant-numeric: tabular-nums;
-		}
-
-		& .menu {
-			position: absolute;
-			bottom: calc(100% + 0.5rem);
-			left: 0;
-			width: min(20rem, calc(100vw - 2rem));
-			max-height: 60dvh;
-			padding: 0.4rem;
-			overflow-y: auto;
-			background: var(--sheet);
-			border: 1px solid var(--rule2);
-			border-radius: var(--radius-card);
-			box-shadow: var(--shadow-raised);
 		}
 	}
 </style>

@@ -24,6 +24,12 @@
 	import { resultDashboards } from '#lib/tools/dashboards.js';
 	import AssessmentHandoff from '#lib/records/ui/AssessmentHandoff.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
+	import SectionIndex from '#lib/ui/sections/SectionIndex.svelte';
+	import {
+		SectionTracker,
+		sectionAnchor,
+		type SectionItem
+	} from '#lib/ui/sections/tracker.svelte.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -106,6 +112,23 @@
 		}));
 	});
 	const rows = $derived(sections.flatMap((section) => section.questions));
+
+	/** the index of the sections: how many of the questions each asks are answered */
+	const tracker = new SectionTracker();
+	const indexItems = $derived<SectionItem[]>(
+		sections.map((section) => {
+			const shown = section.questions.filter(({ question }) => asked.has(question.id));
+			const count = shown.filter(({ question }) => current[question.id] !== undefined).length;
+			const total = shown.length;
+			return {
+				id: section.id,
+				title: text(section.title),
+				count,
+				total,
+				state: total === 0 ? 'skipped' : count === total ? 'done' : count > 0 ? 'partial' : 'empty'
+			};
+		})
+	);
 
 	/** evaluates in the browser; nothing leaves the page */
 	function evaluate(event: SubmitEvent & { currentTarget: HTMLFormElement }) {
@@ -216,53 +239,89 @@
 		</p>
 	{/if}
 
-	<form onsubmit={evaluate} onchange={track} bind:this={form}>
-		{#each sections as section (section.id)}
-			{@const shown = section.questions.filter(({ question }) => asked.has(question.id))}
-			<section class="section card" data-asked={shown.length > 0}>
-				<header class="section-head">
-					<h2>{text(section.title)}</h2>
-					{#if shown.length === 0}
-						<p class="section-intro">{m.check_section_skipped()}</p>
-					{:else if section.intro}
-						<p class="measure section-intro">{text(section.intro)}</p>
-					{/if}
-				</header>
-				{#each shown as { question, number } (question.id)}
-					<QuestionRow {number} {question} value={current[question.id]} />
+	<div class="form-shell">
+		<div class="form-layout">
+			<SectionIndex items={indexItems} {tracker} placement="side" />
+			<form onsubmit={evaluate} onchange={track} bind:this={form}>
+				{#each sections as section (section.id)}
+					{@const shown = section.questions.filter(({ question }) => asked.has(question.id))}
+					<section
+						class="section card"
+						id={sectionAnchor(section.id)}
+						data-asked={shown.length > 0}
+						{@attach tracker.watch(section.id)}
+					>
+						<header class="section-head">
+							<h2>{text(section.title)}</h2>
+							{#if shown.length === 0}
+								<p class="section-intro">{m.check_section_skipped()}</p>
+							{:else if section.intro}
+								<p class="measure section-intro">{text(section.intro)}</p>
+							{/if}
+						</header>
+						{#each shown as { question, number } (question.id)}
+							<QuestionRow {number} {question} value={current[question.id]} />
+						{/each}
+					</section>
 				{/each}
-			</section>
-		{/each}
 
-		<!-- stays in view at the bottom while answering -->
-		<div class="toolbar actions form-bar action-dock">
-			<span class="progress" aria-live="polite">
-				<span class="meter" aria-hidden="true">
-					<span style:width="{(answered / total) * 100}%"></span>
-				</span>
-				{m.check_progress({ answered, total })}
-			</span>
-			{#if answered < total}
-				<button
-					type="button"
-					class="quiet jump"
-					aria-label={m.check_first_open()}
-					onclick={firstOpen}
-				>
-					<Icon name="arrow-down" size={16} />
-					<span class="jump-label">{m.check_first_open()}</span>
-				</button>
-			{/if}
-			<button type="submit">{m.form_check()}</button>
+				<!-- stays in view at the bottom while answering -->
+				<div class="toolbar actions form-bar action-dock">
+					<SectionIndex items={indexItems} {tracker} placement="menu" />
+					<span class="progress" aria-live="polite">
+						<span class="meter" aria-hidden="true">
+							<span style:width="{(answered / total) * 100}%"></span>
+						</span>
+						{m.check_progress({ answered, total })}
+					</span>
+					{#if answered < total}
+						<button
+							type="button"
+							class="quiet jump"
+							aria-label={m.check_first_open()}
+							onclick={firstOpen}
+						>
+							<Icon name="arrow-down" size={16} />
+							<span class="jump-label">{m.check_first_open()}</span>
+						</button>
+					{/if}
+					<button type="submit">{m.form_check()}</button>
+				</div>
+				<p class="hint">{m.check_not_saved()}</p>
+			</form>
 		</div>
-		<p class="hint">{m.check_not_saved()}</p>
-	</form>
+	</div>
 {/if}
 
 <style>
 	.intro {
 		font-size: 16px;
 		color: var(--ink2);
+	}
+
+	/*
+	 * the shell is the size container; from 56rem of width the section index
+	 * stands beside the questions, below that it lives in the action bar
+	 */
+	.form-shell {
+		container-type: inline-size;
+	}
+
+	.form-layout {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 1.5rem;
+		align-items: start;
+	}
+
+	@container (min-width: 56rem) {
+		.form-layout {
+			grid-template-columns: 13rem minmax(0, 1fr);
+		}
+	}
+
+	form {
+		min-width: 0;
 	}
 
 	/* a questionnaire section: a raised card with its question rows inside */
@@ -431,7 +490,8 @@
 				flex: 0 0 auto;
 			}
 
-			& .meter,
+			/* the section menu counts the answers per section */
+			& .progress,
 			& .jump-label {
 				display: none;
 			}
