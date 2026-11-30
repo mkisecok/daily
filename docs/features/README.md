@@ -37,7 +37,11 @@ or in the action bar on narrow screens, showing how far each section is filled
 
 - **Questionnaire**: questions revealed step by step, a verdict from `engine.ts`, printable; signed-in
   users save runs, and a run can be attached to a record (for example a risk class into the AI register).
-- **Register**: a list of entries of one kind, such as processing activities or processors.
+- **Register**: a list of entries of one kind, such as processing activities or processors. A register
+  can be filled from a client's existing Excel or CSV list (Importieren): Daily matches columns to fields
+  by name, shows for every row what it creates and what it leaves out (unknown choices, missing required
+  fields, titles already there), and creates nothing before the person confirms. Nothing is overwritten
+  (`src/lib/records/import.ts`, read with `read-excel-file` in the browser).
 - **Workflow**: a register whose entries move through states with checked transitions and deadlines,
   such as a breach from discovery to notification.
 - **Lesson**: a training session with slides, handout and quiz, filled with the organisation's details.

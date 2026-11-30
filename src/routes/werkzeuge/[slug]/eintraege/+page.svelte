@@ -7,6 +7,7 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { toCsv } from '#lib/records/csv.js';
+	import { importable } from '#lib/records/import.js';
 	import { clearDraft, draftKey, loadDraft } from '#lib/records/drafts.js';
 	import { stateLabel } from '#lib/records/format.js';
 	import { applyListQuery, readListQuery, writeListQuery } from '#lib/records/listing.js';
@@ -332,6 +333,11 @@
 	<a class="button" href={resolve(localized(`/werkzeuge/${slug}/eintraege?neu=1`))}>
 		{m.records_new()}
 	</a>
+	{#if importable(data.definition) && !archived}
+		<a class="button quiet" href={resolve(localized(`/werkzeuge/${slug}/importieren`))}>
+			{m.records_import()}
+		</a>
+	{/if}
 	{#if shown.length > 0}
 		<button type="button" class="quiet" onclick={exportCsv}>{m.records_csv()}</button>
 		<button type="button" class="quiet" onclick={() => window.print()}>{m.records_print()}</button>

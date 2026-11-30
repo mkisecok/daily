@@ -81,6 +81,7 @@
 		"openid-client": "^6.8.8",
 		"pdf-lib": "1.17.1",
 		"pdfjs-dist": "^6.4.299",
+		"read-excel-file": "9.3.9",
 		"rss-parser": "^3.13.0",
 		"write-excel-file": "4.1.1"
 	}

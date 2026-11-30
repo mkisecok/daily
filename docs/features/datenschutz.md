@@ -37,7 +37,7 @@
 
 **Business need.** Every controller must keep a record of processing activities (Art. 30 GDPR); authorities ask for it first in any audit or complaint.
 
-**What it does.** Record per organisation under Art. 30(1) or (2): purposes, legal bases, data subjects, data categories, recipients, third countries, erasure periods, TOMs. Completeness check per letter, results from the DPIA screening and the transfer check, print version for the authority. Each entry prints its privacy notice under Art. 13 or 14; the list prints one notice per group of data subjects (Datenschutzhinweise für …), such as all processing of employees, with the controller, the DPO and the rights once (`src/lib/tools/vvt/audience.ts`).
+**What it does.** Record per organisation under Art. 30(1) or (2): purposes, legal bases, data subjects, data categories, recipients, third countries, erasure periods, TOMs. Completeness check per letter, results from the DPIA screening and the transfer check, print version for the authority. Each entry prints its privacy notice under Art. 13 or 14; the list prints one notice per group of data subjects (Datenschutzhinweise für …), such as all processing of employees, with the controller, the DPO and the rights once (`src/lib/tools/vvt/audience.ts`). A record kept in Excel so far comes in through Importieren, row by row after a preview.
 
 **What you fill in.** Sections: Processing activity; Data subjects and data; Recipients and transfers; Erasure and security; Review and status.
 
