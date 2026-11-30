@@ -34,7 +34,7 @@
 	import ToolMeta from '#lib/tools/_shared/ToolMeta.svelte';
 	import Verdict from '#lib/tools/_shared/Verdict.svelte';
 	import { recordAssists } from '#lib/tools/assists.js';
-	import { recordDashboards } from '#lib/tools/dashboards.js';
+	import { recordDashboards, recordPanels } from '#lib/tools/dashboards.js';
 	import { alsoPrints, audiencePrints, entryPrints, registerPrints } from '#lib/tools/prints.js';
 	import ConfirmDialog from '#lib/ui/ConfirmDialog.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
@@ -61,6 +61,7 @@
 		}))
 	);
 	const Dashboard = $derived(recordDashboards[data.definition.slug]);
+	const Panel = $derived(recordPanels[data.definition.slug]);
 	const Assist = $derived(data.aiDrafts ? recordAssists[data.definition.slug] : undefined);
 	// a register with a document of its own prints that instead of the Registerauszug
 	const RegisterPrint = $derived(registerPrints[data.definition.slug] ?? PrintRegister);
@@ -618,6 +619,10 @@
 				{#key detail.record.id}
 					<Dashboard record={detail.record} />
 				{/key}
+			{/if}
+
+			{#if Panel && !detail.record.archivedAt}
+				<Panel record={detail.record} />
 			{/if}
 
 			<div class="no-print">

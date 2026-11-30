@@ -539,7 +539,7 @@
 
 **Business need.** A consultant needs one list of open matters per client: next step and due date.
 
-**What it does.** Your own work in hand: each matter with a running number, who it is for, what was asked and recommended and whether it was followed, the next step and by when. Open matters and steps due show on the start page. The advice section was a tool of its own (Beratungsvermerke) until 30 November 2026; further conversations go into notes on the matter, and asking again is the next step with a date.
+**What it does.** Your own work in hand: each matter with a running number, who it is for, what was asked and recommended and whether it was followed, the next step and by when. Open matters and steps due show on the start page. The advice section was a tool of its own (Beratungsvermerke) until 30 November 2026; further conversations go into notes on the matter, and asking again is the next step with a date. Time spent is recorded on the matter (day, duration as 1:30, 90 or 1,5 h, activity, billable or not) with its total; Zeiten (`/zeiten`) sums a month per matter with every entry, prints as a time sheet and exports CSV for the invoice (`src/lib/time`).
 
 **What you fill in.** Sections: Matter; Advice; Next step; Filing.
 

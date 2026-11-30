@@ -1,5 +1,6 @@
 import type { Component } from 'svelte';
-import type { RecordView } from '../records/types.js';
+import type { RecordView, StoredRecord } from '../records/types.js';
+import MatterTime from '../time/MatterTime.svelte';
 import DsfaDashboard from './dsfa/DsfaDashboard.svelte';
 import RiskPyramid from './risikoklassifizierung/RiskPyramid.svelte';
 import SdmCube from './tom-katalog/SdmCube.svelte';
@@ -18,3 +19,8 @@ export const resultDashboards: Partial<Record<string, Component<{ result: Questi
 	{
 		risikoklassifizierung: RiskPyramid
 	};
+
+/** a working part of an entry's page, such as the time spent on a matter, by tool slug */
+export const recordPanels: Partial<Record<string, Component<{ record: StoredRecord }>>> = {
+	vorgang: MatterTime
+};

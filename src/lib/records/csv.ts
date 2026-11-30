@@ -39,5 +39,10 @@ export function toCsv(
 			locale
 		)
 	]);
-	return '\uFEFF' + [header, ...rows].map((row) => row.map(cell).join(SEPARATOR)).join('\r\n');
+	return csvText([header, ...rows]);
+}
+
+/** rows of text as CSV for Excel in German locales, as `toCsv` writes them */
+export function csvText(rows: string[][]): string {
+	return '\uFEFF' + rows.map((row) => row.map(cell).join(SEPARATOR)).join('\r\n');
 }

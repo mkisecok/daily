@@ -26,7 +26,8 @@ entries stay in your browser).
     into an AI chat and puts the real values back into the reply; offline, nothing is uploaded
 
   Registers and workflows keep records over time, with history, deadlines, CSV export and a
-  print version (beta); registers also import a client's existing Excel or CSV list:
+  print version (beta); registers also import a client's existing Excel or CSV list, and matters record the time
+  spent with a monthly time sheet for the invoice:
   - Record of processing activities (Art. 30 DSGVO) – completeness per letter, takes the DPIA
     decision over from the DPIA screening
   - Data protection impact assessment (Art. 35, 36 DSGVO) – risk matrix before and after
