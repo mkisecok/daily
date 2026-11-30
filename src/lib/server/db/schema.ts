@@ -18,7 +18,11 @@ export const users = pgTable('users', {
 	displayName: text('display_name').notNull(),
 	locale: text('locale').notNull().default('de'),
 	createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
-	lastLoginAt: timestamp('last_login_at', { withTimezone: true }).notNull().defaultNow()
+	lastLoginAt: timestamp('last_login_at', { withTimezone: true }).notNull().defaultNow(),
+	/** the user asked for the weekly email of what is due; off until switched on */
+	weeklyDigest: boolean('weekly_digest').notNull().default(false),
+	/** when the last weekly email went out, so a restarted worker does not send it twice */
+	digestSentAt: timestamp('digest_sent_at', { withTimezone: true })
 });
 
 export const organisationKind = pgEnum('organisation_kind', ['eigene', 'mandant']);

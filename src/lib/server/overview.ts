@@ -3,20 +3,24 @@ import { overview, type ClientInput, type Overview } from '../workspace/clients.
 import { GAP_TOOLS, registerGaps } from '../workspace/gaps.js';
 import { CASE_TOOLS, openCases } from '../workspace/today.js';
 import type { OrganisationSummary } from './org.js';
-import { storeOf } from './record-api.js';
+import type { RecordStore } from '../records/store/types.js';
+
+/** the records of one organisation, as the user sees them */
+export type StoreOf = (organisationId: string) => Pick<RecordStore, 'deadlines' | 'list'>;
 
 /**
  * deadlines, open cases and gaps of every organisation the user belongs to,
- * read organisation by organisation through the same store as the app
+ * read organisation by organisation through the same store as the app. The
+ * caller passes the store, so the worker can gather it without a request.
  */
 export async function clientOverview(
 	organisations: OrganisationSummary[],
-	userId: string,
+	storeOf: StoreOf,
 	now = new Date()
 ): Promise<Overview> {
 	const clients = await Promise.all(
 		organisations.map(async (org): Promise<ClientInput> => {
-			const store = storeOf(org.id, userId);
+			const store = storeOf(org.id);
 			const [deadlines, cases, registers] = await Promise.all([
 				store.deadlines(),
 				Promise.all(

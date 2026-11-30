@@ -12,6 +12,7 @@
 	import ConfirmDialog from '#lib/ui/ConfirmDialog.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
+	import DigestSetting from './DigestSetting.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
@@ -90,6 +91,14 @@
 			<a class="button quiet" href={resolve(localized('/mandanten'))}>{m.nav_clients()}</a>
 		</p>
 	</section>
+
+	<DigestSetting
+		email={account.user.email}
+		on={account.user.weeklyDigest}
+		sentAt={account.user.digestSentAt}
+		available={data.mailAvailable}
+		saved={form?.digestSaved === true}
+	/>
 
 	<section class="card">
 		<h2>{m.account_export_title()}</h2>
