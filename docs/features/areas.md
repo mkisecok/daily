@@ -126,13 +126,18 @@ fill the placeholders in letters, lessons and prints. Backup and restore of all 
 **Business need.** An external DPO works for many clients and must keep their data strictly apart.
 
 **What it does.** Your own organisation plus clients; create them, switch between them, and (as owner)
-switch AI on or off per client. The account page exports a user's data and deletes the account.
+switch AI on or off per client. With more than one organisation, the page opens with all of them at a
+glance: per client what is overdue, due this week, open and missing between registers, the client
+with most overdue first, then one list of everything overdue or due this week with its client. Opening
+an entry there switches to that client first. The account page exports a user's data and deletes the
+account.
 
 **Technology.**
 
 - Frontend: `src/routes/(app)/mandanten`, `src/routes/(app)/konto`.
 - Backend: organisations and memberships with owner role in Postgres; Keycloak for sign-in; every query is
-  scoped to the active organisation.
+  scoped to the active organisation. The overview reads each of the user's organisations through the same
+  store (`src/lib/server/overview.ts`, counted by `src/lib/workspace/clients.ts`).
 - Not in the preview: these pages need the server, so the screenshots come from a test page.
 
 **Review.** ✅ Keep: the base of the business model.
