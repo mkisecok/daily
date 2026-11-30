@@ -2,8 +2,8 @@
 
 Reviewed on 30 November 2026 against one question: does a data protection or AI officer, working for
 small and mid-sized clients, need this tool often enough, or for a legal duty, to justify keeping it?
-The owner decided on 30 November 2026 to delete the retired tools and to merge the SDM-Würfel into the
-TOM catalogue; the other merge and the niche tools stay as they are for now.
+The owner decided on 30 November 2026 to delete the retired tools, to merge the SDM-Würfel into the TOM
+catalogue and the Beratungsvermerke into Vorgänge; the niche tools stay as they are for now.
 
 ## Summary
 
@@ -13,7 +13,8 @@ TOM catalogue; the other merge and the niche tools stay as they are for now.
   as the check “KI und DSGVO (bei personenbezogenen Daten)”, so it is still in use.
 - **SDM-Würfel: merged into the TOM catalogue.** The cube, its ratings per level and what to fix
   first are now part of each TOM entry.
-- **1 tool: merge proposed, not done.** Beratungsvermerke overlap Vorgang and Notizen.
+- **Beratungsvermerke: merged into Vorgänge.** Question, recommendation and whether it was followed
+  are now a section of each matter; further conversations go into notes on the matter.
 - **8 tools: niche, your call.** Legally correct but for a narrow audience: high-risk AI providers,
   ISO 42001, M&A, site closures, model training, developers. Keep them if your clients include that
   audience; otherwise they add maintenance and catalogue noise.
@@ -42,7 +43,6 @@ needs to change for it now.
 
 | Tool                                                             | Area            | Proposal            | Reason                                                                                                              |
 | ---------------------------------------------------------------- | --------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Beratungsvermerke (`beratungsvermerk`)                           | Data protection | 🔁 Merge            | Overlaps Vorgang (matters) and Notizen (notes); a third note-like register. Merge into Vorgang as an advice note.   |
 | Unternehmenskauf und Betriebsübergang (`unternehmenskauf`)       | Data protection | 🟡 Niche, your call | Rare for SME clients; keep only if consultants handle deals.                                                        |
 | Standort: Umzug oder Schließung (`schliessung`)                  | Data protection | 🟡 Niche, your call | Rare occasion with 147 fields; keep only if clients ask for it.                                                     |
 | Eigenes Modell trainieren (`modelltraining`)                     | AI governance   | 🟡 Niche, your call | Few SME clients train models; keep for AI-heavy clients only.                                                       |
@@ -78,7 +78,7 @@ needs to change for it now.
 | Veranstaltung mit Fotos und Gästeliste (`veranstaltung`)         | Data protection | ✅ Keep             | Recurring for associations and companies; small.                                                                    |
 | Hinweisgebersystem einrichten (`hinweisgebersystem`)             | Data protection | ✅ Keep             | Legal duty for many clients.                                                                                        |
 | Audit als geprüfte Stelle vorbereiten (`auditvorbereitung`)      | Audit           | ✅ Keep             | Feeds the audit suite.                                                                                              |
-| Vorgänge (`vorgang`)                                             | Data protection | ✅ Keep             | Daily work list; links to deadlines.                                                                                |
+| Vorgänge (`vorgang`)                                             | Data protection | ✅ Keep             | Daily work list; links to deadlines. Took over the advice memos (merged 30 November 2026).                          |
 | Bestandsaufnahme (`bestandsaufnahme`)                            | Data protection | ✅ Keep             | Starting point of every mandate.                                                                                    |
 | Personalprozesse (`personalprozesse`)                            | Data protection | ✅ Keep             | Replaces two retired tools; common.                                                                                 |
 | Löschkonzept (`loeschkonzept`)                                   | Data protection | ✅ Keep             | Core documentation.                                                                                                 |

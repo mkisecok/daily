@@ -18,8 +18,7 @@ describe('tool examples', () => {
 				'tom-katalog',
 				'auditprogramm',
 				'dsfa',
-				'vorgang',
-				'beratungsvermerk'
+				'vorgang'
 			])
 		);
 	});

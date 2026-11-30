@@ -19,7 +19,6 @@ export const CASE_TOOLS = [
 /** the tasks that come up most; each starts a new entry in its tool */
 export const QUICK_START = [
 	'vorgang',
-	'beratungsvermerk',
 	'betroffenenanfrage',
 	'datenpanne',
 	'avv-pruefung',

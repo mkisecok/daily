@@ -11,7 +11,7 @@ test('preview: a record demo fills the form, shows the entry and saves nothing',
 	page
 }) => {
 	test.setTimeout(90_000);
-	await page.goto('werkzeuge/beratungsvermerk/', { waitUntil: 'networkidle' });
+	await page.goto('werkzeuge/vorgang/', { waitUntil: 'networkidle' });
 	const before = await page.evaluate(storage);
 	await page.getByRole('button', { name: "So funktioniert's" }).click();
 	const caption = page.locator('.demo-layer > .caption');

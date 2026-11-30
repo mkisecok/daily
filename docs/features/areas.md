@@ -71,7 +71,7 @@ question in plain words is answered only from the provisions Daily finds, each o
 
 **Technology.** A record tool without workflow (`src/lib/notes`), stored like any entry.
 
-**Review.** ✅ Keep. Beratungsvermerke overlap with it; see the [review](review.md).
+**Review.** ✅ Keep. Further advice on a matter goes here, as a note on the matter.
 
 <p><img src="img/area-notes-1.jpg" width="32%" alt="Notes list"> <img src="img/area-notes-2.jpg" width="32%" alt="New note"> <img src="img/area-deadlines-1.jpg" width="32%" alt="Deadlines"></p>
 
