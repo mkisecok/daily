@@ -403,7 +403,7 @@ function press(element: HTMLElement, key: string) {
 }
 
 /**
- * the SDM cube: the example rated goal by goal, then its result: what to fix
+ * the TOM catalogue with its SDM cube: the example rated goal by goal, then its result: what to fix
  * first, the cube turned to a view, pulled apart, the gaps alone, and a
  * slice pulled out with the rating in place
  */
@@ -482,7 +482,7 @@ function sdmCube(tool: ToolManifest): Step[] {
 
 /** tools with a demo of their own */
 const OWN: Record<string, (tool: ToolManifest) => Step[]> = {
-	'sdm-wuerfel': sdmCube,
+	'tom-katalog': sdmCube,
 	pseudonymisierer,
 	'guardrail-test': guardrail,
 	'repo-check': repoCheck

@@ -276,21 +276,21 @@
 
 **Business need.** Security measures (Art. 32) must be documented per system; DPIA and RoPA refer to them.
 
-**What it does.** Measures per system along the seven protection goals of the Standard Data Protection Model, with protection requirement, organisational and open measures, a check against Art. 32(1)(a) to (d) and review dates for effectiveness reviews.
+**What it does.** Measures per system along the seven protection goals of the Standard Data Protection Model, with protection requirement, organisational and open measures, a check against Art. 32(1)(a) to (d) and review dates for effectiveness reviews. Each goal can also be rated on the three SDM levels (business process, application, infrastructure) and for the operations of the processing; the entry then shows the SDM cube in 3D with every gap, ranks what to fix first and lets a cell be rated in place. The cube was a tool of its own (SDM-Würfel) until 30 November 2026.
 
 **What you fill in.** Sections: System; Confidentiality; Integrity; Availability; Data minimisation; Unlinkability; Transparency; Intervenability; Organisation; Open measures; Review.
 
-**What you get.** A saved entry with history, its own rating, deadlines, print.
+**What you get.** A saved entry with history, its own rating, deadlines, print; with ratings, the SDM cube with its views a and b as tables (also in print).
 
 **Technology.**
 
-- Frontend: generic record UI (`RecordForm`, record view, list) built from `src/lib/tools/tom-katalog/definition.ts` (27 fields in 11 sections); an example entry (“Beispiel laden”); print view.
+- Frontend: generic record UI (`RecordForm`, record view, list) built from `src/lib/tools/tom-katalog/definition.ts` (56 fields in 11 sections); an example entry (“Beispiel laden”); the SDM cube (`SdmCube.svelte`, `Cube3D.svelte`, CSS 3D, keyboard operable); print view.
 - Backend: records via `/api/records` in Postgres (Drizzle), per organisation, with history; in the static preview in browser storage; deadlines via `/api/deadlines`, shown under Fristen and in reports.
-- Business rules: `engine.ts` rates each entry (verdict, reasons, citations); `engine.ts` derives the deadlines.
+- Business rules: `engine.ts` rates each entry (verdict, reasons, citations) and derives the deadlines; `cube.ts` folds the ratings into the cube (the worse status wins) and `focus.ts` ranks what to fix first. Gaps rated in the cube are points to consider, never defects under Art. 32: they are the entry's own judgement.
 
-**Legal basis.** DSGVO Art. 32, DSK Standard-Datenschutzmodell.
+**Legal basis.** DSGVO Art. 32, DSK Standard-Datenschutzmodell V3.1a, D2.1–D2.6.
 
-**Review.** Core documentation; DSFA compares its risks against it.
+**Review.** Core documentation; DSFA compares its risks against it. Took over the SDM cube.
 
 <p><img src="img/tom-katalog-1.jpg" width="32%" alt="TOM-Katalog, screenshot 1"> <img src="img/tom-katalog-2.jpg" width="32%" alt="TOM-Katalog, screenshot 2"> <img src="img/tom-katalog-3.jpg" width="32%" alt="TOM-Katalog, screenshot 3"></p>
 

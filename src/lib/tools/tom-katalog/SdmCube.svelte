@@ -1,6 +1,6 @@
 <!--
 	@component
-	The result of an SDM cube entry: key figures, then the cube itself in 3D,
+	The SDM cube of a TOM catalogue entry: key figures, then the cube itself in 3D,
 	operations (or phases) × levels × goals of SDM V3.1a, D2.6, each block
 	coloured by its status; a slice pulls out beside it. The x axis switches
 	between the four phases and the nine groups of operations. Views a and b
@@ -22,6 +22,7 @@
 		EBENEN,
 		VORGAENGE,
 		ZIELE,
+		usesCube,
 		type Axis,
 		type CellStatus
 	} from './cube.js';
@@ -78,153 +79,159 @@
 	const editHref = (field: string) =>
 		record.id
 			? resolve(
-					localized(`/werkzeuge/sdm-wuerfel/eintraege?eintrag=${record.id}&bearbeiten=${field}`)
+					localized(`/werkzeuge/tom-katalog/eintraege?eintrag=${record.id}&bearbeiten=${field}`)
 				)
 			: null;
 </script>
 
-<section class="cube-dash" aria-label={m.sdm_cube_title()}>
-	<div class="head">
-		<h2><Icon name="box" size={18} />{m.sdm_cube_title()}</h2>
-		<span class="source">{m.sdm_cube_source()}</span>
-	</div>
+{#if usesCube(record)}
+	<section class="cube-dash" aria-label={m.sdm_cube_title()}>
+		<div class="head">
+			<h2><Icon name="box" size={18} />{m.sdm_cube_title()}</h2>
+			<span class="source">{m.sdm_cube_source()}</span>
+		</div>
 
-	<div class="figures">
-		<div class="figure card">
-			<span class="caption">{m.sdm_cube_fig_relevant()}</span>
-			<strong>{relevant}</strong>
-			<span class="hint">{m.sdm_cube_fig_relevant_of({ total })}</span>
+		<div class="figures">
+			<div class="figure card">
+				<span class="caption">{m.sdm_cube_fig_relevant()}</span>
+				<strong>{relevant}</strong>
+				<span class="hint">{m.sdm_cube_fig_relevant_of({ total })}</span>
+			</div>
+			<div class="figure card" data-status="luecke">
+				<span class="caption">{m.sdm_cube_fig_gaps()}</span>
+				<strong>{cube.counts.luecke}</strong>
+				<span class="hint">{m.sdm_cube_fig_cells()}</span>
+			</div>
+			<div class="figure card" data-status="teilweise">
+				<span class="caption">{m.sdm_cube_fig_partly()}</span>
+				<strong>{cube.counts.teilweise}</strong>
+				<span class="hint">{m.sdm_cube_fig_cells()}</span>
+			</div>
+			<div class="figure card" data-status="offen">
+				<span class="caption">{m.sdm_cube_fig_open()}</span>
+				<strong>{cube.counts.offen}</strong>
+				<span class="hint">{m.sdm_cube_fig_cells()}</span>
+			</div>
 		</div>
-		<div class="figure card" data-status="luecke">
-			<span class="caption">{m.sdm_cube_fig_gaps()}</span>
-			<strong>{cube.counts.luecke}</strong>
-			<span class="hint">{m.sdm_cube_fig_cells()}</span>
-		</div>
-		<div class="figure card" data-status="teilweise">
-			<span class="caption">{m.sdm_cube_fig_partly()}</span>
-			<strong>{cube.counts.teilweise}</strong>
-			<span class="hint">{m.sdm_cube_fig_cells()}</span>
-		</div>
-		<div class="figure card" data-status="offen">
-			<span class="caption">{m.sdm_cube_fig_open()}</span>
-			<strong>{cube.counts.offen}</strong>
-			<span class="hint">{m.sdm_cube_fig_cells()}</span>
-		</div>
-	</div>
 
-	<p class="progress">
-		<span class="label">{m.sdm_progress_label()}</span>
-		<span class="meter" aria-hidden="true"
-			><span style:width="{(rated.rated / rated.total) * 100}%"></span></span
-		>
-		<span>{m.sdm_progress({ rated: rated.rated, total: rated.total })}</span>
-	</p>
-
-	<section class="card focus" aria-labelledby="{uid}-focus">
-		<h3 id="{uid}-focus">{m.sdm_focus_title()}</h3>
-		{#if focus.length === 0}
-			<p class="none">{m.sdm_focus_none()}</p>
-		{:else}
-			<ol>
-				{#each focus.slice(0, SHOWN) as item (item.goal)}
-					{@const href = editHref(`${item.goal}_${item.levels[0]!.level}`)}
-					<li>
-						<div class="line">
-							<strong>{goalTitle(item.goal)}</strong>
-							{#each item.levels as weak (weak.level)}
-								<span class="pill s-{weak.status}"
-									>{m.sdm_cube_level({ n: levelOf(weak.level).n })} · {STATUS[weak.status]()}</span
-								>
-							{/each}
-							{#if href}<a class="edit no-print" {href}>{m.sdm3d_edit()}</a>{/if}
-						</div>
-						{#each item.why as why (why.de)}<p class="why">{text(why)}</p>{/each}
-					</li>
-				{/each}
-			</ol>
-			{#if focus.length > SHOWN}
-				<p class="more">{m.sdm_focus_more({ count: focus.length - SHOWN })}</p>
-			{/if}
-		{/if}
-	</section>
-
-	<!-- on paper the tables of views a and b carry the cube; one angle of it would say less -->
-	<section class="card cube-card no-print">
-		<div class="group no-print" role="group" aria-label={m.sdm_cube_axis()}>
-			{#each [['phasen', m.sdm_cube_axis_phasen()], ['vorgaenge', m.sdm_cube_axis_vorgaenge()]] as const as [value, name] (value)}
-				<button
-					type="button"
-					class="toggle"
-					aria-pressed={axis === value}
-					onclick={() => (chosenAxis = value)}>{name}</button
-				>
-			{/each}
-		</div>
-		<Cube3D {record} {axis} status={STATUS} onrate={rate} />
-		<p class="legend">
-			{#each ORDER as status (status)}
-				<span class="s-{status}">{STATUS[status]()}</span>
-			{/each}
+		<p class="progress">
+			<span class="label">{m.sdm_progress_label()}</span>
+			<span class="meter" aria-hidden="true"
+				><span style:width="{(rated.rated / rated.total) * 100}%"></span></span
+			>
+			<span>{m.sdm_progress({ rated: rated.rated, total: rated.total })}</span>
 		</p>
-	</section>
 
-	<div class="views">
-		<section class="card view" aria-labelledby="{uid}-a">
-			<h3 id="{uid}-a">{m.sdm_cube_view_a()}</h3>
-			<div class="scroll">
-				<table class="daily-table compact">
-					<thead>
-						<tr>
-							<th>{m.sdm_cube_goal()}</th>
-							{#each cube.columns as column (column.id)}
-								<th title={text(column.title)}>
-									{column.code ?? text(column.title)}
-								</th>
-							{/each}
-						</tr>
-					</thead>
-					<tbody>
-						{#each ZIELE as ziel, k (ziel.id)}
+		<section class="card focus" aria-labelledby="{uid}-focus">
+			<h3 id="{uid}-focus">{m.sdm_focus_title()}</h3>
+			{#if focus.length === 0}
+				<p class="none">{m.sdm_focus_none()}</p>
+			{:else}
+				<ol>
+					{#each focus.slice(0, SHOWN) as item (item.goal)}
+						{@const href = editHref(`${item.goal}_${item.levels[0]!.level}`)}
+						<li>
+							<div class="line">
+								<strong>{goalTitle(item.goal)}</strong>
+								{#each item.levels as weak (weak.level)}
+									<span class="pill s-{weak.status}"
+										>{m.sdm_cube_level({ n: levelOf(weak.level).n })} · {STATUS[
+											weak.status
+										]()}</span
+									>
+								{/each}
+								{#if href}<a class="edit no-print" {href}>{m.sdm3d_edit()}</a>{/if}
+							</div>
+							{#each item.why as why (why.de)}<p class="why">{text(why)}</p>{/each}
+						</li>
+					{/each}
+				</ol>
+				{#if focus.length > SHOWN}
+					<p class="more">{m.sdm_focus_more({ count: focus.length - SHOWN })}</p>
+				{/if}
+			{/if}
+		</section>
+
+		<!-- on paper the tables of views a and b carry the cube; one angle of it would say less -->
+		<section class="card cube-card no-print">
+			<div class="group no-print" role="group" aria-label={m.sdm_cube_axis()}>
+				{#each [['phasen', m.sdm_cube_axis_phasen()], ['vorgaenge', m.sdm_cube_axis_vorgaenge()]] as const as [value, name] (value)}
+					<button
+						type="button"
+						class="toggle"
+						aria-pressed={axis === value}
+						onclick={() => (chosenAxis = value)}>{name}</button
+					>
+				{/each}
+			</div>
+			<Cube3D {record} {axis} status={STATUS} onrate={rate} />
+			<p class="legend">
+				{#each ORDER as status (status)}
+					<span class="s-{status}">{STATUS[status]()}</span>
+				{/each}
+			</p>
+		</section>
+
+		<div class="views">
+			<section class="card view" aria-labelledby="{uid}-a">
+				<h3 id="{uid}-a">{m.sdm_cube_view_a()}</h3>
+				<div class="scroll">
+					<table class="daily-table compact">
+						<thead>
 							<tr>
-								<th scope="row">{text(ziel.title)}</th>
-								{#each cube.top[k] as status, i (i)}
-									<td class="dot s-{status}" title={STATUS[status]()}>
-										<span class="visually-hidden">{STATUS[status]()}</span>
-									</td>
+								<th>{m.sdm_cube_goal()}</th>
+								{#each cube.columns as column (column.id)}
+									<th title={text(column.title)}>
+										{column.code ?? text(column.title)}
+									</th>
 								{/each}
 							</tr>
-						{/each}
-					</tbody>
-				</table>
-			</div>
-		</section>
-		<section class="card view" aria-labelledby="{uid}-b">
-			<h3 id="{uid}-b">{m.sdm_cube_view_b()}</h3>
-			<div class="scroll">
-				<table class="daily-table compact">
-					<thead>
-						<tr>
-							<th>{m.sdm_cube_goal()}</th>
-							{#each EBENEN as ebene (ebene.id)}
-								<th>{m.sdm_cube_level({ n: ebene.n })}</th>
+						</thead>
+						<tbody>
+							{#each ZIELE as ziel, k (ziel.id)}
+								<tr>
+									<th scope="row">{text(ziel.title)}</th>
+									{#each cube.top[k] as status, i (i)}
+										<td class="dot s-{status}" title={STATUS[status]()}>
+											<span class="visually-hidden">{STATUS[status]()}</span>
+										</td>
+									{/each}
+								</tr>
 							{/each}
-						</tr>
-					</thead>
-					<tbody>
-						{#each ZIELE as ziel, k (ziel.id)}
+						</tbody>
+					</table>
+				</div>
+			</section>
+			<section class="card view" aria-labelledby="{uid}-b">
+				<h3 id="{uid}-b">{m.sdm_cube_view_b()}</h3>
+				<div class="scroll">
+					<table class="daily-table compact">
+						<thead>
 							<tr>
-								<th scope="row">{text(ziel.title)}</th>
-								{#each cube.side[k] as status, j (j)}
-									<td><span class="pill s-{status}">{STATUS[status]()}</span></td>
+								<th>{m.sdm_cube_goal()}</th>
+								{#each EBENEN as ebene (ebene.id)}
+									<th>{m.sdm_cube_level({ n: ebene.n })}</th>
 								{/each}
 							</tr>
-						{/each}
-					</tbody>
-				</table>
-			</div>
-		</section>
-	</div>
-</section>
+						</thead>
+						<tbody>
+							{#each ZIELE as ziel, k (ziel.id)}
+								<tr>
+									<th scope="row">{text(ziel.title)}</th>
+									{#each cube.side[k] as status, j (j)}
+										<td><span class="pill s-{status}">{STATUS[status]()}</span></td>
+									{/each}
+								</tr>
+							{/each}
+						</tbody>
+					</table>
+				</div>
+			</section>
+		</div>
+	</section>
+{:else}
+	<p class="cube-empty card no-print"><Icon name="box" size={16} />{m.sdm_cube_empty()}</p>
+{/if}
 
 <style>
 	.cube-dash {
@@ -250,6 +257,16 @@
 			margin: 0 0 0.6rem;
 			font-size: 15px;
 		}
+	}
+
+	.cube-empty {
+		display: flex;
+		gap: 0.5rem;
+		align-items: center;
+		margin: 0;
+		padding: 0.75rem 1rem;
+		font-size: 14px;
+		color: var(--ink2);
 	}
 
 	.head {

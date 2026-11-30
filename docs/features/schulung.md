@@ -1,38 +1,13 @@
 # Training tools
 
-5 tools. Screenshots come from the public preview with each tool’s example; see [the overview](README.md) for how Daily is built and how to refresh them.
+4 tools. Screenshots come from the public preview with each tool’s example; see [the overview](README.md) for how Daily is built and how to refresh them.
 
-| Tool                                                                | Kind     | Review   |
-| ------------------------------------------------------------------- | -------- | -------- |
-| [SDM-Würfel](#sdm-würfel)                                           | Register | 🔁 Merge |
-| [Datenschutz-Grundlagen](#datenschutz-grundlagen)                   | Lesson   | ✅ Keep  |
-| [Datenpannen erkennen und melden](#datenpannen-erkennen-und-melden) | Lesson   | ✅ Keep  |
-| [KI im Arbeitsalltag](#ki-im-arbeitsalltag)                         | Lesson   | ✅ Keep  |
-| [Anfragen Betroffener erkennen](#anfragen-betroffener-erkennen)     | Lesson   | ✅ Keep  |
-
-## SDM-Würfel
-
-`sdm-wuerfel` · Register · beta · **🔁 Merge**
-
-**Business need.** Teaches the Standard Data Protection Model by placing one processing in the SDM cube.
-
-**What it does.** A processing activity in the cube of the Standard Data Protection Model: operations or life-cycle phases, the levels business process, application and infrastructure, and the seven protection goals. The result shows the cube with every gap and open cell.
-
-**What you fill in.** Sections: Processing; Model; Confidentiality; Integrity; Availability; Data minimisation; Unlinkability; Transparency; Intervenability; Review.
-
-**What you get.** A saved entry with history, its own rating, deadlines, print.
-
-**Technology.**
-
-- Frontend: generic record UI (`RecordForm`, record view, list) built from `src/lib/tools/sdm-wuerfel/definition.ts` (48 fields in 10 sections); an example entry (“Beispiel laden”); SDM cube; print view.
-- Backend: records via `/api/records` in Postgres (Drizzle), per organisation, with history; in the static preview in browser storage; deadlines via `/api/deadlines`, shown under Fristen and in reports.
-- Business rules: `engine.ts` rates each entry (verdict, reasons, citations); `engine.ts` derives the deadlines.
-
-**Legal basis.** DSK Standard-Datenschutzmodell V3.1a, D2.6, DSGVO Art. 25.
-
-**Review.** Overlaps the TOM catalogue (same seven protection goals) and the DPIA's SDM risks; 48 fields of mostly didactic value. Fold the cube picture into the TOM catalogue or remove.
-
-<p><img src="img/sdm-wuerfel-1.jpg" width="32%" alt="SDM-Würfel, screenshot 1"> <img src="img/sdm-wuerfel-2.jpg" width="32%" alt="SDM-Würfel, screenshot 2"> <img src="img/sdm-wuerfel-3.jpg" width="32%" alt="SDM-Würfel, screenshot 3"></p>
+| Tool                                                                | Kind   | Review  |
+| ------------------------------------------------------------------- | ------ | ------- |
+| [Datenschutz-Grundlagen](#datenschutz-grundlagen)                   | Lesson | ✅ Keep |
+| [Datenpannen erkennen und melden](#datenpannen-erkennen-und-melden) | Lesson | ✅ Keep |
+| [KI im Arbeitsalltag](#ki-im-arbeitsalltag)                         | Lesson | ✅ Keep |
+| [Anfragen Betroffener erkennen](#anfragen-betroffener-erkennen)     | Lesson | ✅ Keep |
 
 ## Datenschutz-Grundlagen
 

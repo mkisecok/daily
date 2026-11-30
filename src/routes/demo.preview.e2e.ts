@@ -35,11 +35,11 @@ test('preview: a demo stops on Escape and leaves the page as it was', async ({ p
 	await expect(page.getByLabel('Text', { exact: true })).toHaveValue('');
 });
 
-test('preview: the SDM cube demo turns the cube and pulls a slice out, in 40 seconds', async ({
+test('preview: the TOM demo turns the SDM cube and pulls a slice out, in 40 seconds', async ({
 	page
 }) => {
 	test.setTimeout(90_000);
-	await page.goto('werkzeuge/sdm-wuerfel/', { waitUntil: 'networkidle' });
+	await page.goto('werkzeuge/tom-katalog/', { waitUntil: 'networkidle' });
 	const before = await page.evaluate(storage);
 	const started = Date.now();
 	await page.getByRole('button', { name: "So funktioniert's" }).click();

@@ -1,9 +1,14 @@
 import type { FieldSection, RecordToolDefinition } from '../../records/types.js';
 import type { LegalBasis, Localized } from '../types.js';
+import { EBENEN, LEVEL_STATUS, REQUIREMENTS, VORGANG_OPTIONS } from './cube.js';
 
 const L = (de: string, en: string) => ({ de, en });
 
-/** one protection goal of the Standard Data Protection Model: typical measures plus details */
+/**
+ * one protection goal of the Standard Data Protection Model: typical
+ * measures, how far it is met on each of the three SDM levels, the operations
+ * where it still has gaps, and details. The level ratings fill the SDM cube.
+ */
 function goal(
 	id: string,
 	title: Localized,
@@ -20,6 +25,24 @@ function goal(
 				label: L('Umgesetzte Maßnahmen', 'Measures in place'),
 				options: measures.map(([value, label]) => ({ value, label })),
 				cite
+			},
+			...EBENEN.map((ebene, index) => ({
+				id: `${id}_${ebene.id}`,
+				type: 'select' as const,
+				label: L(`Ebene ${ebene.n}: ${ebene.title.de}`, `Level ${ebene.n}: ${ebene.title.en}`),
+				help: REQUIREMENTS[id]![index],
+				options: LEVEL_STATUS
+			})),
+			{
+				id: `${id}_luecken`,
+				type: 'multiselect',
+				label: L('Vorgänge mit Lücke', 'Operations with a gap'),
+				help: L(
+					'Vorgangsgruppen, bei denen dieses Ziel noch nicht erfüllt ist, etwa fehlende Transparenz beim Bereitstellen.',
+					'Groups of operations for which this goal is not yet met, e.g. missing transparency when disclosing.'
+				),
+				options: VORGANG_OPTIONS,
+				cite: { law: 'DSK', ref: 'SDM V3.1a, D2.6 a' }
 			},
 			{ id: `${id}_details`, type: 'textarea', label: L('Einzelheiten', 'Details') }
 		]
@@ -248,15 +271,15 @@ export const ORGANISATION: FieldSection = {
  */
 export const definition: RecordToolDefinition = {
 	slug: 'tom-katalog',
-	version: 3,
+	version: 4,
 	intro: L(
-		'Ein Eintrag je System oder Verarbeitungsumgebung. Die Maßnahmen folgen den sieben Gewährleistungszielen des Standard-Datenschutzmodells (SDM) der Aufsichtsbehörden und belegen die Sicherheit der Verarbeitung nach Art. 32 DSGVO. Dazu kommen organisatorische Maßnahmen für das ganze Haus und offene Maßnahmen mit Frist. Die Beschreibung kann im Verzeichnis von Verarbeitungstätigkeiten in Bezug genommen werden.',
-		'One entry per system or processing environment. The measures follow the seven protection goals of the Standard Data Protection Model (SDM) of the German authorities and evidence the security of processing under Art. 32 GDPR. Organisational measures for the whole organisation and open measures with a due date come on top. The record of processing activities can refer to the entry.'
+		'Ein Eintrag je System oder Verarbeitungsumgebung. Die Maßnahmen folgen den sieben Gewährleistungszielen des Standard-Datenschutzmodells (SDM) der Aufsichtsbehörden und belegen die Sicherheit der Verarbeitung nach Art. 32 DSGVO. Je Ziel lässt sich festhalten, wie weit es auf den drei Ebenen Fachverfahren, Fachapplikation und Infrastruktur umgesetzt ist; daraus entsteht der SDM-Würfel mit allen Lücken. Dazu kommen organisatorische Maßnahmen für das ganze Haus und offene Maßnahmen mit Frist. Die Beschreibung kann im Verzeichnis von Verarbeitungstätigkeiten in Bezug genommen werden.',
+		'One entry per system or processing environment. The measures follow the seven protection goals of the Standard Data Protection Model (SDM) of the German authorities and evidence the security of processing under Art. 32 GDPR. For each goal you can record how far it is met on the three levels business process, application and infrastructure; this makes up the SDM cube with every gap. Organisational measures for the whole organisation and open measures with a due date come on top. The record of processing activities can refer to the entry.'
 	),
 	sources: [
 		{ law: 'DSGVO', ref: 'Art. 32' },
 		{ law: 'DSGVO', ref: 'Art. 25' },
-		{ law: 'DSK', ref: 'Standard-Datenschutzmodell' }
+		{ law: 'DSK', ref: 'Standard-Datenschutzmodell V3.1a, D2.1–D2.6' }
 	],
 	titleField: 'system',
 	sections: [
@@ -308,6 +331,17 @@ export const definition: RecordToolDefinition = {
 					cite: { law: 'DSGVO', ref: 'Art. 32 Abs. 2' },
 					required: true,
 					listColumn: true
+				},
+				{
+					id: 'vorgaenge',
+					type: 'multiselect',
+					label: L('Vorgänge der Verarbeitung', 'Operations of the processing'),
+					help: L(
+						'Die neun Vorgangsgruppen nach Art. 4 Nr. 2 DSGVO; zusammen mit der Bewertung der Ziele je Ebene ergibt sich daraus der SDM-Würfel. Bei normalem Schutzbedarf zeigt er die vier Phasen des Datenlebenszyklus, sonst alle neun Gruppen.',
+						'The nine groups of operations under Art. 4(2) GDPR; with each goal rated per level they make up the SDM cube. For a normal protection requirement it shows the four phases of the data life cycle, otherwise all nine groups.'
+					),
+					options: VORGANG_OPTIONS,
+					cite: { law: 'DSK', ref: 'SDM V3.1a, D2.1' }
 				}
 			]
 		},
@@ -370,14 +404,40 @@ export const definition: RecordToolDefinition = {
 			'Stammdaten, Verträge und Kontaktverlauf aller Kunden; Zugriff für Vertrieb und Kundenservice.',
 		verantwortlich: 'Leitung IT',
 		schutzbedarf: 'hoch',
+		vorgaenge: ['sn', 'aw', 'ba', 'bn', 'bt', 'es', 'bs'],
 		vertraulichkeit_massnahmen: ['authentisierung', 'mfa', 'rollen', 'transport'],
 		vertraulichkeit_details:
 			'Anmeldung über das zentrale Verzeichnis mit zweitem Faktor; Rollen je Team.',
+		vertraulichkeit_e1: 'umgesetzt',
+		vertraulichkeit_e2: 'umgesetzt',
+		vertraulichkeit_e3: 'teilweise',
 		integritaet_massnahmen: ['protokoll'],
+		integritaet_e1: 'umgesetzt',
+		integritaet_e2: 'teilweise',
+		integritaet_e3: 'umgesetzt',
+		integritaet_details: 'Das CRM protokolliert Änderungen an Verträgen, nicht an Notizen.',
 		verfuegbarkeit_massnahmen: ['backup', 'patches', 'monitoring'],
+		verfuegbarkeit_e1: 'umgesetzt',
+		verfuegbarkeit_e2: 'umgesetzt',
+		verfuegbarkeit_e3: 'teilweise',
 		verfuegbarkeit_details: 'Tägliche Sicherung; die Wiederherstellung wurde noch nie geprobt.',
 		datenminimierung_massnahmen: ['loeschroutinen'],
+		datenminimierung_e1: 'teilweise',
+		datenminimierung_e2: 'luecke',
+		datenminimierung_e3: 'teilweise',
+		datenminimierung_luecken: ['aw', 'bs'],
+		datenminimierung_details:
+			'Alte Kontaktverläufe werden nicht gelöscht; das CRM kann es, die Löschroutine ist aber nicht eingestellt.',
+		nichtverkettung_e1: 'umgesetzt',
+		nichtverkettung_e2: 'umgesetzt',
+		nichtverkettung_e3: 'entfaellt',
+		transparenz_e1: 'umgesetzt',
+		transparenz_e2: 'teilweise',
+		transparenz_e3: 'umgesetzt',
+		transparenz_luecken: ['bt'],
 		intervenierbarkeit_massnahmen: ['betroffenenprozess', 'korrektur'],
+		intervenierbarkeit_e1: 'teilweise',
+		intervenierbarkeit_e2: 'umgesetzt',
 		organisation_massnahmen: ['schulung', 'datenpannen'],
 		offene_massnahmen:
 			'Wiederherstellung aus der Sicherung proben (Leitung IT)\nDatenbank verschlüsseln (Dienstleister)',

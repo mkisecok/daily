@@ -22,7 +22,6 @@ const TOOLS: Record<string, 'example' | 'record' | 'questionnaire' | 'lesson' | 
 	pseudonymisierer: 'utility',
 	'avv-pruefung': 'example',
 	'tom-katalog': 'example',
-	'sdm-wuerfel': 'example',
 	'schulung-grundlagen': 'lesson',
 	'schulung-datenpanne': 'lesson',
 	'schulung-ki': 'lesson',
@@ -98,6 +97,8 @@ for (const [slug, kind] of Object.entries(TOOLS)) {
 			if (example) {
 				await page.getByRole('button', { name: 'Speichern', exact: true }).first().click();
 				await page.waitForURL(/eintrag=/, { timeout: 10_000 }).catch(() => {});
+				// the TOM entry's SDM cube says more than its header
+				if (slug === 'tom-katalog') await page.locator('.cube-card').scrollIntoViewIfNeeded();
 			} else {
 				await page.goto(`werkzeuge/${slug}/eintraege/`);
 			}

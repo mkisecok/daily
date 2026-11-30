@@ -1,6 +1,15 @@
 import { dateAfterMonths, dayAt, monthsPassed } from '../../records/deadlines.js';
 import type { DeadlineSpec, RecordEngine, RecordView } from '../../records/types.js';
 import type { LegalBasis, Localized, QuestionnaireResult, Reason } from '../types.js';
+import {
+	activeVorgaenge,
+	EBENEN,
+	levelStatus,
+	reader,
+	usesCube,
+	VORGAENGE,
+	ZIELE
+} from './cube.js';
 import { definition, GOALS, ORGANISATION } from './definition.js';
 
 const L = (de: string, en: string): Localized => ({ de, en });
@@ -73,6 +82,83 @@ const VERY_HIGH: [string, string][] = [
 	['verfuegbarkeit', 'notfall'],
 	['transparenz', 'auswertung']
 ];
+
+const names = (items: Localized[], lang: 'de' | 'en') => items.map((i) => i[lang]).join(', ');
+
+/**
+ * what the SDM cube adds, once the entry uses it: gaps on a level or for an
+ * operation, gaps recorded for an operation not chosen, and levels not yet
+ * rated. Points to consider: the ratings are the entry's own judgement, not
+ * missing evidence under Art. 32.
+ */
+function cubeNotes(record: RecordView): Localized[] {
+	if (!usesCube(record)) return [];
+	const notes: Localized[] = [];
+	const active = activeVorgaenge(record);
+	const read = reader(record);
+	const gaps: Localized[] = [];
+	const unrated: Localized[] = [];
+	for (const ziel of ZIELE) {
+		for (const ebene of EBENEN) {
+			const status = levelStatus(record, ziel.id, ebene.id);
+			const where = L(
+				`${ziel.title.de} auf Ebene ${ebene.n} (${ebene.title.de})`,
+				`${ziel.title.en} on level ${ebene.n} (${ebene.title.en.toLowerCase()})`
+			);
+			if (status === 'luecke') gaps.push(where);
+			if (status === 'offen') unrated.push(where);
+		}
+		for (const v of VORGAENGE) {
+			if (read.marked(v.id, ziel.id)) {
+				gaps.push(
+					L(
+						`${ziel.title.de} beim ${v.title.de} (${v.code})`,
+						`${ziel.title.en} for ${v.title.en} (${v.code})`
+					)
+				);
+			}
+		}
+		const marked = record.data[`${ziel.id}_luecken`];
+		const stray = VORGAENGE.filter(
+			(v) => Array.isArray(marked) && marked.includes(v.id) && !active.includes(v.id)
+		);
+		if (stray.length > 0) {
+			const ops = (lang: 'de' | 'en') =>
+				stray.map((v) => `${v.title[lang]} (${v.code})`).join(', ');
+			notes.push(
+				L(
+					`${ziel.title.de}: Lücke bei ${ops('de')} eingetragen, aber der Vorgang ist nicht ausgewählt; den Vorgang ergänzen oder die Lücke streichen.`,
+					`${ziel.title.en}: gap recorded for ${ops('en')}, but the operation is not chosen; add the operation or remove the gap.`
+				)
+			);
+		}
+	}
+	if (gaps.length > 0) {
+		notes.unshift(
+			L(
+				`Lücken im SDM-Würfel: ${names(gaps, 'de')}.`,
+				`Gaps in the SDM cube: ${names(gaps, 'en')}.`
+			)
+		);
+	}
+	if (active.length === 0) {
+		notes.push(
+			L(
+				'Die Vorgänge der Verarbeitung auswählen; erst dann ergibt sich der SDM-Würfel (SDM V3.1a, D2.1).',
+				'Choose the operations of the processing; only then does the SDM cube take shape (SDM V3.1a, D2.1).'
+			)
+		);
+	}
+	if (unrated.length > 0) {
+		notes.push(
+			L(
+				`Im SDM-Würfel noch nicht bewertet: ${names(unrated, 'de')}.`,
+				`Not yet rated in the SDM cube: ${names(unrated, 'en')}.`
+			)
+		);
+	}
+	return notes;
+}
 
 /**
  * gaps against Art. 32(1)(b)–(d) are defects; missing encryption or
@@ -217,6 +303,12 @@ function assess(record: RecordView): QuestionnaireResult {
 			)
 		);
 		citations.push({ law: 'DSGVO', ref: 'Art. 25' });
+	}
+
+	const cube = cubeNotes(record);
+	if (cube.length > 0) {
+		notes.push(...cube);
+		citations.push({ law: 'DSK', ref: 'SDM V3.1a, D2.6' });
 	}
 
 	const open = text(record.data.offene_massnahmen);

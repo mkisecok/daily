@@ -22,7 +22,6 @@ import { kiRegister } from './ki-register/tool.js';
 import type { RecordTool } from '../records/types.js';
 import { avvPruefung } from './avv-pruefung/tool.js';
 import { tomKatalog } from './tom-katalog/tool.js';
-import { sdmWuerfel } from './sdm-wuerfel/tool.js';
 import { schulungDatenpanne } from './schulung-datenpanne/tool.js';
 import { schulungGrundlagen } from './schulung-grundlagen/tool.js';
 import { schulungKi } from './schulung-ki/tool.js';
@@ -80,7 +79,6 @@ export const tools: readonly ToolManifest[] = [
 	pseudonymisierer.manifest,
 	avvPruefung.manifest,
 	tomKatalog.manifest,
-	sdmWuerfel.manifest,
 	schulungGrundlagen.manifest,
 	schulungDatenpanne.manifest,
 	schulungKi.manifest,
@@ -212,7 +210,6 @@ const recordTools: Record<string, RecordTool> = {
 	[schulungsnachweis.manifest.slug]: schulungsnachweis,
 	[loeschkonzept.manifest.slug]: loeschkonzept,
 	[tomKatalog.manifest.slug]: tomKatalog,
-	[sdmWuerfel.manifest.slug]: sdmWuerfel,
 	[softwareEinfuehrung.manifest.slug]: softwareEinfuehrung,
 	[kiEinfuehrung.manifest.slug]: kiEinfuehrung,
 	[videoueberwachung.manifest.slug]: videoueberwachung,

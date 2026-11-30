@@ -1,17 +1,17 @@
 import { expect, test, type Page } from '@playwright/test';
 
-/** saves the tool's example and opens the entry */
+/** saves the TOM catalogue's example, which rates its SDM cube, and opens the entry */
 async function saveExample(page: Page) {
-	await page.goto('werkzeuge/sdm-wuerfel/eintraege/?neu=1&beispiel=1', {
+	await page.goto('werkzeuge/tom-katalog/eintraege/?neu=1&beispiel=1', {
 		waitUntil: 'networkidle'
 	});
 	await page.getByRole('button', { name: 'Speichern' }).click();
-	await expect(page.getByRole('heading', { name: 'Bewerbermanagement (Beispiel)' })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Kundensystem (CRM) (Beispiel)' })).toBeVisible();
 }
 
 test('preview: the SDM cube pulls a slice out and links to rating the cell', async ({ page }) => {
 	await saveExample(page);
-	const cube = page.getByRole('application', { name: /SDM-Würfel in 3D mit 84 Zellen/ });
+	const cube = page.getByRole('application', { name: /SDM-Würfel in 3D mit 189 Zellen/ });
 	await expect(cube).toBeVisible();
 
 	// to data minimisation (goal 4), level 2, then pull its slice out
@@ -24,7 +24,7 @@ test('preview: the SDM cube pulls a slice out and links to rating the cell', asy
 	const slice = page.locator('.slice');
 	await expect(slice.getByRole('heading', { name: 'Datenminimierung' })).toBeVisible();
 	await expect(slice.locator('.detail')).toContainText(
-		'Kollektion · Fachapplikation · Datenminimierung'
+		'Sammeln · Fachapplikation · Datenminimierung'
 	);
 	await expect(slice.locator('.detail .pill')).toHaveText('Lücke');
 	await expect(slice.locator('.detail')).toContainText('Nur erforderliche Felder');
@@ -102,6 +102,7 @@ test('preview: the SDM result ranks what to fix first and counts the ratings', a
 		'Datenminimierung',
 		'Intervenierbarkeit',
 		'Transparenz',
+		'Vertraulichkeit',
 		'Integrität'
 	]);
 	await focus.locator('li').first().getByRole('link', { name: 'Bewertung bearbeiten' }).click();
@@ -138,6 +139,6 @@ test('preview: a cell of the SDM cube is rated in place and stays rated', async 
 
 	await page.reload({ waitUntil: 'networkidle' });
 	await expect(minimisation).toHaveText(['Teilweise', 'Lücke', 'Teilweise']);
-	// 120 relevant cells before; collecting had 21, one of them not relevant already
-	await expect(page.locator('.figure strong').first()).toHaveText('100');
+	// 140 relevant cells before; collecting had 21, one of them not relevant already
+	await expect(page.locator('.figure strong').first()).toHaveText('120');
 });

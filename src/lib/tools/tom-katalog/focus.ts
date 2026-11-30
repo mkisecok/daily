@@ -1,6 +1,6 @@
 import type { RecordView } from '../../records/types.js';
 import type { Localized } from '../types.js';
-import { activeVorgaenge, EBENEN, levelStatus, VORGAENGE, ZIELE } from './cube.js';
+import { activeVorgaenge, EBENEN, highRisk, levelStatus, VORGAENGE, ZIELE } from './cube.js';
 
 const L = (de: string, en: string): Localized => ({ de, en });
 
@@ -57,7 +57,7 @@ const LEANS_ON: Record<string, { ops: string[]; why: Localized }> = {
  */
 export function priorities(record: RecordView): Focus[] {
 	const active = new Set(activeVorgaenge(record));
-	const high = record.data.risikostufe === 'hoch';
+	const high = highRisk(record);
 	const out: Focus[] = [];
 	for (const ziel of ZIELE) {
 		const weak = EBENEN.map((ebene) => {

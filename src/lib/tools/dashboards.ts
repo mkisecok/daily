@@ -2,14 +2,14 @@ import type { Component } from 'svelte';
 import type { RecordView } from '../records/types.js';
 import DsfaDashboard from './dsfa/DsfaDashboard.svelte';
 import RiskPyramid from './risikoklassifizierung/RiskPyramid.svelte';
-import SdmCube from './sdm-wuerfel/SdmCube.svelte';
+import SdmCube from './tom-katalog/SdmCube.svelte';
 import VvtFlow from './vvt/VvtFlow.svelte';
 import type { QuestionnaireResult } from './types.js';
 
 /** a picture of a record's state shown above its fields, by tool slug */
 export const recordDashboards: Partial<Record<string, Component<{ record: RecordView }>>> = {
 	dsfa: DsfaDashboard,
-	'sdm-wuerfel': SdmCube,
+	'tom-katalog': SdmCube,
 	vvt: VvtFlow
 };
 

@@ -1,8 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import type { RecordData } from '../../records/types.js';
 import { validateRecord } from '../../records/validate.js';
-import { buildCube, cell, columns, defaultAxis, worst, ZIELE } from './cube.js';
-import { definition, REQUIREMENTS } from './definition.js';
+import {
+	buildCube,
+	cell,
+	columns,
+	defaultAxis,
+	REQUIREMENTS,
+	usesCube,
+	worst,
+	ZIELE
+} from './cube.js';
+import { definition, GOALS } from './definition.js';
 import { engine } from './engine.js';
 import { priorities, progress } from './focus.js';
 
@@ -13,14 +22,12 @@ const allMet: RecordData = Object.fromEntries(
 	ZIELE.flatMap((z) => ['e1', 'e2', 'e3'].map((l) => [`${z.id}_${l}`, 'umgesetzt']))
 );
 const base: RecordData = {
-	bezeichnung: 'Bewerbermanagement',
-	risikostufe: 'normal',
+	system: 'Bewerberportal',
+	schutzbedarf: 'normal',
 	vorgaenge: ['sn', 'aw', 'bn', 'bt', 'bs'],
-	vvt: 'vvt-1',
-	tom: 'tom-1',
 	...allMet
 };
-const assess = (data: RecordData) => engine.assess!(view(data))!;
+const notes = (data: RecordData) => engine.assess!(view(data))!.notes!.map((n) => n.de);
 
 describe('SDM cube: model', () => {
 	it('has three axes of 9 operations (or 4 phases), 3 levels and 7 goals', () => {
@@ -43,6 +50,10 @@ describe('SDM cube: model', () => {
 			['beseitigung', ['bs']]
 		]);
 		expect(ZIELE.map((z) => z.id)).toEqual(Object.keys(REQUIREMENTS));
+	});
+
+	it('names the goals as the TOM catalogue does, in its order', () => {
+		expect(ZIELE.map((z) => [z.id, z.title])).toEqual(GOALS.map((g) => [g.id, g.title]));
 	});
 
 	it('lets the worse status win', () => {
@@ -97,43 +108,40 @@ describe('SDM cube: model', () => {
 		expect(cube.front[0]).toEqual(['umgesetzt', 'entfaellt', 'entfaellt', 'entfaellt']);
 	});
 
-	it('takes the nine groups for a high risk and the phases otherwise', () => {
-		expect(defaultAxis(view({ risikostufe: 'hoch' }))).toBe('vorgaenge');
-		expect(defaultAxis(view({ risikostufe: 'normal' }))).toBe('phasen');
+	it('takes the nine groups for a high protection requirement and the phases otherwise', () => {
+		expect(defaultAxis(view({ schutzbedarf: 'hoch' }))).toBe('vorgaenge');
+		expect(defaultAxis(view({ schutzbedarf: 'sehr_hoch' }))).toBe('vorgaenge');
+		expect(defaultAxis(view({ schutzbedarf: 'normal' }))).toBe('phasen');
+	});
+
+	it('is used once an operation is chosen or a level rated', () => {
+		expect(usesCube(view({ system: 'CRM', schutzbedarf: 'normal' }))).toBe(false);
+		expect(usesCube(view({ vorgaenge: ['sn'] }))).toBe(true);
+		expect(usesCube(view({ integritaet_e2: 'luecke' }))).toBe(true);
 	});
 });
 
-describe('SDM cube: assessment', () => {
-	it('confirms a cube with every goal in place', () => {
-		const result = assess(base);
-		expect(result).toMatchObject({ verdict: 'negative', outcome: 'vollstaendig' });
-		expect(result.explanation.de).toContain('105 von 189 Zellen sind relevant');
+describe('SDM cube: in the TOM assessment', () => {
+	it('adds nothing while the cube is not used', () => {
+		const without = notes({ system: 'CRM', schutzbedarf: 'normal' });
+		expect(without.some((n) => n.includes('SDM-Würfel'))).toBe(false);
+		expect(notes(base).some((n) => n.includes('SDM-Würfel'))).toBe(false);
 	});
 
-	it('names gaps on a level and for an operation', () => {
-		const result = assess({
+	it('names gaps on a level and for an operation in one point', () => {
+		const result = notes({
 			...base,
 			transparenz_e2: 'luecke',
+			intervenierbarkeit_e3: 'teilweise',
 			intervenierbarkeit_luecken: ['bs', 'zf']
 		});
-		expect(result.outcome).toBe('luecken');
-		// a gap for an operation the processing does not perform is ignored
-		expect(result.reasons.map((r) => r.text.de)).toEqual([
-			'Transparenz: Lücke auf Ebene 2 (Fachapplikation)',
-			'Intervenierbarkeit: Lücke beim Beseitigen (Bs)'
-		]);
-		expect(result.reasons[1].text.en).toBe('Intervenability: gap for the operation Erase (Bs)');
-		// every level of intervenability is rated in place, so the level is in question
-		expect(result.notes!.map((n) => n.de)).toContain(
-			'Intervenierbarkeit: Lücke bei Beseitigen (Bs), obwohl alle Ebenen als umgesetzt bewertet sind; die betroffene Ebene prüfen.'
+		// a gap for an operation the processing does not perform counts nowhere but its own note
+		expect(result).toContain(
+			'Lücken im SDM-Würfel: Transparenz auf Ebene 2 (Fachapplikation), Intervenierbarkeit beim Beseitigen (Bs).'
 		);
-	});
-
-	it('gives every gap its own key, also several for one goal', () => {
-		const result = assess({ ...base, transparenz_luecken: ['sn', 'bt'], transparenz_e1: 'luecke' });
-		const ids = result.reasons.map((r) => r.questionId);
-		expect(ids).toEqual(['transparenz_e1', 'transparenz_luecken_sn', 'transparenz_luecken_bt']);
-		expect(new Set(ids).size).toBe(ids.length);
+		expect(result).toContain(
+			'Intervenierbarkeit: Lücke bei Zusammenführen (Zf) eingetragen, aber der Vorgang ist nicht ausgewählt; den Vorgang ergänzen oder die Lücke streichen.'
+		);
 	});
 
 	it('reports no gap for a goal whose levels are all not relevant, like the cube', () => {
@@ -144,55 +152,25 @@ describe('SDM cube: assessment', () => {
 			nichtverkettung_e3: 'entfaellt',
 			nichtverkettung_luecken: ['bt']
 		};
-		expect(assess(record).outcome).toBe('vollstaendig');
+		expect(notes(record).some((n) => n.startsWith('Lücken im SDM-Würfel'))).toBe(false);
 		const n = ZIELE.findIndex((z) => z.id === 'nichtverkettung');
 		expect(buildCube(view(record), 'vorgaenge').top[n].every((s) => s === 'entfaellt')).toBe(true);
 	});
 
-	it('still names unassessed levels when there are gaps', () => {
-		const result = assess({ ...base, transparenz_e2: 'luecke', datenminimierung_e3: '' });
-		expect(result.outcome).toBe('luecken');
-		expect(result.notes![0].de).toBe('Noch nicht bewertet: Datenminimierung auf Ebene 3.');
-	});
-
-	it('stays incomplete while levels are unassessed or no operation is chosen', () => {
-		const result = assess({ ...base, datenminimierung_e3: '' });
-		expect(result.outcome).toBe('unvollstaendig');
-		expect(result.notes![0].de).toBe('Noch nicht bewertet: Datenminimierung auf Ebene 3.');
-		expect(assess({ ...base, vorgaenge: [] }).outcome).toBe('unvollstaendig');
-	});
-
-	it('follows up partly met goals and missing links', () => {
-		const result = assess({ ...base, vertraulichkeit_e3: 'teilweise', tom: '' });
-		expect(result.outcome).toBe('teilweise');
-		const notes = result.notes!.map((n) => n.de);
-		expect(notes).toContain('Teilweise umgesetzt: Vertraulichkeit auf Ebene 3.');
-		expect(notes.some((n) => n.startsWith('Den Eintrag im TOM-Katalog verknüpfen'))).toBe(true);
+	it('names levels not yet rated and asks for the operations', () => {
+		expect(notes({ ...base, datenminimierung_e3: '' })).toContain(
+			'Im SDM-Würfel noch nicht bewertet: Datenminimierung auf Ebene 3 (Infrastruktur).'
+		);
 		expect(
-			assess({ ...base, risikostufe: 'hoch' }).notes!.some((n) =>
-				n.de.includes('Folgenabschätzung')
+			notes({ ...base, vorgaenge: [] }).some((n) =>
+				n.startsWith('Die Vorgänge der Verarbeitung auswählen')
 			)
 		).toBe(true);
 	});
 
-	it('names a gap recorded for an operation that is not chosen', () => {
-		const notes = assess({ ...base, transparenz_luecken: ['zf'] }).notes!.map((n) => n.de);
-		expect(notes).toContain(
-			'Transparenz: Lücke bei Zusammenführen (Zf) eingetragen, aber der Vorgang ist nicht ausgewählt; den Vorgang ergänzen oder die Lücke streichen.'
-		);
-	});
-
-	it('questions a level that no goal finds relevant', () => {
-		const none = Object.fromEntries(ZIELE.map((z) => [`${z.id}_e3`, 'entfaellt']));
-		const notes = assess({ ...base, ...none }).notes!.map((n) => n.de);
-		expect(notes.some((n) => n.startsWith('Ebene 3 (Infrastruktur) ist für kein'))).toBe(true);
-		expect(assess(base).notes!.some((n) => n.de.includes('ist für kein'))).toBe(false);
-	});
-
-	it('sets the review as a deadline', () => {
-		expect(
-			engine.deadlines!(view({ ...base, wiedervorlage: '2027-03-01' })).map((d) => d.kind)
-		).toEqual(['wiedervorlage']);
+	it('never turns a self-rated gap into a defect under Art. 32', () => {
+		const result = engine.assess!(view({ ...base, transparenz_e2: 'luecke' }))!;
+		expect(result.reasons.some((r) => r.text.de.includes('Transparenz'))).toBe(false);
 	});
 });
 
@@ -224,10 +202,10 @@ describe('SDM cube: what to fix first', () => {
 		expect(first.why).toHaveLength(2);
 	});
 
-	it('counts recorded gaps and a high risk', () => {
+	it('counts recorded gaps and a high protection requirement', () => {
 		const record = view({
 			...base,
-			risikostufe: 'hoch',
+			schutzbedarf: 'hoch',
 			integritaet_e3: 'luecke',
 			integritaet_luecken: ['aw', 'bn']
 		});
