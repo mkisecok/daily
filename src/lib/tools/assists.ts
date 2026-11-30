@@ -22,5 +22,7 @@ export type AssistProps = {
 export const recordAssists: Partial<Record<string, Component<AssistProps>>> = {
 	'avv-pruefung': ContractAssist,
 	betroffenenanfrage: DraftAssist,
-	datenpanne: DraftAssist
+	datenpanne: DraftAssist,
+	dsfa: DraftAssist,
+	feststellungen: DraftAssist
 };

@@ -15,10 +15,10 @@ export const prerender = false;
 const MAX_BODY = 6000;
 
 /**
- * `POST /api/ai/entwurf` with `{ tool, draft, data, locale }`: the body of a
- * letter drafted from the record's facts as they stand in the form, for the
- * active organisation. Returns only the model's paragraphs; the browser adds
- * the fixed ones. Nothing is stored here.
+ * `POST /api/ai/entwurf` with `{ tool, draft, data, locale }`: a letter's
+ * body or a field's text, drafted from the record's facts as they stand in
+ * the form, for the active organisation. Returns only the model's text; the
+ * browser adds a letter's fixed paragraphs. Nothing is stored here.
  */
 export const POST: RequestHandler = async ({ request, locals }) => {
 	if (!locals.user) error(401, 'Not signed in');
@@ -41,7 +41,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 		const result = await complete(
 			{ db, config: ai },
 			{
-				purpose: `letter-${body.tool}-${draft.id}`,
+				purpose: `${draft.close ? 'letter' : 'text'}-${body.tool}-${draft.id}`,
 				system: systemFor(draft, locale),
 				input: factsOf(tool.definition, draft, data, locale),
 				organisationId: locals.organisation.id,

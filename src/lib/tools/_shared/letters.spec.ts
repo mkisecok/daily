@@ -5,6 +5,9 @@ import { notice } from '../datenpanne/letter.js';
 import { definition as request } from '../betroffenenanfrage/definition.js';
 import { done, refusal } from '../betroffenenanfrage/letter.js';
 import { letterDrafts } from '../drafts.js';
+import { dsfaDrafts } from '../dsfa/drafts.js';
+import { definition as dpia } from '../dsfa/definition.js';
+import { action, wording } from '../feststellungen/drafts.js';
 import { getRecordTool } from '../registry.js';
 import { compose, factsOf, missing, systemFor } from './letters.js';
 
@@ -90,5 +93,50 @@ describe('replies to data subjects', () => {
 	it('give rights by their labels', () => {
 		const facts = factsOf(request, done, { rechte: ['loeschung'], massnahmen: 'Gelöscht.' }, 'en');
 		expect(facts).toContain('Erasure (Art. 17)');
+	});
+});
+
+describe('DPIA wording', () => {
+	const risk = dsfaDrafts.find((d) => d.id === 'vertraulichkeit-risiko')!;
+	const reasons = dsfaDrafts.find((d) => d.id === 'vertraulichkeit-begruendung')!;
+
+	it('offers a risk text once threats are chosen and while it is missing', () => {
+		expect(risk.applies({})).toBe(false);
+		expect(risk.applies({ vertraulichkeit_gefaehrdungen: ['G 0.19'] })).toBe(true);
+		expect(
+			risk.applies({ vertraulichkeit_gefaehrdungen: ['G 0.19'], vertraulichkeit_beschreibung: 'x' })
+		).toBe(false);
+	});
+
+	it('gives the level from the DSK matrix, so the model explains and never rates', () => {
+		const data = {
+			verarbeitung: 'Bewerberdaten im Portal.',
+			vertraulichkeit_beschreibung: 'Offenlegung von Bewerbungen.',
+			vertraulichkeit_w: '3',
+			vertraulichkeit_s: '4'
+		};
+		expect(reasons.applies(data)).toBe(true);
+		const facts = factsOf(dpia, reasons, data, 'de');
+		expect(facts).toContain('Eintrittswahrscheinlichkeit: Substanziell');
+		expect(facts).toContain('Risikostufe nach DSK-Matrix: hohes Risiko');
+		expect(facts).toContain('Gewährleistungsziel: Unbefugte Offenlegung');
+		expect(systemFor(reasons, 'de')).toContain('Never change or question a rating');
+	});
+
+	it('is a field text: no salutation or closing', () => {
+		expect(compose(risk, ' Text. ', {}, 'de', {})).toBe('Text.');
+	});
+});
+
+describe('audit finding wording', () => {
+	it('proposes a corrective action only for nonconformities, from the root cause', () => {
+		expect(action.applies({ kategorie: 'gering' })).toBe(true);
+		expect(action.applies({ kategorie: 'hinweis' })).toBe(false);
+		expect(missing(action, { kategorie: 'gering', sachverhalt: 'x' })).toEqual(['ursache']);
+	});
+
+	it('words the notes for every grading', () => {
+		expect(wording.applies({ kategorie: 'positiv' })).toBe(true);
+		expect(missing(wording, {})).toEqual(['sachverhalt']);
 	});
 });

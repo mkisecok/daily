@@ -9,6 +9,7 @@
 	import DeadlineList from '#lib/records/ui/DeadlineList.svelte';
 	import PrintDeadlines from '#lib/records/ui/PrintDeadlines.svelte';
 	import { text } from '#lib/tools/i18n.js';
+	import Icon from '#lib/ui/Icon.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import DatePicker from '#lib/ui/form/DatePicker.svelte';
 	import Select from '#lib/ui/form/Select.svelte';
@@ -26,6 +27,47 @@
 	};
 
 	let preface = $state('');
+	let summary = $state<
+		{ kind: 'busy' } | { kind: 'error' } | { kind: 'done'; leftover: string[] } | null
+	>(null);
+
+	/**
+	 * the preface as a management summary drafted by AI from the report's
+	 * figures. Record titles and deadline dates stay in the browser.
+	 */
+	async function summarise() {
+		if (!data.report) return;
+		summary = { kind: 'busy' };
+		const { sections, deadlines, runs } = data.report;
+		const brief = (list: typeof deadlines.overdue) =>
+			list.map(({ toolSlug, label }) => ({ toolSlug, label }));
+		try {
+			const response = await fetch(resolve('/api/ai/bericht'), {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({
+					report: {
+						sections: sections.map((section) => ({ ...section, items: [] })),
+						deadlines: { overdue: brief(deadlines.overdue), upcoming: brief(deadlines.upcoming) },
+						runs
+					},
+					kind: KIND_LABEL[data.kind](),
+					from: data.period.from,
+					to: data.period.to,
+					locale: locale === 'en' ? 'en' : 'de'
+				})
+			});
+			const body = await response.json().catch(() => null);
+			if (!body?.ok) {
+				summary = { kind: 'error' };
+				return;
+			}
+			preface = body.text;
+			summary = { kind: 'done', leftover: body.leftover ?? [] };
+		} catch {
+			summary = { kind: 'error' };
+		}
+	}
 	let outlook = $state('');
 
 	const day = (iso: string) => formatShortDate(`${iso}T12:00:00.000Z`, locale);
@@ -79,8 +121,34 @@
 	</div>
 	<label class="wide">
 		<span class="daily-label">{m.reports_preface()}</span>
-		<textarea rows="3" bind:value={preface}></textarea>
+		<textarea rows={summary?.kind === 'done' ? 8 : 3} bind:value={preface}></textarea>
 	</label>
+	{#if data.aiSummary && data.report}
+		<div class="wide ai">
+			<button
+				type="button"
+				class="button quiet"
+				onclick={summarise}
+				disabled={summary?.kind === 'busy'}
+			>
+				<Icon name="sparkles" size={16} />
+				{m.reports_ai_summary()}
+			</button>
+			{#if summary?.kind === 'busy'}
+				<span class="note" role="status" aria-live="polite">{m.reports_ai_busy()}</span>
+			{:else if summary?.kind === 'error'}
+				<span class="note error" role="alert">{m.draft_ai_failed()}</span>
+			{:else if summary?.kind === 'done'}
+				<span class="note" role="status">
+					{summary.leftover.length > 0
+						? m.draft_ai_leftover({ tokens: summary.leftover.join(', ') })
+						: m.reports_ai_done()}
+				</span>
+			{:else if preface.trim()}
+				<span class="note">{m.reports_ai_replaces()}</span>
+			{/if}
+		</div>
+	{/if}
 	<label class="wide">
 		<span class="daily-label">{m.reports_outlook()}</span>
 		<textarea rows="3" bind:value={outlook}></textarea>
@@ -259,6 +327,29 @@
 
 		& .toolbar {
 			padding-top: 0.25rem;
+		}
+
+		& .ai {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 0.35rem 0.75rem;
+			margin-top: -0.5rem;
+
+			& button {
+				display: inline-flex;
+				align-items: center;
+				gap: 0.45rem;
+			}
+		}
+
+		& .note {
+			font-size: 13px;
+			color: var(--ink3);
+
+			&.error {
+				color: var(--wax);
+			}
 		}
 	}
 

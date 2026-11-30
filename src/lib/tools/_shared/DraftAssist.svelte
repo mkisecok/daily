@@ -1,11 +1,12 @@
 <!--
 	@component
-	Drafts a letter from the record with AI, such as the communication of a
-	breach to the people affected. The model writes the body from the facts in
-	the form; Daily adds the salutation, the contacts and rights the law
+	Drafts a text from the record with AI: a letter, such as the communication
+	of a breach to the people affected, or the wording of a field, such as a
+	DPIA risk or an audit finding. The model writes from the facts in the form;
+	for a letter Daily adds the salutation, the contacts and rights the law
 	requires, and the closing. The draft can be edited here and is taken into
 	the record's text field only on request; it is saved with the record. The
-	card shows only while a letter of the tool is due.
+	card shows only while a draft of the tool is due.
 -->
 <script lang="ts">
 	import { getLocale } from '#lib/paraglide/runtime.js';
@@ -21,6 +22,8 @@
 
 	const locale = $derived(getLocale() === 'en' ? 'en' : 'de');
 	const due = $derived((letterDrafts[definition.slug] ?? []).filter((d) => d.applies(data)));
+	/** a tool drafts either letters or field texts */
+	const letters = $derived((letterDrafts[definition.slug] ?? []).some((d) => d.close));
 
 	type Phase =
 		| { kind: 'idle' }
@@ -32,9 +35,17 @@
 	let phase = $state<Phase>({ kind: 'idle' });
 	let draftText = $state('');
 
+	/** a field's label, with its section where the label repeats, as in the DPIA's risks */
 	const label = (id: string) => {
 		const field = fieldById(definition, id);
-		return field ? text(field.label) : id;
+		if (!field) return id;
+		const sections = definition.sections.filter((section) =>
+			section.fields.some((f) => f.label.de === field.label.de)
+		);
+		const own = definition.sections.find((section) => section.fields.some((f) => f.id === id));
+		return sections.length > 1 && own
+			? `${text(field.label)} – ${text(own.title)}`
+			: text(field.label);
 	};
 
 	async function write(draft: LetterDraft) {
@@ -66,15 +77,19 @@
 		typeof data[draft.field] === 'string' && (data[draft.field] as string).trim() !== '';
 </script>
 
-{#if due.length > 0}
+<!-- a draft taken over may end what is due; the card stays to say where it went -->
+{#if due.length > 0 || phase.kind === 'applied'}
 	<section class="assist card" aria-labelledby="draft-title">
-		<h2 id="draft-title"><Icon name="sparkles" size={18} /> {m.draft_ai_title()}</h2>
-		<p class="measure">{m.draft_ai_intro()}</p>
+		<h2 id="draft-title">
+			<Icon name="sparkles" size={18} />
+			{letters ? m.draft_ai_title() : m.draft_ai_title_text()}
+		</h2>
+		<p class="measure">{letters ? m.draft_ai_intro() : m.draft_ai_intro_text()}</p>
 
 		{#if phase.kind === 'review'}
 			{@const draft = phase.draft}
 			<label class="daily-label" for="draft-text">{text(draft.label)}</label>
-			<textarea id="draft-text" bind:value={draftText} rows="16"></textarea>
+			<textarea id="draft-text" bind:value={draftText} rows={draft.close ? 16 : 8}></textarea>
 			{#if phase.leftover.length > 0}
 				<p class="warn">
 					<Icon name="alert-triangle" size={14} />
