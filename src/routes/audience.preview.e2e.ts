@@ -9,7 +9,9 @@ async function save(page: Page, title: string, group?: string) {
 	await expect(page).toHaveURL(/eintrag=/);
 }
 
-test('preview: the VVT prints one privacy notice for all processing of a group', async ({ page }) => {
+test('preview: the VVT prints one privacy notice for all processing of a group', async ({
+	page
+}) => {
 	await save(page, 'Lohnabrechnung');
 	await save(page, 'Zeiterfassung');
 	// applicants added to the second one too
