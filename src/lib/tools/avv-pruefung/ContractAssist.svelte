@@ -1,0 +1,307 @@
+<!--
+	@component
+	Reads a processor contract into the AVV check with AI. The file is read
+	in the browser; the server pseudonymises the text before the model sees
+	it. Each suggestion shows its section and the quote it rests on; only
+	suggestions whose quote was found in the contract can be taken over, and
+	nothing is saved until the form is.
+-->
+<script lang="ts">
+	import { getLocale } from '#lib/paraglide/runtime.js';
+	import { m } from '#lib/paraglide/messages.js';
+	import type { FormValues } from '#lib/records/ui/inputs.js';
+	import { formatValue } from '#lib/records/format.js';
+	import type { FieldValue, RecordToolDefinition } from '#lib/records/types.js';
+	import { fieldById } from '#lib/records/validate.js';
+	import { text } from '#lib/tools/i18n.js';
+	import Icon from '#lib/ui/Icon.svelte';
+	import { noteId } from '../../records/checks.js';
+	import { noteFor, type Suggestion } from './contract.js';
+
+	let {
+		definition,
+		apply
+	}: {
+		definition: RecordToolDefinition;
+		apply: (patch: FormValues) => void;
+	} = $props();
+
+	type Phase =
+		| { kind: 'idle' }
+		| { kind: 'busy'; text: string }
+		| { kind: 'error'; text: string }
+		| { kind: 'review'; name: string; suggestions: Suggestion[]; replaced: number }
+		| { kind: 'applied'; count: number };
+
+	let phase = $state<Phase>({ kind: 'idle' });
+	/** chosen suggestions by field id */
+	let chosen = $state<Record<string, boolean>>({});
+
+	const ERRORS: Record<string, () => string> = {
+		empty: m.avv_ai_err_short,
+		'too-long': m.avv_ai_err_long,
+		unreadable: m.avv_ai_err_failed
+	};
+
+	async function read(event: Event & { currentTarget: HTMLInputElement }) {
+		const input = event.currentTarget;
+		const file = input.files?.[0];
+		input.value = '';
+		if (!file) return;
+		const name = file.name;
+		phase = { kind: 'busy', text: m.avv_ai_reading({ name }) };
+		let contract: string;
+		try {
+			// pdf.js is large; it loads only when a contract is read
+			const { extract } = await import('#lib/tools/pseudonymisierer/ingest/index.js');
+			const result = await extract(file);
+			if (result.needsOcr) {
+				phase = { kind: 'error', text: m.avv_ai_err_scan({ name }) };
+				return;
+			}
+			contract = result.text;
+		} catch {
+			phase = { kind: 'error', text: m.avv_ai_err_file({ name }) };
+			return;
+		}
+
+		phase = { kind: 'busy', text: m.avv_ai_asking() };
+		try {
+			const response = await fetch('/api/ai/avv-vertrag', {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({ text: contract })
+			});
+			const body = await response.json().catch(() => null);
+			if (!body?.ok) {
+				phase = {
+					kind: 'error',
+					text: (body && ERRORS[body.error]?.()) ?? m.avv_ai_err_failed()
+				};
+				return;
+			}
+			const suggestions: Suggestion[] = body.suggestions;
+			chosen = Object.fromEntries(suggestions.map((s) => [s.field, s.backed]));
+			phase = { kind: 'review', name, suggestions, replaced: body.pseudonymised };
+		} catch {
+			phase = { kind: 'error', text: m.avv_ai_err_failed() };
+		}
+	}
+
+	function label(field: string) {
+		const def = fieldById(definition, field);
+		return def ? text(def.label) : field;
+	}
+
+	/** the suggested value as the record would show it */
+	function shown(s: Suggestion) {
+		const def = fieldById(definition, s.field);
+		if (!def) return String(s.value);
+		const stored = s.value === 'true' ? true : s.value === 'false' ? false : s.value;
+		return formatValue(def, stored as FieldValue, getLocale());
+	}
+
+	const count = $derived(
+		phase.kind === 'review'
+			? phase.suggestions.filter((s) => s.backed && chosen[s.field]).length
+			: 0
+	);
+
+	function take() {
+		if (phase.kind !== 'review') return;
+		const patch: FormValues = {};
+		for (const s of phase.suggestions) {
+			if (!s.backed || !chosen[s.field]) continue;
+			patch[s.field] = s.value;
+			// the quote goes into the point's note, so the record and its history show the source
+			if (fieldById(definition, s.field)?.type === 'check') {
+				patch[noteId(s.field)] = noteFor(s, getLocale());
+			}
+		}
+		apply(patch);
+		phase = {
+			kind: 'applied',
+			count: Object.keys(patch).filter((id) => !id.endsWith('_notiz')).length
+		};
+	}
+</script>
+
+<section class="assist card" aria-labelledby="assist-title">
+	<h2 id="assist-title"><Icon name="sparkles" size={18} /> {m.avv_ai_title()}</h2>
+	<p class="measure">{m.avv_ai_intro()}</p>
+
+	{#if phase.kind === 'review'}
+		<p class="status" role="status">
+			{m.avv_ai_found({ count: phase.suggestions.length, name: phase.name })}
+			{#if phase.replaced > 0}{m.avv_ai_pseudonymised({ count: phase.replaced })}{/if}
+		</p>
+		<ul class="suggestions">
+			{#each phase.suggestions as s (s.field)}
+				<li data-backed={s.backed}>
+					<label>
+						<input type="checkbox" bind:checked={chosen[s.field]} disabled={!s.backed} />
+						<span class="what">
+							<span class="field">{label(s.field)}</span>
+							<span class="value">{shown(s)}</span>
+						</span>
+					</label>
+					{#if s.quote}
+						<blockquote>
+							{#if s.where}<span class="where">{s.where}</span>{/if}
+							„{s.quote}“
+						</blockquote>
+					{/if}
+					{#if !s.backed}
+						<p class="unbacked"><Icon name="alert-triangle" size={14} /> {m.avv_ai_unbacked()}</p>
+					{/if}
+				</li>
+			{/each}
+		</ul>
+		<div class="toolbar">
+			<button type="button" onclick={take} disabled={count === 0}>
+				{m.avv_ai_apply({ count })}
+			</button>
+			<button type="button" class="quiet" onclick={() => (phase = { kind: 'idle' })}>
+				{m.avv_ai_discard()}
+			</button>
+		</div>
+	{:else}
+		{#if phase.kind === 'busy'}
+			<p class="status" role="status" aria-live="polite">{phase.text}</p>
+		{:else if phase.kind === 'error'}
+			<p class="status error" role="alert">{phase.text}</p>
+		{:else if phase.kind === 'applied'}
+			<p class="status" role="status">{m.avv_ai_applied({ count: phase.count })}</p>
+		{/if}
+		<div class="toolbar">
+			<label class="button quiet file" aria-disabled={phase.kind === 'busy'}>
+				<Icon name="file-text" size={16} />
+				{m.avv_ai_choose()}
+				<input
+					type="file"
+					accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+					onchange={read}
+					disabled={phase.kind === 'busy'}
+				/>
+			</label>
+		</div>
+	{/if}
+</section>
+
+<style>
+	.assist {
+		display: grid;
+		gap: 0.75rem;
+		margin-bottom: 1.5rem;
+
+		& h2 {
+			display: flex;
+			align-items: center;
+			gap: 0.4rem;
+			font-size: 17px;
+		}
+
+		& > p {
+			font-size: 14px;
+			color: var(--ink2);
+		}
+	}
+
+	.status {
+		font-size: 14px;
+
+		&.error {
+			color: var(--wax);
+		}
+	}
+
+	/* the file input stays usable by keyboard but is drawn as the button around it */
+	.file {
+		position: relative;
+		cursor: pointer;
+
+		& input {
+			position: absolute;
+			inset: 0;
+			opacity: 0;
+			cursor: pointer;
+		}
+
+		&:focus-within {
+			outline: 2px solid var(--primary);
+			outline-offset: 2px;
+		}
+	}
+
+	.suggestions {
+		display: grid;
+		list-style: none;
+		border-top: 1px solid var(--rule2);
+
+		& li {
+			display: grid;
+			gap: 0.35rem;
+			padding: 0.65rem 0;
+			border-bottom: 1px solid var(--rule2);
+		}
+
+		& label {
+			display: flex;
+			align-items: flex-start;
+			gap: 0.6rem;
+			cursor: pointer;
+		}
+
+		& input {
+			flex: none;
+			margin-top: 0.2rem;
+		}
+
+		& .what {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 0.15rem 0.75rem;
+			min-width: 0;
+		}
+
+		& .field {
+			font-size: 14px;
+			overflow-wrap: anywhere;
+		}
+
+		& .value {
+			font-size: 14px;
+			font-weight: 600;
+			overflow-wrap: anywhere;
+			white-space: pre-line;
+		}
+
+		& blockquote {
+			margin: 0 0 0 1.6rem;
+			padding-left: 0.75rem;
+			font-size: 13px;
+			color: var(--ink2);
+			border-left: 2px solid var(--rule2);
+			overflow-wrap: anywhere;
+		}
+
+		& .where {
+			margin-right: 0.35rem;
+			font-weight: 600;
+		}
+
+		& .unbacked {
+			display: flex;
+			align-items: center;
+			gap: 0.3rem;
+			margin-left: 1.6rem;
+			font-size: 13px;
+			color: var(--wax);
+		}
+
+		& li[data-backed='false'] label {
+			color: var(--ink3);
+			cursor: default;
+		}
+	}
+</style>

@@ -7,10 +7,12 @@
 	again after a reload. Forms of three or more sections get an index of
 	their sections with how far each is filled, beside the form on wide
 	screens and in the save bar on narrow ones; the save bar stays at the
-	bottom of the window.
+	bottom of the window. An `assist` snippet, such as reading a contract
+	with AI, sits above the sections and may fill fields through `apply`.
 -->
 <script lang="ts">
 	import { beforeNavigate, goto } from '$app/navigation';
+	import type { Snippet } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
 	import { formatShortDate, formatTime } from '#lib/i18n/date.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
@@ -38,7 +40,8 @@
 		draftKey,
 		version,
 		onsave,
-		oncancel
+		oncancel,
+		assist
 	}: {
 		definition: RecordToolDefinition;
 		data?: RecordData;
@@ -55,6 +58,8 @@
 		/** `values` is the raw form state, for keeping the input after a conflict */
 		onsave: (input: Record<string, unknown>, values: FormValues) => void | Promise<void>;
 		oncancel: () => void;
+		/** a helper above the sections; `apply` sets fields as if typed, nothing is saved */
+		assist?: Snippet<[apply: (patch: FormValues) => void]>;
 	} = $props();
 
 	// seeded once from the stored record; the parent remounts the form to reset it.
@@ -255,6 +260,12 @@
 			?.focus({ preventScroll: true });
 	}
 
+	function apply(patch: FormValues) {
+		for (const [id, value] of Object.entries(patch)) {
+			if (id in values) values[id] = value;
+		}
+	}
+
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
 		leaving = true;
@@ -308,6 +319,7 @@
 			{#if hasErrors}
 				<p class="errors" role="alert">{m.records_errors()}</p>
 			{/if}
+			{@render assist?.(apply)}
 
 			{#each sections as section (section.id)}
 				{@const open = applies(section)}
