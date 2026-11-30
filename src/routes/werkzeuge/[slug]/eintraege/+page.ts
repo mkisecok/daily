@@ -7,6 +7,7 @@ import { createLinks, type Backlinks, type Composed } from '#lib/records/links.j
 import { loadDetails } from '#lib/organisation/load.js';
 import type { Details } from '#lib/organisation/slots.js';
 import { getStore } from '#lib/records/store/index.js';
+import { TIME } from '#lib/time/tool.js';
 import type { Option, RecordData } from '#lib/records/types.js';
 import { fieldById } from '#lib/records/validate.js';
 import { getLocale } from '#lib/paraglide/runtime.js';
@@ -62,7 +63,11 @@ export const load: PageLoad = async ({ params, data, url, depends }) => {
 	if (!browser) return { ...base, view: 'list' as const, records: [], archived: false };
 
 	const store = getStore();
-	const links = createLinks(store, listRecordTools());
+	// time entries show in the matter's own time panel, not as links
+	const links = createLinks(
+		store,
+		listRecordTools().filter((t) => t.manifest.slug !== TIME)
+	);
 	const id = url.searchParams.get('eintrag');
 
 	if (id) {
