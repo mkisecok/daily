@@ -1,0 +1,33 @@
+import { questionsFor, type Suggestion } from '#lib/tools/_shared/reading.js';
+import type { Reading } from '#lib/tools/readings.js';
+import type { Database } from '../db/client.js';
+import { complete, type AiConfig } from './gateway.js';
+
+export type ReadingResult =
+	| { ok: true; suggestions: Suggestion[]; pseudonymised: number }
+	| { ok: false; error: 'too-long' | 'empty' | 'unreadable' };
+
+/**
+ * asks the model about a document for a record form. The text goes through
+ * the gateway, so it is pseudonymised and needs the organisation's switch;
+ * quotes are checked against the text as given.
+ */
+export async function readDocument(
+	deps: { db: Database; config: AiConfig | null; fetchFn?: typeof fetch },
+	scope: { organisationId: string; userId: string },
+	reading: Reading,
+	document: string
+): Promise<ReadingResult> {
+	const text = document.trim();
+	if (text.length < reading.minChars) return { ok: false, error: 'empty' };
+	if (text.length > reading.maxChars) return { ok: false, error: 'too-long' };
+	const result = await complete(deps, {
+		purpose: reading.purpose,
+		system: reading.system,
+		input: `Questions:\n${questionsFor(reading.points)}\n\nDocument:\n${text}`,
+		...scope
+	});
+	const suggestions = reading.suggestionsFrom(result.text, text);
+	if (!suggestions) return { ok: false, error: 'unreadable' };
+	return { ok: true, suggestions, pseudonymised: result.pseudonymised };
+}

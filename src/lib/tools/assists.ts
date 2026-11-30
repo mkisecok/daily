@@ -2,8 +2,8 @@ import type { Component } from 'svelte';
 import type { Details } from '../organisation/slots.js';
 import type { RecordData, RecordToolDefinition } from '../records/types.js';
 import type { FormValues } from '../records/ui/inputs.js';
+import DocumentAssist from './_shared/DocumentAssist.svelte';
 import DraftAssist from './_shared/DraftAssist.svelte';
-import ContractAssist from './avv-pruefung/ContractAssist.svelte';
 
 export type AssistProps = {
 	definition: RecordToolDefinition;
@@ -20,9 +20,10 @@ export type AssistProps = {
  * deployment has a model and the active organisation switched AI on.
  */
 export const recordAssists: Partial<Record<string, Component<AssistProps>>> = {
-	'avv-pruefung': ContractAssist,
+	'avv-pruefung': DocumentAssist,
 	betroffenenanfrage: DraftAssist,
 	datenpanne: DraftAssist,
 	dsfa: DraftAssist,
-	feststellungen: DraftAssist
+	feststellungen: DraftAssist,
+	'ki-register': DocumentAssist
 };

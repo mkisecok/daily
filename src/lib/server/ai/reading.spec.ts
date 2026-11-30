@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { Database } from '../db/client.js';
-import { readContract } from './contract.js';
+import { documentReadings } from '#lib/tools/readings.js';
+import { readDocument } from './reading.js';
+
+const avv = documentReadings['avv-pruefung']!;
+const readContract = (deps: Parameters<typeof readDocument>[0], s: typeof scope, text: string) =>
+	readDocument(deps, s, avv, text);
 
 const config = { url: 'https://model.test', model: 'm', key: '' };
 const scope = { organisationId: 'org', userId: 'u' };
@@ -18,7 +23,7 @@ const CONTRACT =
 		3
 	);
 
-describe('readContract', () => {
+describe('readDocument, with the AVV contract', () => {
 	it('refuses text too short or too long without calling the model', async () => {
 		let called = false;
 		const fetchFn: typeof fetch = async () => {
@@ -70,6 +75,41 @@ describe('readContract', () => {
 		expect(await readContract({ db: fakeDb(true), config, fetchFn }, scope, CONTRACT)).toEqual({
 			ok: false,
 			error: 'unreadable'
+		});
+	});
+});
+
+describe('readDocument, with an AI system description', () => {
+	const ki = documentReadings['ki-register']!;
+	const DOC =
+		'Produktblatt Schreibassistent Pro. Der Assistent beruht auf einem großen Sprachmodell und formuliert E-Mails für den Kundenservice. ';
+
+	it('needs a quote for a "no" too: a description may just not say', async () => {
+		const fetchFn: typeof fetch = async () =>
+			Response.json({
+				choices: [
+					{
+						message: {
+							content: JSON.stringify({
+								gpai: { value: 'ja', quote: 'beruht auf einem großen Sprachmodell' },
+								personenbezug: { value: 'nein', quote: null },
+								datenkategorien: {
+									value: ['kunden', 'erfunden'],
+									quote: 'E-Mails für den Kundenservice'
+								}
+							})
+						}
+					}
+				]
+			});
+		const result = await readDocument({ db: fakeDb(true), config, fetchFn }, scope, ki, DOC);
+		expect(result).toMatchObject({
+			ok: true,
+			suggestions: [
+				{ field: 'gpai', value: 'true', backed: true },
+				{ field: 'personenbezug', value: 'false', backed: false },
+				{ field: 'datenkategorien', value: ['kunden'], backed: true }
+			]
 		});
 	});
 });

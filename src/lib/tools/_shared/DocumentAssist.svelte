@@ -1,10 +1,12 @@
 <!--
 	@component
-	Reads a processor contract into the AVV check with AI. The file is read
-	in the browser; the server pseudonymises the text before the model sees
-	it. Each suggestion shows its section and the quote it rests on; only
-	suggestions whose quote was found in the contract can be taken over, and
-	nothing is saved until the form is.
+	Reads a document into a record form with AI: a processor contract into the
+	AVV check, a vendor's product description into the AI register. A file is
+	read in the browser; text can also be pasted where the tool allows it. The
+	server pseudonymises the text before the model sees it. Each suggestion
+	shows its section and the quote it rests on; only suggestions whose quote
+	was found in the document can be taken over, and nothing is saved until
+	the form is.
 -->
 <script lang="ts">
 	import { getLocale } from '#lib/paraglide/runtime.js';
@@ -17,9 +19,24 @@
 	import Icon from '#lib/ui/Icon.svelte';
 	import { noteId } from '../../records/checks.js';
 	import type { AssistProps } from '../assists.js';
-	import { noteFor, type Suggestion } from './contract.js';
+	import { documentReadings } from '../readings.js';
+	import type { Suggestion } from './reading.js';
 
 	let { definition, apply }: AssistProps = $props();
+
+	const reading = $derived(documentReadings[definition.slug]!);
+	const ki = $derived(definition.slug === 'ki-register');
+	/** the wording that differs by document */
+	const T = $derived({
+		title: ki ? m.ki_ai_title : m.avv_ai_title,
+		intro: ki ? m.ki_ai_intro : m.avv_ai_intro,
+		choose: ki ? m.ki_ai_choose : m.avv_ai_choose,
+		asking: ki ? m.ki_ai_asking : m.avv_ai_asking,
+		short: ki ? m.ki_ai_err_short : m.avv_ai_err_short,
+		long: ki ? m.ki_ai_err_long : m.avv_ai_err_long,
+		unbacked: ki ? m.ki_ai_unbacked : m.avv_ai_unbacked
+	});
+	let pasted = $state('');
 
 	type Phase =
 		| { kind: 'idle' }
@@ -32,54 +49,51 @@
 	/** chosen suggestions by field id */
 	let chosen = $state<Record<string, boolean>>({});
 
-	const ERRORS: Record<string, () => string> = {
-		empty: m.avv_ai_err_short,
-		'too-long': m.avv_ai_err_long,
-		unreadable: m.avv_ai_err_failed
-	};
+	const errorText = (code: unknown) =>
+		code === 'empty' ? T.short() : code === 'too-long' ? T.long() : m.doc_ai_err_failed();
 
-	async function read(event: Event & { currentTarget: HTMLInputElement }) {
+	async function readFile(event: Event & { currentTarget: HTMLInputElement }) {
 		const input = event.currentTarget;
 		const file = input.files?.[0];
 		input.value = '';
 		if (!file) return;
 		const name = file.name;
-		phase = { kind: 'busy', text: m.avv_ai_reading({ name }) };
-		let contract: string;
+		phase = { kind: 'busy', text: m.doc_ai_reading({ name }) };
+		let document: string;
 		try {
-			// pdf.js is large; it loads only when a contract is read
+			// pdf.js is large; it loads only when a document is read
 			const { extract } = await import('#lib/tools/pseudonymisierer/ingest/index.js');
 			const result = await extract(file);
 			if (result.needsOcr) {
-				phase = { kind: 'error', text: m.avv_ai_err_scan({ name }) };
+				phase = { kind: 'error', text: m.doc_ai_err_scan({ name }) };
 				return;
 			}
-			contract = result.text;
+			document = result.text;
 		} catch {
-			phase = { kind: 'error', text: m.avv_ai_err_file({ name }) };
+			phase = { kind: 'error', text: m.doc_ai_err_file({ name }) };
 			return;
 		}
+		await ask(document, name);
+	}
 
-		phase = { kind: 'busy', text: m.avv_ai_asking() };
+	async function ask(document: string, name: string) {
+		phase = { kind: 'busy', text: T.asking() };
 		try {
-			const response = await fetch('/api/ai/avv-vertrag', {
+			const response = await fetch('/api/ai/lesen', {
 				method: 'POST',
 				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify({ text: contract })
+				body: JSON.stringify({ tool: definition.slug, text: document })
 			});
 			const body = await response.json().catch(() => null);
 			if (!body?.ok) {
-				phase = {
-					kind: 'error',
-					text: (body && ERRORS[body.error]?.()) ?? m.avv_ai_err_failed()
-				};
+				phase = { kind: 'error', text: errorText(body?.error) };
 				return;
 			}
 			const suggestions: Suggestion[] = body.suggestions;
 			chosen = Object.fromEntries(suggestions.map((s) => [s.field, s.backed]));
 			phase = { kind: 'review', name, suggestions, replaced: body.pseudonymised };
 		} catch {
-			phase = { kind: 'error', text: m.avv_ai_err_failed() };
+			phase = { kind: 'error', text: m.doc_ai_err_failed() };
 		}
 	}
 
@@ -109,8 +123,8 @@
 			if (!s.backed || !chosen[s.field]) continue;
 			patch[s.field] = s.value;
 			// the quote goes into the point's note, so the record and its history show the source
-			if (fieldById(definition, s.field)?.type === 'check') {
-				patch[noteId(s.field)] = noteFor(s, getLocale());
+			if (reading.noteFor && fieldById(definition, s.field)?.type === 'check') {
+				patch[noteId(s.field)] = reading.noteFor(s, getLocale());
 			}
 		}
 		apply(patch);
@@ -122,13 +136,13 @@
 </script>
 
 <section class="assist card" aria-labelledby="assist-title">
-	<h2 id="assist-title"><Icon name="sparkles" size={18} /> {m.avv_ai_title()}</h2>
-	<p class="measure">{m.avv_ai_intro()}</p>
+	<h2 id="assist-title"><Icon name="sparkles" size={18} /> {T.title()}</h2>
+	<p class="measure">{T.intro()}</p>
 
 	{#if phase.kind === 'review'}
 		<p class="status" role="status">
-			{m.avv_ai_found({ count: phase.suggestions.length, name: phase.name })}
-			{#if phase.replaced > 0}{m.avv_ai_pseudonymised({ count: phase.replaced })}{/if}
+			{m.doc_ai_found({ count: phase.suggestions.length, name: phase.name })}
+			{#if phase.replaced > 0}{m.doc_ai_pseudonymised({ count: phase.replaced })}{/if}
 		</p>
 		<ul class="suggestions">
 			{#each phase.suggestions as s (s.field)}
@@ -147,17 +161,17 @@
 						</blockquote>
 					{/if}
 					{#if !s.backed}
-						<p class="unbacked"><Icon name="alert-triangle" size={14} /> {m.avv_ai_unbacked()}</p>
+						<p class="unbacked"><Icon name="alert-triangle" size={14} /> {T.unbacked()}</p>
 					{/if}
 				</li>
 			{/each}
 		</ul>
 		<div class="toolbar">
 			<button type="button" onclick={take} disabled={count === 0}>
-				{m.avv_ai_apply({ count })}
+				{m.doc_ai_apply({ count })}
 			</button>
 			<button type="button" class="quiet" onclick={() => (phase = { kind: 'idle' })}>
-				{m.avv_ai_discard()}
+				{m.doc_ai_discard()}
 			</button>
 		</div>
 	{:else}
@@ -166,20 +180,34 @@
 		{:else if phase.kind === 'error'}
 			<p class="status error" role="alert">{phase.text}</p>
 		{:else if phase.kind === 'applied'}
-			<p class="status" role="status">{m.avv_ai_applied({ count: phase.count })}</p>
+			<p class="status" role="status">{m.doc_ai_applied({ count: phase.count })}</p>
 		{/if}
 		<div class="toolbar">
 			<label class="button quiet file" aria-disabled={phase.kind === 'busy'}>
 				<Icon name="file-text" size={16} />
-				{m.avv_ai_choose()}
+				{T.choose()}
 				<input
 					type="file"
 					accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-					onchange={read}
+					onchange={readFile}
 					disabled={phase.kind === 'busy'}
 				/>
 			</label>
 		</div>
+		{#if reading.paste}
+			<label class="daily-label" for="assist-paste">{m.ki_ai_paste()}</label>
+			<textarea id="assist-paste" rows="4" bind:value={pasted}></textarea>
+			<div class="toolbar">
+				<button
+					type="button"
+					class="button quiet"
+					onclick={() => ask(pasted, m.ki_ai_pasted_name())}
+					disabled={phase.kind === 'busy' || pasted.trim() === ''}
+				>
+					{m.ki_ai_read_paste()}
+				</button>
+			</div>
+		{/if}
 	{/if}
 </section>
 
