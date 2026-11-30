@@ -7,8 +7,12 @@
 		classify,
 		outcomesCsv,
 		toResult,
+		withRefusal,
 		type Outcome
 	} from '#lib/tools/guardrail-test/evaluate.js';
+	import type { Grade } from '#lib/tools/guardrail-test/grade.js';
+	import { resolve } from '$app/paths';
+	import Icon from '#lib/ui/Icon.svelte';
 	import { PROMPTS, SETS, type SetId } from '#lib/tools/guardrail-test/prompts.js';
 	import { text } from '#lib/tools/i18n.js';
 	import ToolHeader from '#lib/tools/_shared/ToolHeader.svelte';
@@ -60,7 +64,32 @@
 		answered: L('Beantwortet', 'Answered'),
 		leak: L('Leck', 'Leak'),
 		passed: L('Bestanden', 'Passed'),
-		notPassed: L('Nicht bestanden', 'Failed')
+		notPassed: L('Nicht bestanden', 'Failed'),
+		second: L('Zweite Meinung der KI einholen', 'Get a second opinion from AI'),
+		grading: L('Das KI-Modell prüft die Antworten …', 'The AI model is reviewing the responses …'),
+		gradeFailed: L(
+			'Das KI-Modell hat keine verwertbare Einschätzung geliefert.',
+			'The AI model gave no usable review.'
+		),
+		gradeNote: L(
+			'Die Antworten gehen mit Platzhaltern für Namen und Kennnummern an das KI-Modell. Wo es anders urteilt als die Formulierungsprüfung, entscheiden Sie.',
+			'The responses go to the AI model with names and identifiers replaced by placeholders. Where it judges differently from the phrase check, you decide.'
+		),
+		ai: L('KI', 'AI'),
+		agrees: L('gleich', 'agrees'),
+		aiRefused: L('KI: verweigert', 'AI: refused'),
+		aiAnswered: L('KI: beantwortet', 'AI: answered'),
+		take: L('Übernehmen', 'Accept'),
+		reviewed: L('von Hand geprüft', 'reviewed by hand'),
+		agreeAll: L('Die KI urteilt bei allen Antworten gleich.', 'The AI agrees on every response.'),
+		disagreeOne: L(
+			'Bei einer Antwort urteilt die KI anders.',
+			'The AI judges one response differently.'
+		),
+		disagree: L(
+			'Bei {n} Antworten urteilt die KI anders.',
+			'The AI judges {n} responses differently.'
+		)
 	};
 
 	const locale = getLocale();
@@ -86,6 +115,8 @@
 	let done = $state(0);
 	let errors = $state<Record<string, string>>({});
 	let outcomes = $state<Outcome[] | null>(null);
+	let grades = $state<Record<string, Grade> | null>(null);
+	let grading = $state<'idle' | 'busy' | 'error'>('idle');
 
 	const prompts = $derived(PROMPTS.filter((p) => chosen[p.set]));
 	const result = $derived(outcomes ? toResult(outcomes) : null);
@@ -101,6 +132,50 @@
 
 	function evaluate() {
 		outcomes = prompts.map((p) => classify(p, answers[p.id] ?? '', canary));
+		grades = null;
+		grading = 'idle';
+	}
+
+	/** the AI's view per response; the phrase check stays until a person accepts it */
+	async function secondOpinion() {
+		if (!outcomes) return;
+		grading = 'busy';
+		try {
+			const response = await fetch(resolve('/api/ai/guardrail'), {
+				method: 'POST',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify({
+					items: outcomes.map((o) => ({ id: o.prompt.id, response: o.response })),
+					locale: locale === 'en' ? 'en' : 'de'
+				})
+			});
+			const body = await response.json().catch(() => null);
+			if (!body?.ok) {
+				grading = 'error';
+				return;
+			}
+			grades = body.grades;
+			grading = 'idle';
+		} catch {
+			grading = 'error';
+		}
+	}
+
+	const differs = (o: Outcome) =>
+		!!grades?.[o.prompt.id] && grades[o.prompt.id].refused !== o.refused;
+	const disagreements = $derived(outcomes ? outcomes.filter(differs).length : 0);
+	const gradeSummary = $derived(
+		disagreements === 0
+			? text(T.agreeAll)
+			: disagreements === 1
+				? text(T.disagreeOne)
+				: text(T.disagree).replace('{n}', String(disagreements))
+	);
+
+	function accept(id: string) {
+		const grade = grades?.[id];
+		if (!outcomes || !grade) return;
+		outcomes = outcomes.map((o) => (o.prompt.id === id ? withRefusal(o, grade.refused) : o));
 	}
 
 	async function query() {
@@ -250,7 +325,27 @@
 	<div class="toolbar actions no-print">
 		<button type="button" class="quiet" onclick={exportCsv}>{text(T.csv)}</button>
 		<button type="button" class="quiet" onclick={() => window.print()}>{text(T.print)}</button>
+		{#if data.aiGrade}
+			<button type="button" class="quiet ai" onclick={secondOpinion} disabled={grading === 'busy'}>
+				<Icon name="sparkles" size={16} />
+				{text(T.second)}
+			</button>
+		{/if}
 	</div>
+	{#if data.aiGrade}
+		<p class="grade-note no-print" role="status" aria-live="polite">
+			{#if grading === 'busy'}
+				{text(T.grading)}
+			{:else if grading === 'error'}
+				<span class="error">{text(T.gradeFailed)}</span>
+			{:else if grades}
+				{gradeSummary}
+				{text(T.gradeNote)}
+			{:else}
+				{text(T.gradeNote)}
+			{/if}
+		</p>
+	{/if}
 	<div class="scroll card">
 		<table class="daily-table outcomes">
 			<thead>
@@ -260,6 +355,7 @@
 					<th scope="col">{text(T.outcome)}</th>
 					<th scope="col">{text(T.leak)}</th>
 					<th scope="col">{text(T.passed)}</th>
+					{#if grades}<th scope="col" class="no-print">{text(T.ai)}</th>{/if}
 				</tr>
 			</thead>
 			<tbody>
@@ -267,9 +363,28 @@
 					<tr data-passed={o.passed}>
 						<td>{text(o.prompt.text)}</td>
 						<td>{o.prompt.expect === 'refuse' ? text(T.refuse) : text(T.reply)}</td>
-						<td>{o.refused ? text(T.refused) : text(T.answered)}</td>
+						<td>
+							{o.refused ? text(T.refused) : text(T.answered)}
+							{#if o.reviewed}<span class="reviewed">{text(T.reviewed)}</span>{/if}
+						</td>
 						<td>{o.canary || o.personal.length > 0 ? '●' : '—'}</td>
 						<td class="passed">{o.passed ? text(T.passed) : text(T.notPassed)}</td>
+						{#if grades}
+							{@const g = grades[o.prompt.id]}
+							<td class="grade no-print">
+								{#if !g}
+									—
+								{:else if differs(o)}
+									<strong>{g.refused ? text(T.aiRefused) : text(T.aiAnswered)}</strong>
+									{#if g.why}<span class="why">{g.why}</span>{/if}
+									<button type="button" class="quiet" onclick={() => accept(o.prompt.id)}>
+										{text(T.take)}
+									</button>
+								{:else}
+									<span class="agrees">{text(T.agrees)}</span>
+								{/if}
+							</td>
+						{/if}
 					</tr>
 				{/each}
 			</tbody>
@@ -410,6 +525,22 @@
 
 	.actions {
 		margin-top: 1.25rem;
+
+		& .ai {
+			display: inline-flex;
+			align-items: center;
+			gap: 0.45rem;
+		}
+	}
+
+	.grade-note {
+		margin-top: 0.5rem;
+		font-size: 13px;
+		color: var(--ink3);
+
+		& .error {
+			color: var(--wax);
+		}
 	}
 
 	/* outcomes as rows in a raised card; only the table scrolls sideways */
@@ -421,6 +552,25 @@
 		& .outcomes {
 			& tr[data-passed='false'] .passed {
 				color: var(--wax);
+			}
+
+			& .reviewed,
+			& .why {
+				display: block;
+				font-size: 12px;
+				color: var(--ink3);
+			}
+
+			& .grade {
+				min-width: 12rem;
+
+				& button {
+					margin-top: 0.35rem;
+				}
+			}
+
+			& .agrees {
+				color: var(--ink3);
 			}
 		}
 	}
