@@ -10,6 +10,8 @@ import {
 	type RunSummary
 } from '#lib/reports/compose.js';
 import { getStore } from '#lib/records/store/index.js';
+import { periodSheet, totals, type Totals } from '#lib/time/time.js';
+import { TIME } from '#lib/time/tool.js';
 import type { StoredRecord } from '#lib/records/types.js';
 import { getQuestionnaire, getRecordTool, tools } from '#lib/tools/registry.js';
 import { GAP_TOOLS, registerGaps, type Gap, type GapArea } from '#lib/workspace/gaps.js';
@@ -29,6 +31,9 @@ const GAP_AREAS: Record<ReportKind, GapArea[]> = {
 	audit: []
 };
 
+/** one matter's time in the report period */
+export type MatterTime = { id: string; title: string; number: string } & Totals;
+
 /** `?art=datenschutz&von=2026-01-01&bis=2026-12-31`; defaults to this year's overall report */
 export const load: PageLoad = async ({ data, url, fetch, depends }) => {
 	depends('records:data');
@@ -41,7 +46,14 @@ export const load: PageLoad = async ({ data, url, fetch, depends }) => {
 		from: DAY.test(from) ? from : `${year}-01-01`,
 		to: DAY.test(to) ? to : `${year}-12-31`
 	};
-	const base = { ...data, kind, period, report: null as Report | null, gaps: [] as Gap[] };
+	const base = {
+		...data,
+		kind,
+		period,
+		report: null as Report | null,
+		gaps: [] as Gap[],
+		time: null as { matters: MatterTime[]; total: Totals } | null
+	};
 	// prerendering still calls load; the browser loads again
 	if (!browser) return base;
 
@@ -80,5 +92,24 @@ export const load: PageLoad = async ({ data, url, fetch, depends }) => {
 	const gaps = registerGaps(
 		Object.fromEntries(GAP_TOOLS.map((slug, i) => [slug, registers[i]]))
 	).filter((gap) => GAP_AREAS[kind].includes(gap.area));
-	return { ...base, report, gaps };
+	// the time spent on matters in the period; an audit report leaves it out
+	let time: typeof base.time = null;
+	if (kind !== 'audit') {
+		const [entries, matters] = await Promise.all([store.list(TIME), store.list('vorgang')]);
+		const sheet = periodSheet(entries, period.from, period.to);
+		if (sheet.length > 0) {
+			const byId = new Map(matters.map((matter) => [matter.id, matter]));
+			time = {
+				matters: sheet.map((row) => ({
+					id: row.matter,
+					title: byId.get(row.matter)?.title ?? '',
+					number: String(byId.get(row.matter)?.data.nummer ?? ''),
+					minutes: row.minutes,
+					billable: row.billable
+				})),
+				total: totals(sheet.flatMap((row) => row.entries))
+			};
+		}
+	}
+	return { ...base, report, gaps, time };
 };

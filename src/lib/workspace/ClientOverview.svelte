@@ -1,9 +1,9 @@
 <!--
 	@component
 	All of a user's organisations at a glance, for an external DPO with many
-	clients: per client what is overdue, due this week, open and missing
-	between registers, then one list of everything pressing with the client
-	it belongs to. Opening an entry of another client switches to it first.
+	clients: per client what is overdue, due this week, open, missing between
+	registers and the time recorded this month, then one list of everything
+	pressing with the client it belongs to. Opening an entry of another client switches to it first.
 -->
 <script lang="ts">
 	import { enhance } from '$app/forms';
@@ -12,6 +12,7 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { distance } from '#lib/records/distance.js';
+	import { decimalHours } from '#lib/time/time.js';
 	import { text } from '#lib/tools/i18n.js';
 	import { getTool } from '#lib/tools/registry.js';
 	import type { Overview } from './clients.js';
@@ -25,6 +26,15 @@
 		const tool = getTool(slug);
 		return tool ? text(tool.name) : slug;
 	};
+	const monthName = $derived(
+		new Date(`${overview.month}-15T12:00:00Z`).toLocaleDateString(
+			locale === 'en' ? 'en-GB' : 'de-DE',
+			{
+				month: 'long',
+				timeZone: 'Europe/Berlin'
+			}
+		)
+	);
 	const entryPath = (slug: string, id: string) =>
 		localized(`/werkzeuge/${slug}/eintraege?eintrag=${id}`);
 </script>
@@ -41,6 +51,7 @@
 					<th scope="col" class="num">{m.clients_overview_soon()}</th>
 					<th scope="col" class="num">{m.clients_overview_cases()}</th>
 					<th scope="col" class="num">{m.clients_overview_gaps()}</th>
+					<th scope="col" class="num">{m.clients_overview_time({ month: monthName })}</th>
 					<th scope="col"><span class="visually-hidden">{m.org_switch()}</span></th>
 				</tr>
 			</thead>
@@ -52,6 +63,9 @@
 						<td class="num">{row.soon}</td>
 						<td class="num">{row.cases}</td>
 						<td class="num" data-warn={row.gaps > 0}>{row.gaps}</td>
+						<td class="num"
+							>{row.time.minutes > 0 ? decimalHours(row.time.minutes, locale) : '–'}</td
+						>
 						<td class="action">
 							{#if row.id === activeId}
 								<span class="badge primary">{m.org_active()}</span>
@@ -68,6 +82,15 @@
 			</tbody>
 		</table>
 	</div>
+	{#if overview.time.minutes > 0}
+		<p class="time quiet">
+			{m.clients_overview_time_total({
+				month: monthName,
+				hours: decimalHours(overview.time.minutes, locale),
+				billable: decimalHours(overview.time.billable, locale)
+			})}
+		</p>
+	{/if}
 
 	<h3>{m.clients_overview_pressing()}</h3>
 	{#if overview.pressing.length === 0}
@@ -115,6 +138,11 @@
 			font-size: 15px;
 			font-weight: 600;
 		}
+	}
+
+	.time {
+		margin-top: 0.6rem;
+		font-size: 14px;
 	}
 
 	.scroll {

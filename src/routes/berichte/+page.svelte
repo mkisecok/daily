@@ -8,6 +8,7 @@
 	import type { ReportKind } from '#lib/reports/compose.js';
 	import DeadlineList from '#lib/records/ui/DeadlineList.svelte';
 	import PrintDeadlines from '#lib/records/ui/PrintDeadlines.svelte';
+	import { decimalHours } from '#lib/time/time.js';
 	import { text } from '#lib/tools/i18n.js';
 	import Icon from '#lib/ui/Icon.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
@@ -244,6 +245,44 @@
 			{/each}
 		</section>
 
+		{#if data.time}
+			<section>
+				<h3>{m.reports_time()}</h3>
+				<p class="quiet-text">{m.reports_time_intro()}</p>
+				<div class="tool card">
+					<table class="daily-table time">
+						<thead>
+							<tr>
+								<th scope="col">{m.reports_time_matter()}</th>
+								<th scope="col" class="num">{m.reports_time_hours()}</th>
+								<th scope="col" class="num">{m.reports_time_billable()}</th>
+							</tr>
+						</thead>
+						<tbody>
+							{#each data.time.matters as matter (matter.id)}
+								<tr>
+									<th scope="row">
+										<a href={resolve(recordPath('vorgang', matter.id))}
+											>{matter.number ? `${matter.number} ` : ''}{matter.title}</a
+										>
+									</th>
+									<td class="num">{decimalHours(matter.minutes, locale)}</td>
+									<td class="num">{decimalHours(matter.billable, locale)}</td>
+								</tr>
+							{/each}
+						</tbody>
+						<tfoot>
+							<tr>
+								<th scope="row">{m.reports_time_total()}</th>
+								<td class="num">{decimalHours(data.time.total.minutes, locale)}</td>
+								<td class="num">{decimalHours(data.time.total.billable, locale)}</td>
+							</tr>
+						</tfoot>
+					</table>
+				</div>
+			</section>
+		{/if}
+
 		<section>
 			<h3>{m.reports_runs()}</h3>
 			{#if data.preview}
@@ -311,6 +350,21 @@
 </article>
 
 <style>
+	.time {
+		width: 100%;
+
+		& .num {
+			text-align: right;
+			font-variant-numeric: tabular-nums;
+		}
+
+		& tfoot th,
+		& tfoot td {
+			font-weight: 600;
+			border-top: 1px solid var(--rule2);
+		}
+	}
+
 	.settings {
 		display: flex;
 		flex-wrap: wrap;

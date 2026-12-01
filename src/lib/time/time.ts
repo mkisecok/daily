@@ -64,16 +64,38 @@ export type MonthRow = { matter: string; entries: StoredRecord[] } & Totals;
  * basis of an invoice or the activity report. `month` is `YYYY-MM`.
  */
 export function monthSheet(entries: StoredRecord[], month: string): MonthRow[] {
-	const inMonth = entries.filter(
-		(entry) => typeof entry.data.datum === 'string' && entry.data.datum.startsWith(`${month}-`)
-	);
-	const matters = [...new Set(inMonth.map((entry) => String(entry.data.vorgang)))];
+	return periodSheet(entries, `${month}-01`, `${month}-31`);
+}
+
+/** the entries dated from `from` to `to`, both `YYYY-MM-DD` and inclusive */
+export function inPeriod(entries: StoredRecord[], from: string, to: string): StoredRecord[] {
+	return entries.filter((entry) => {
+		const day = entry.data.datum;
+		return typeof day === 'string' && day >= from && day <= to;
+	});
+}
+
+/** a period's time per matter, the matter with the most time first, for the activity report */
+export function periodSheet(entries: StoredRecord[], from: string, to: string): MonthRow[] {
+	const within = inPeriod(entries, from, to);
+	const matters = [...new Set(within.map((entry) => String(entry.data.vorgang)))];
 	return matters
 		.map((matter) => {
-			const own = entriesOf(inMonth, matter);
+			const own = entriesOf(within, matter);
 			return { matter, entries: own, ...totals(own) };
 		})
 		.sort((a, b) => b.minutes - a.minutes || a.matter.localeCompare(b.matter));
+}
+
+/** the month `now` falls in, in German time, as `YYYY-MM` */
+export function berlinMonth(now: Date): string {
+	return new Intl.DateTimeFormat('en-CA', {
+		timeZone: 'Europe/Berlin',
+		year: 'numeric',
+		month: '2-digit'
+	})
+		.format(now)
+		.slice(0, 7);
 }
 
 /** the month before or after `month`, both `YYYY-MM` */

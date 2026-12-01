@@ -1184,5 +1184,13 @@
 	"demo_ap_plan": "The audit plan: schedule, areas and interviewees, agreed with the auditee beforehand.",
 	"demo_vg_advice": "The advice: question, recommendation, who it went to and whether it was followed.",
 	"demo_vg_list": "All matters are in the list. Time is recorded on the saved matter; “Time” shows the monthly sheet.",
-	"demo_av_cert": "For a certification: the kind of audit and the certificate’s expiry, which appears as a deadline."
+	"demo_av_cert": "For a certification: the kind of audit and the certificate’s expiry, which appears as a deadline.",
+	"clients_overview_time": "Time {month}",
+	"clients_overview_time_total": "{month} across all organisations: {hours} h, {billable} of them billable.",
+	"reports_time": "Time spent",
+	"reports_time_intro": "The time recorded on matters in the period.",
+	"reports_time_matter": "Matter",
+	"reports_time_hours": "h",
+	"reports_time_billable": "of which billable",
+	"reports_time_total": "Total"
 }
