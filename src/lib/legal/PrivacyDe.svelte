@@ -220,10 +220,11 @@
 
 	<h2>6. Ihre Inhalte</h2>
 	<p>
-		Was Sie in Daily anlegen – Register, Bewertungen, Prüfungen, Fristen, Notizen und Lesezeichen –
-		speichern wir in unserer Datenbank, damit Sie damit arbeiten können (Art. 6 Abs. 1 lit. b
-		DSGVO). Inhalte gehören zu einer Organisation; sehen können sie nur deren Mitglieder. Die
-		Historie eines Eintrags hält fest, wer ihn wann geändert hat.
+		Was Sie in Daily anlegen – Register, Bewertungen, Prüfungen, Fristen, Notizen, Lesezeichen und
+		als Nachweis abgelegte Dateien – speichern wir in unserer Datenbank, damit Sie damit arbeiten
+		können (Art. 6 Abs. 1 lit. b DSGVO). Inhalte gehören zu einer Organisation; sehen können sie nur
+		deren Mitglieder. Die Historie eines Eintrags hält fest, wer ihn wann geändert und welche
+		Dateien er abgelegt oder entfernt hat; eine entfernte Datei selbst ist gelöscht.
 	</p>
 	<p>
 		Tragen Sie personenbezogene Daten Dritter ein, etwa von Beschäftigten oder Kunden Ihrer

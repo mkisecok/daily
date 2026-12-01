@@ -55,13 +55,19 @@
 		transition: m.records_event_transition,
 		assessment: m.records_event_assessment,
 		archived: m.records_event_archived,
-		restored: m.records_event_restored
+		restored: m.records_event_restored,
+		file_added: m.records_event_file_added,
+		file_removed: m.records_event_file_removed
 	};
 
 	/** what an event did, in one line: the new state, or the fields it changed */
 	function what(event: RecordEvent): string {
 		if (event.kind === 'transition') {
 			return `${KIND.transition()}: ${stateLabel(definition, event.toState, locale)}`;
+		}
+		if (event.kind === 'file_added' || event.kind === 'file_removed') {
+			const name = event.changes?.datei?.[event.kind === 'file_added' ? 1 : 0];
+			return typeof name === 'string' ? `${KIND[event.kind]()}: ${name}` : KIND[event.kind]();
 		}
 		const changed =
 			event.kind === 'created' || !event.changes

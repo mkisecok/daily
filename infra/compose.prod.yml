@@ -20,7 +20,8 @@ x-app: &app
     ORIGIN: https://dai-ly.de
     APP_ORIGIN: https://dai-ly.de
     KEYCLOAK_ISSUER: https://auth.dai-ly.de/realms/daily
-    BODY_SIZE_LIMIT: 1M
+    # evidence files up to 10 MB plus the form around them; everything else is far smaller
+    BODY_SIZE_LIMIT: 11M
   read_only: true
   tmpfs:
     - /tmp
