@@ -1,0 +1,295 @@
+/*
+ * PROTOTYPE: the open look with `?stil=offen` (html[data-stil='offen']).
+ * Fewer boxes: content sits on the page, separated by space and hairlines;
+ * colour marks only what means something. Not for merging as it is.
+ */
+
+html[data-stil='offen'] {
+	/* the current page in the sidebar: a colour bar, no raised box */
+	& .sidebar a.current {
+		background: transparent !important;
+		box-shadow: inset 3px 0 0 var(--ink) !important;
+		border-radius: 0 !important;
+		font-weight: 600 !important;
+	}
+
+	/* "only in this browser": a quiet line, not a box */
+	& .local {
+		padding: 0 !important;
+		font-size: 13px !important;
+		color: var(--ink3);
+		background: none !important;
+		border: 0 !important;
+	}
+
+	/* ---------- Nachrichten: the masthead stays; colour on the date and the kind ---------- */
+	& .filterbar {
+		border-top: 0;
+
+		& .kinds a[aria-current='true'] {
+			box-shadow: inset 0 -3px 0 #0f766e;
+		}
+	}
+
+	& .day .rail .num {
+		color: #0f766e;
+	}
+
+	& .day .item {
+		&[data-kind='bussgeld'] .tags a:first-child {
+			color: #b91c1c;
+		}
+
+		&[data-kind='aufsicht'] .tags a {
+			color: #1d4ed8;
+		}
+
+		& .tags a {
+			font-weight: 600;
+		}
+
+		& h3 {
+			font-size: 19px;
+		}
+	}
+
+	/* ---------- Normen: a list with the abbreviation in colour ---------- */
+	& .search .field {
+		padding: 0;
+		background: none;
+		border: 0;
+		box-shadow: none;
+
+		& input {
+			min-height: 3.25rem;
+			font-size: 17px;
+			background: transparent;
+			border: 0;
+			border-bottom: 2px solid var(--ink);
+			border-radius: 0;
+
+			&:focus {
+				border-bottom-color: #6d28d9;
+				box-shadow: none;
+			}
+		}
+	}
+
+	& ol.laws {
+		display: block;
+		margin-top: 2rem;
+		border-top: 1px solid var(--rule);
+
+		& > li {
+			display: grid;
+			grid-template-columns: 11rem minmax(0, 1fr) auto;
+			align-items: baseline;
+			gap: 0.25rem 1.5rem;
+			min-height: 0;
+			padding: 1.1rem 0.25rem;
+			background: none;
+			border: 0;
+			border-bottom: 1px solid var(--rule2);
+			border-radius: 0;
+			box-shadow: none;
+
+			@media (max-width: 40rem) {
+				grid-template-columns: minmax(0, 1fr);
+			}
+
+			& .name {
+				font-family: var(--serif);
+				font-size: 26px;
+				font-weight: 650;
+				color: #6d28d9;
+			}
+
+			& .full {
+				font-family: var(--serif);
+				font-size: 17px;
+				color: var(--ink);
+			}
+
+			& .count {
+				font-family: var(--mono);
+				font-size: 12px;
+				color: var(--ink3);
+				background: none;
+				border: 0;
+			}
+
+			&:hover .name {
+				text-decoration: underline;
+				text-underline-offset: 4px;
+			}
+		}
+	}
+
+	/* ---------- Fristen: rows on the page, the date carries the urgency ---------- */
+	& .deadlines {
+		gap: 2.25rem;
+
+		& .group-title {
+			font-family: var(--serif);
+			font-size: 20px;
+			font-weight: 650;
+			letter-spacing: 0;
+			text-transform: none;
+			color: var(--ink);
+			padding-bottom: 0.5rem;
+			border-bottom: 1px solid var(--ink);
+		}
+
+		& .group[data-urgency='overdue'] .group-title {
+			color: #9f1239;
+			border-bottom-color: #9f1239;
+		}
+
+		& ol {
+			background: none;
+			border: 0;
+			border-radius: 0;
+			box-shadow: none;
+		}
+
+		& li {
+			padding-left: 0;
+			padding-right: 0;
+
+			&:hover {
+				background: none;
+
+				& .label {
+					text-decoration: underline;
+					text-underline-offset: 3px;
+				}
+			}
+
+			& .date {
+				font-family: var(--serif);
+				font-size: 17px;
+				font-weight: 600;
+				color: var(--ink);
+			}
+
+			&[data-urgency='overdue'] .date {
+				color: #be123c;
+			}
+
+			& .label {
+				font-size: 16px;
+				font-weight: 600;
+			}
+		}
+	}
+
+	/* ---------- Notizen: two actions in a line instead of three cards ---------- */
+	& .proto-start {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem 2.5rem;
+		padding: 0;
+		list-style: none;
+
+		& li:first-child {
+			display: none;
+		}
+
+		& a,
+		& button {
+			display: grid;
+			gap: 0.15rem;
+			padding: 0;
+			font: inherit;
+			color: var(--ink);
+			text-align: left;
+			text-decoration: none;
+			background: none;
+			border: 0;
+			cursor: pointer;
+
+			& .ico {
+				display: none;
+			}
+
+			& strong {
+				font-family: var(--serif);
+				font-size: 20px;
+				font-weight: 650;
+				color: #b45309;
+			}
+
+			& strong::after {
+				content: ' →';
+			}
+
+			& span:last-child {
+				font-size: 14px;
+				color: var(--ink2);
+			}
+
+			&:hover strong {
+				text-decoration: underline;
+				text-underline-offset: 4px;
+			}
+		}
+	}
+
+	/* ---------- Berichte: the kinds as text tabs; the form without a frame ---------- */
+	& .proto-kinds {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0 2rem;
+		margin-bottom: 1.75rem;
+		border-bottom: 1px solid var(--rule);
+
+		& button {
+			display: inline-flex;
+			gap: 0.5rem;
+			align-items: center;
+			min-height: 3rem;
+			padding: 0;
+			font: inherit;
+			font-size: 15px;
+			color: var(--ink2);
+			background: none;
+			border: 0;
+			border-radius: 0;
+			cursor: pointer;
+
+			& .ico {
+				display: none;
+			}
+
+			& strong {
+				font-weight: 500;
+			}
+
+			&:hover {
+				color: var(--ink);
+			}
+
+			&[aria-checked='true'] {
+				color: var(--ink);
+				box-shadow: inset 0 -3px 0 #27303d;
+
+				& strong {
+					font-weight: 650;
+				}
+			}
+		}
+	}
+
+	& .settings.card {
+		padding: 0;
+		background: none;
+		border: 0;
+		box-shadow: none;
+	}
+
+	& .settings .toolbar button {
+		color: #fff;
+		background: #27303d;
+		border-color: #27303d;
+	}
+}

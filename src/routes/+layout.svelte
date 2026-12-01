@@ -9,6 +9,7 @@
 	import '../styles/controls.css';
 	import '../styles/print.css';
 	import '../styles/proto-modern.css';
+	import '../styles/proto-offen.css';
 	import { afterNavigate } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';

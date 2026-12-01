@@ -33,7 +33,9 @@
 		actions?: Snippet;
 	} = $props();
 
-	const card = $derived(['1', '2', '3'].includes(stil.karte) ? stil.karte : 'glanz');
+	const card = $derived(
+		stil.offen ? 'offen' : ['1', '2', '3'].includes(stil.karte) ? stil.karte : 'glanz'
+	);
 </script>
 
 <header class="hero no-print" data-karte={card} style="--from: {from}; --to: {to};">
@@ -124,6 +126,85 @@
 			font-weight: 750;
 			line-height: 1.05;
 			letter-spacing: -0.02em;
+		}
+	}
+
+	/* ---------- offen: no box; a colour line, the title, figures in a row, a rule ---------- */
+	[data-karte='offen'] {
+		margin-bottom: 2rem;
+		padding: 0.5rem 0 1.5rem;
+		border-bottom: 3px solid var(--from);
+
+		& .band {
+			grid-template-columns: minmax(0, 1fr) auto;
+		}
+
+		& .icon {
+			display: none;
+		}
+
+		& .eyebrow {
+			display: flex;
+			align-items: center;
+			gap: 0.6rem;
+			font-weight: 600;
+			color: var(--from);
+
+			&::before {
+				content: '';
+				width: 2rem;
+				height: 3px;
+				background: var(--from);
+			}
+		}
+
+		& h1 {
+			margin-top: 0.35rem;
+			font-family: var(--serif);
+			font-size: clamp(34px, 4.4vw, 52px);
+			font-weight: 650;
+			letter-spacing: -0.015em;
+			color: var(--ink);
+		}
+
+		& .intro {
+			max-width: 64ch;
+			font-size: 16px;
+			color: var(--ink2);
+		}
+
+		& .actions :global(button:not(.quiet)),
+		& .actions :global(.button:not(.quiet)) {
+			color: #fff;
+			background: var(--from);
+			border-color: var(--from);
+		}
+
+		& .figures {
+			gap: 0.5rem 2.75rem;
+			margin-top: 1.5rem;
+
+			& li {
+				display: flex;
+				align-items: baseline;
+				gap: 0.5rem;
+
+				&[data-tone='alert'] strong {
+					color: var(--risk-high);
+				}
+			}
+
+			& strong {
+				font-family: var(--serif);
+				font-size: 40px;
+				font-weight: 600;
+				color: var(--from);
+			}
+
+			& span {
+				font-size: 14px;
+				color: var(--ink2);
+			}
 		}
 	}
 
