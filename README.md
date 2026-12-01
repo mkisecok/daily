@@ -27,7 +27,8 @@ entries stay in your browser).
 
   Registers and workflows keep records over time, with history, deadlines, CSV export and a
   print version and evidence files on every entry (beta); registers also import a client's existing Excel or CSV list, and matters record the time
-  spent with a monthly time sheet for the invoice:
+  spent with a monthly time sheet for the invoice; client staff report breaches, requests and
+  questions through a Meldelink without an account:
   - Record of processing activities (Art. 30 DSGVO) – completeness per letter, takes the DPIA
     decision over from the DPIA screening
   - Data protection impact assessment (Art. 35, 36 DSGVO) – risk matrix before and after

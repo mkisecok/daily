@@ -28,6 +28,8 @@
 
 	let { data, children }: LayoutProps = $props();
 
+	/** the public report page of a Meldelink shows no navigation into Daily */
+	const bare = $derived(page.route.id?.startsWith('/melden/') ?? false);
 	let menuOpen = $state(false);
 	let paletteOpen = $state(false);
 
@@ -41,31 +43,38 @@
 	{/each}
 </svelte:head>
 
-<a class="skip" href="#main">{m.nav_skip()}</a>
-<div class="shell">
-	<Sidebar theme={data.theme} user={data.user} organisation={data.organisation} />
-	<div class="column">
-		<Topbar onsearch={() => (paletteOpen = true)} onmenu={() => (menuOpen = true)} {menuOpen} />
-		<main id="main" class="page" tabindex="-1">
-			{@render children()}
-		</main>
-		<div class="phone-footer"><Footer /></div>
+{#if bare}
+	<!-- a page for people outside Daily, such as a client's staff reporting: no navigation into the app -->
+	<main id="main" class="page bare" tabindex="-1">
+		{@render children()}
+	</main>
+{:else}
+	<a class="skip" href="#main">{m.nav_skip()}</a>
+	<div class="shell">
+		<Sidebar theme={data.theme} user={data.user} organisation={data.organisation} />
+		<div class="column">
+			<Topbar onsearch={() => (paletteOpen = true)} onmenu={() => (menuOpen = true)} {menuOpen} />
+			<main id="main" class="page" tabindex="-1">
+				{@render children()}
+			</main>
+			<div class="phone-footer"><Footer /></div>
+		</div>
 	</div>
-</div>
 
-<CommandPalette bind:open={paletteOpen} withRecords={!!data.user || PUBLIC_PREVIEW} />
-<DemoOverlay />
+	<CommandPalette bind:open={paletteOpen} withRecords={!!data.user || PUBLIC_PREVIEW} />
+	<DemoOverlay />
 
-<MenuSheet
-	bind:open={menuOpen}
-	id="phone-menu"
-	theme={data.theme}
-	user={data.user}
-	organisation={data.organisation}
-	loginPath={PUBLIC_PREVIEW
-		? undefined
-		: localized(`/auth/login?next=${encodeURIComponent(page.url.pathname)}`)}
-/>
+	<MenuSheet
+		bind:open={menuOpen}
+		id="phone-menu"
+		theme={data.theme}
+		user={data.user}
+		organisation={data.organisation}
+		loginPath={PUBLIC_PREVIEW
+			? undefined
+			: localized(`/auth/login?next=${encodeURIComponent(page.url.pathname)}`)}
+	/>
+{/if}
 
 <style>
 	.skip {

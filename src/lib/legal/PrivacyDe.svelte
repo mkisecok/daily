@@ -229,7 +229,11 @@
 	<p>
 		Tragen Sie personenbezogene Daten Dritter ein, etwa von Beschäftigten oder Kunden Ihrer
 		Mandanten, verarbeiten wir diese in Ihrem Auftrag. Verantwortlich bleiben Sie bzw. Ihr Mandant;
-		dafür schließen wir mit Ihnen einen Vertrag zur Auftragsverarbeitung nach Art. 28 DSGVO.
+		dafür schließen wir mit Ihnen einen Vertrag zur Auftragsverarbeitung nach Art. 28 DSGVO. Das
+		gilt auch für Meldungen, die Beschäftigte Ihrer Mandanten über einen Meldelink abgeben: Name,
+		Kontakt und Inhalt der Meldung gehen nur in die Organisation, zu der der Link gehört. Ihre
+		IP-Adresse wird dabei nur kurzzeitig im Arbeitsspeicher gehalten, um massenhafte Meldungen zu
+		bremsen, und nicht gespeichert.
 	</p>
 	{#if operator.aiProvider}
 		<p>
