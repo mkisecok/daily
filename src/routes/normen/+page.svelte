@@ -10,6 +10,8 @@
 	import type { SearchEntry } from '#lib/server/normen.js';
 	import { text } from '#lib/tools/i18n.js';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
+	import Hero from '#lib/ui/proto/Hero.svelte';
+	import { stil } from '#lib/ui/proto/stil.svelte.js';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -46,7 +48,25 @@
 	<meta name="description" content={m.normen_intro()} />
 </svelte:head>
 
-<PageHeader title={m.nav_norms()} description={m.normen_intro()} />
+{#if stil.neu}
+	<Hero
+		title={m.nav_norms()}
+		intro={m.normen_intro()}
+		icon="scale"
+		from="#4c1d95"
+		to="#8b5cf6"
+		eyebrow="Gesetze im Wortlaut"
+		figures={[
+			{ value: data.laws.length, label: 'Gesetze' },
+			{
+				value: data.laws.reduce((sum, law) => sum + law.count, 0).toLocaleString('de-DE'),
+				label: 'Vorschriften'
+			}
+		]}
+	/>
+{:else}
+	<PageHeader title={m.nav_norms()} description={m.normen_intro()} />
+{/if}
 
 <section class="search">
 	<div class="card field">

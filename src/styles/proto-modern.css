@@ -1,0 +1,407 @@
+/*
+ * PROTOTYPE: the bolder look for Nachrichten, Normen, Notizen, Fristen and
+ * Berichte, only with `?stil=neu` (html[data-stil='neu']). For comparing
+ * designs; not for merging as it is.
+ */
+
+html[data-stil='neu'] {
+	/* ---------- the app frame: the active page as a coloured pill ---------- */
+	& .sidebar a.current {
+		color: #fff !important;
+		background: linear-gradient(120deg, #1e40af, #3b6ae0) !important;
+		box-shadow: 0 6px 14px rgba(30, 64, 175, 0.25) !important;
+
+		& .ico {
+			color: #fff !important;
+		}
+	}
+
+	/* ---------- Nachrichten ---------- */
+	& .filterbar {
+		border-top: 0;
+	}
+
+	& .filterbar .kinds {
+		gap: 0.4rem;
+		padding: 0.6rem 0;
+		border: 0;
+
+		& li:first-child a,
+		& a {
+			padding: 0.45rem 0.95rem;
+			font-weight: 600;
+			color: var(--ink2);
+			background: var(--sheet);
+			border: 1px solid var(--rule2);
+			border-radius: 999px;
+
+			&[aria-current='true'] {
+				color: #fff;
+				background: #0f766e;
+				border-color: #0f766e;
+				box-shadow: none;
+			}
+
+			& .n {
+				opacity: 0.7;
+			}
+		}
+	}
+
+	& .day .rail .num {
+		font-family: var(--sans);
+		font-size: 44px;
+		font-weight: 800;
+		letter-spacing: -0.03em;
+		color: #0f766e;
+	}
+
+	& .day .list {
+		display: grid;
+		gap: 0.85rem;
+	}
+
+	& .day .item {
+		--kind: #64748b;
+		--kind-soft: rgba(100, 116, 139, 0.1);
+
+		padding: 1.1rem 1.25rem 1rem;
+		background: var(--sheet);
+		border: 1px solid var(--rule2);
+		border-left: 5px solid var(--kind);
+		border-radius: 16px;
+		box-shadow: 0 2px 10px rgba(28, 27, 25, 0.05);
+		transition:
+			transform 0.15s ease,
+			box-shadow 0.15s ease;
+
+		&:hover {
+			box-shadow: 0 10px 24px rgba(28, 27, 25, 0.1);
+			transform: translateY(-2px);
+		}
+
+		&[data-kind='bussgeld'] {
+			--kind: #dc2626;
+			--kind-soft: rgba(220, 38, 38, 0.1);
+		}
+
+		&[data-kind='rechtsprechung'] {
+			--kind: #7c3aed;
+			--kind-soft: rgba(124, 58, 237, 0.1);
+		}
+
+		&[data-kind='aufsicht'] {
+			--kind: #2563eb;
+			--kind-soft: rgba(37, 99, 235, 0.1);
+		}
+
+		&[data-kind='gesetzgebung'] {
+			--kind: #ea580c;
+			--kind-soft: rgba(234, 88, 12, 0.1);
+		}
+
+		&[data-kind='leitlinie'] {
+			--kind: #059669;
+			--kind-soft: rgba(5, 150, 105, 0.1);
+		}
+
+		& h3 {
+			font-family: var(--sans);
+			font-size: 19px;
+			font-weight: 700;
+			letter-spacing: -0.01em;
+		}
+
+		& .tags a {
+			padding: 0.12rem 0.55rem;
+			font-weight: 600;
+			color: var(--kind);
+			background: var(--kind-soft);
+			border-radius: 999px;
+		}
+
+		& .tags .sep {
+			display: none;
+		}
+	}
+
+	& .day:first-of-type .item:first-child {
+		padding: 1.5rem 1.6rem;
+		background: linear-gradient(135deg, var(--kind-soft), var(--sheet) 55%);
+
+		& h3 {
+			font-size: 24px;
+		}
+	}
+
+	/* ---------- Normen ---------- */
+	& .search .field {
+		padding: 1.25rem 1.4rem;
+		border-radius: 18px;
+		box-shadow: 0 8px 22px rgba(76, 29, 149, 0.1);
+
+		& input {
+			min-height: 3.25rem;
+			font-size: 17px;
+		}
+	}
+
+	& ol.laws {
+		gap: 1rem;
+
+		& > li {
+			--law: #4c1d95;
+
+			position: relative;
+			min-height: 10rem;
+			padding: 1.25rem 1.35rem;
+			color: #fff;
+			background: linear-gradient(140deg, var(--law), color-mix(in srgb, var(--law) 60%, #fff));
+			border: 0;
+			border-radius: 18px;
+			box-shadow: 0 10px 24px color-mix(in srgb, var(--law) 30%, transparent);
+			transition: transform 0.15s ease;
+
+			&:hover {
+				transform: translateY(-3px);
+			}
+
+			&:nth-child(6n + 1) {
+				--law: #1d4ed8;
+			}
+
+			&:nth-child(6n + 2) {
+				--law: #6d28d9;
+			}
+
+			&:nth-child(6n + 3) {
+				--law: #0f766e;
+			}
+
+			&:nth-child(6n + 4) {
+				--law: #1e3a8a;
+			}
+
+			&:nth-child(6n + 5) {
+				--law: #c2410c;
+			}
+
+			&:nth-child(6n + 6) {
+				--law: #15803d;
+			}
+
+			& .name {
+				font-family: var(--sans);
+				font-size: 26px;
+				font-weight: 800;
+				letter-spacing: -0.02em;
+				color: #fff;
+
+				&::after {
+					content: '';
+					position: absolute;
+					inset: 0;
+				}
+			}
+
+			& .full {
+				font-family: var(--sans);
+				font-size: 14.5px;
+				color: rgba(255, 255, 255, 0.88);
+			}
+
+			& .count {
+				color: #fff;
+				background: rgba(255, 255, 255, 0.2);
+				border: 0;
+			}
+		}
+	}
+
+	/* ---------- Fristen ---------- */
+	& .deadlines .group-title {
+		font-family: var(--sans);
+		font-size: 15px;
+		font-weight: 700;
+		letter-spacing: 0.02em;
+	}
+
+	& .deadlines ol {
+		display: grid;
+		gap: 0.6rem;
+		background: none;
+		border: 0;
+		box-shadow: none;
+
+		& > li {
+			--due: #2563eb;
+
+			padding: 0.9rem 1.1rem;
+			background: var(--sheet);
+			border: 1px solid var(--rule2);
+			border-left: 5px solid var(--due);
+			border-radius: 14px;
+			box-shadow: 0 2px 10px rgba(28, 27, 25, 0.05);
+
+			&[data-urgency='overdue'] {
+				--due: #dc2626;
+
+				background: linear-gradient(90deg, rgba(220, 38, 38, 0.08), var(--sheet) 50%);
+			}
+
+			&[data-urgency='soon'] {
+				--due: #d97706;
+			}
+
+			& .date {
+				font-family: var(--sans);
+				font-weight: 700;
+				color: var(--due);
+			}
+
+			& .label {
+				font-size: 16px;
+				font-weight: 650;
+			}
+		}
+	}
+
+	/* ---------- Notizen ---------- */
+	& .proto-start {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+		gap: 1rem;
+		padding: 0;
+		list-style: none;
+
+		& a,
+		& button {
+			display: grid;
+			justify-items: start;
+			gap: 0.45rem;
+			width: 100%;
+			height: 100%;
+			min-height: 0;
+			padding: 1.35rem 1.4rem;
+			font: inherit;
+			color: var(--ink);
+			text-align: left;
+			text-decoration: none;
+			background: var(--sheet);
+			border: 1px solid var(--rule2);
+			border-top: 4px solid #f59e0b;
+			border-radius: 18px;
+			box-shadow: 0 6px 18px rgba(146, 64, 14, 0.08);
+			cursor: pointer;
+			transition: transform 0.15s ease;
+
+			&:hover {
+				transform: translateY(-3px);
+			}
+
+			& .ico {
+				display: inline-flex;
+				align-items: center;
+				justify-content: center;
+				width: 2.75rem;
+				height: 2.75rem;
+				color: #b45309;
+				background: rgba(245, 158, 11, 0.15);
+				border-radius: 12px;
+			}
+
+			& strong {
+				font-size: 18px;
+				font-weight: 700;
+			}
+
+			& span:last-child {
+				font-size: 14px;
+				color: var(--ink2);
+			}
+		}
+	}
+
+	/* ---------- Berichte ---------- */
+	& .proto-kinds {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
+		gap: 0.85rem;
+		margin-bottom: 1.25rem;
+
+		& button {
+			--kind: #1e40af;
+			--kind-soft: rgba(30, 64, 175, 0.1);
+
+			display: flex;
+			gap: 0.75rem;
+			align-items: center;
+			min-height: 4.5rem;
+			padding: 1rem 1.15rem;
+			font: inherit;
+			color: var(--ink);
+			text-align: left;
+			background: var(--sheet);
+			border: 2px solid var(--rule2);
+			border-radius: 16px;
+			cursor: pointer;
+			transition:
+				border-color 0.15s ease,
+				transform 0.15s ease;
+
+			&[data-kind='datenschutz'] {
+				--kind: var(--area-datenschutz);
+				--kind-soft: var(--area-datenschutz-soft);
+			}
+
+			&[data-kind='ki'] {
+				--kind: var(--area-ki);
+				--kind-soft: var(--area-ki-soft);
+			}
+
+			&[data-kind='audit'] {
+				--kind: var(--area-audit);
+				--kind-soft: var(--area-audit-soft);
+			}
+
+			&:hover {
+				border-color: var(--kind);
+				transform: translateY(-2px);
+			}
+
+			&[aria-checked='true'] {
+				color: #fff;
+				background: var(--kind);
+				border-color: var(--kind);
+				box-shadow: 0 10px 22px color-mix(in srgb, var(--kind) 30%, transparent);
+
+				& .ico {
+					color: #fff;
+					background: rgba(255, 255, 255, 0.2);
+				}
+			}
+
+			& .ico {
+				display: inline-flex;
+				flex: none;
+				align-items: center;
+				justify-content: center;
+				width: 2.6rem;
+				height: 2.6rem;
+				color: var(--kind);
+				background: var(--kind-soft);
+				border-radius: 12px;
+			}
+
+			& strong {
+				font-size: 15.5px;
+				font-weight: 700;
+			}
+		}
+	}
+
+	& .settings.card,
+	& .report {
+		border-radius: 18px;
+	}
+}

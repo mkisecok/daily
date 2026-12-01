@@ -17,6 +17,8 @@
 	import { localized, type RoutePath } from '#lib/i18n/links.js';
 	import Icon from '#lib/ui/Icon.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
+	import Hero from '#lib/ui/proto/Hero.svelte';
+	import { stil } from '#lib/ui/proto/stil.svelte.js';
 	import Tooltip from '#lib/ui/Tooltip.svelte';
 	import type { PageProps } from './$types';
 
@@ -134,7 +136,24 @@
 	<meta name="description" content={m.feed_intro()} />
 </svelte:head>
 
-<PageHeader title={m.nav_feed()} description={m.feed_intro()} />
+{#if stil.neu}
+	<Hero
+		title={m.nav_feed()}
+		intro={m.feed_intro()}
+		icon="news"
+		from="#0f5e57"
+		to="#14b8a6"
+		eyebrow="Heute aktuell"
+		figures={[
+			{ value: data.items.length, label: 'Meldungen' },
+			...kindOptions
+				.slice(0, 4)
+				.map((tag) => ({ value: kindCounts.get(tag) ?? 0, label: label(tag) }))
+		]}
+	/>
+{:else}
+	<PageHeader title={m.nav_feed()} description={m.feed_intro()} />
+{/if}
 
 <nav class="filterbar no-print" aria-label={m.feed_filters()} data-sveltekit-reset="false">
 	<div class="row">
@@ -247,7 +266,11 @@
 			{#each items as item (item.id)}
 				{@const bookmarked = toggled.get(item.id) ?? item.bookmarked}
 				{@const summary = item.summary?.[data.locale === 'en' ? 'en' : 'de']}
-				<li class="item" data-tier={item.source.tier}>
+				<li
+					class="item"
+					data-tier={item.source.tier}
+					data-kind={item.tags.find((tag) => data.tags.kind.includes(tag as never))}
+				>
 					<p class="meta">
 						<span class="source">{item.source.name}</span>
 						<span class="sep">·</span>

@@ -12,6 +12,8 @@
 	import { text } from '#lib/tools/i18n.js';
 	import Icon from '#lib/ui/Icon.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
+	import Hero from '#lib/ui/proto/Hero.svelte';
+	import { stil } from '#lib/ui/proto/stil.svelte.js';
 	import DatePicker from '#lib/ui/form/DatePicker.svelte';
 	import Select from '#lib/ui/form/Select.svelte';
 	import PrintDocument from '#lib/ui/PrintDocument.svelte';
@@ -90,12 +92,45 @@
 	<title>{m.nav_reports()} — Daily</title>
 </svelte:head>
 
-<div class="no-print">
-	<PageHeader title={m.nav_reports()} description={m.reports_intro()} />
-</div>
+{#if stil.neu}
+	<Hero
+		title={m.nav_reports()}
+		intro="Tätigkeitsberichte und Auswertungen für einen Zeitraum, bereit zum Drucken als PDF."
+		icon="report"
+		from="#1e3a8a"
+		to="#3b82f6"
+		eyebrow="Berichte"
+		figures={[
+			{
+				value: data.report?.sections.reduce((sum, s) => sum + s.total, 0) ?? '–',
+				label: 'Einträge'
+			},
+			{ value: data.report?.deadlines.overdue.length ?? '–', label: 'Überfällig' },
+			{ value: data.gaps.length, label: 'Lücken' }
+		]}
+	/>
+	<div class="proto-kinds no-print" role="radiogroup" aria-label={m.reports_kind()}>
+		{#each [['gesamt', 'layout-grid'], ['datenschutz', 'shield-lock'], ['ki', 'brain'], ['audit', 'clipboard-check']] as const as [value, icon] (value)}
+			<button
+				type="button"
+				role="radio"
+				aria-checked={data.kind === value}
+				data-kind={value}
+				onclick={() => update({ art: value })}
+			>
+				<span class="ico"><Icon name={icon} size={22} /></span>
+				<strong>{KIND_LABEL[value]()}</strong>
+			</button>
+		{/each}
+	</div>
+{:else}
+	<div class="no-print">
+		<PageHeader title={m.nav_reports()} description={m.reports_intro()} />
+	</div>
+{/if}
 
 <form class="settings card no-print" onsubmit={(e) => e.preventDefault()}>
-	<div class="kind">
+	<div class="kind" hidden={stil.neu}>
 		<label class="daily-label" for="report-kind">{m.reports_kind()}</label>
 		<Select
 			id="report-kind"

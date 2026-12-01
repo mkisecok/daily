@@ -15,6 +15,8 @@
 	import DatePicker from '#lib/ui/form/DatePicker.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
+	import Hero from '#lib/ui/proto/Hero.svelte';
+	import { stil } from '#lib/ui/proto/stil.svelte.js';
 	import PrintDocument from '#lib/ui/PrintDocument.svelte';
 	import type { PageProps } from './$types';
 
@@ -156,11 +158,23 @@
 
 <!-- the intro speaks about this browser; paper does not need it -->
 <div class="no-print">
-	<PageHeader
-		title={m.nav_notes()}
-		description={m.notes_intro()}
-		actions={listing ? listActions : undefined}
-	/>
+	{#if stil.neu}
+		<Hero
+			title={m.nav_notes()}
+			intro={m.notes_intro()}
+			icon="notes"
+			from="#92400e"
+			to="#f59e0b"
+			eyebrow="Notizbuch"
+			actions={listing ? listActions : undefined}
+		/>
+	{:else}
+		<PageHeader
+			title={m.nav_notes()}
+			description={m.notes_intro()}
+			actions={listing ? listActions : undefined}
+		/>
+	{/if}
 </div>
 
 {#snippet listActions()}
@@ -320,7 +334,31 @@
 			<input type="search" bind:value={query} placeholder={m.notes_search()} />
 		</label>
 	{/if}
-	{#if data.notes.length === 0}
+	{#if data.notes.length === 0 && stil.neu}
+		<ul class="proto-start">
+			<li>
+				<button type="button" onclick={today} disabled={busy}>
+					<span class="ico"><Icon name="calendar" size={22} /></span>
+					<strong>Heutige Notiz</strong>
+					<span>Ein Blatt für heute, mit Datum als Titel.</span>
+				</button>
+			</li>
+			<li>
+				<a href={resolve(localized('/notizen?neu=1'))}>
+					<span class="ico"><Icon name="edit" size={22} /></span>
+					<strong>Neue Notiz</strong>
+					<span>Markdown, mit Verweisen auf Vorschriften wie Art. 33 DSGVO.</span>
+				</a>
+			</li>
+			<li>
+				<a href={resolve(localized('/nachrichten'))}>
+					<span class="ico"><Icon name="news" size={22} /></span>
+					<strong>Aus einer Meldung</strong>
+					<span>Unter jeder Nachricht „Notiz“ wählen; Titel und Quelle kommen mit.</span>
+				</a>
+			</li>
+		</ul>
+	{:else if data.notes.length === 0}
 		<p class="quiet-text">{m.notes_empty()}</p>
 	{:else if filtered.length === 0}
 		<p class="quiet-text">{m.notes_none_found()}</p>

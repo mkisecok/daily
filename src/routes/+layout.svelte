@@ -8,6 +8,7 @@
 	import '../styles/forms.css';
 	import '../styles/controls.css';
 	import '../styles/print.css';
+	import '../styles/proto-modern.css';
 	import { afterNavigate } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -24,6 +25,8 @@
 	import Sidebar from '#lib/ui/Sidebar.svelte';
 	import Topbar from '#lib/ui/Topbar.svelte';
 	import { refreshDeadlineCount } from '#lib/ui/deadline-count.svelte.js';
+	import { initStil } from '#lib/ui/proto/stil.svelte.js';
+	import { onMount } from 'svelte';
 	import type { LayoutProps } from './$types';
 
 	let { data, children }: LayoutProps = $props();
@@ -34,6 +37,8 @@
 	let paletteOpen = $state(false);
 
 	afterNavigate(() => refreshDeadlineCount(!!data.user || PUBLIC_PREVIEW));
+	// PROTOTYPE: `?stil=neu` switches on the bolder look for this tab
+	onMount(initStil);
 </script>
 
 <svelte:head>

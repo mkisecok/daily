@@ -8,6 +8,8 @@
 	import { downloadText } from '#lib/records/ui/download.js';
 	import Icon from '#lib/ui/Icon.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
+	import Hero from '#lib/ui/proto/Hero.svelte';
+	import { stil } from '#lib/ui/proto/stil.svelte.js';
 	import PrintDocument from '#lib/ui/PrintDocument.svelte';
 	import { formatShortDate } from '#lib/i18n/date.js';
 	import type { PageProps } from './$types';
@@ -16,6 +18,15 @@
 
 	const now = new Date();
 	const locale = getLocale();
+	const overdue = $derived(
+		data.deadlines.filter((d) => Date.parse(d.dueAt) < now.getTime()).length
+	);
+	const week = $derived(
+		data.deadlines.filter((d) => {
+			const at = Date.parse(d.dueAt);
+			return at >= now.getTime() && at < now.getTime() + 7 * 24 * 60 * 60 * 1000;
+		}).length
+	);
 
 	function exportIcs() {
 		downloadText(
@@ -41,7 +52,24 @@
 	{/if}
 {/snippet}
 
-<PageHeader title={m.deadlines_title()} {actions} />
+{#if stil.neu}
+	<Hero
+		title={m.deadlines_title()}
+		intro="Alle Fristen aus Registern und Abläufen, die dringendsten zuerst."
+		icon="clock"
+		from="#881337"
+		to="#f43f5e"
+		eyebrow="Fristenkontrolle"
+		{actions}
+		figures={[
+			{ value: overdue, label: 'Überfällig', tone: overdue > 0 ? 'alert' : undefined },
+			{ value: week, label: 'Diese Woche' },
+			{ value: data.deadlines.length - overdue - week, label: 'Später' }
+		]}
+	/>
+{:else}
+	<PageHeader title={m.deadlines_title()} {actions} />
+{/if}
 
 {#if data.preview}
 	<p class="local no-print">
