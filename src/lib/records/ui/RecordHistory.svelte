@@ -25,8 +25,18 @@
 		transition: m.records_event_transition,
 		assessment: m.records_event_assessment,
 		archived: m.records_event_archived,
-		restored: m.records_event_restored
+		restored: m.records_event_restored,
+		file_added: m.records_event_file_added,
+		file_removed: m.records_event_file_removed
 	};
+
+	/** the name of the file an event filed or removed */
+	function fileOf(event: RecordEvent): string | null {
+		if (event.kind !== 'file_added' && event.kind !== 'file_removed') return null;
+		const [before, after] = event.changes?.datei ?? [];
+		const name = event.kind === 'file_added' ? after : before;
+		return typeof name === 'string' ? name : null;
+	}
 
 	function changesOf(event: RecordEvent) {
 		// creation lists every filled field; the record itself shows them
@@ -58,7 +68,9 @@
 							definition,
 							event.toState,
 							locale
-						)}{/if}{#if event.author}<span class="who"> · {event.author}</span>{/if}
+						)}{/if}{#if fileOf(event)}: {fileOf(event)}{/if}{#if event.author}<span class="who">
+							· {event.author}</span
+						>{/if}
 				</span>
 				{#if changesOf(event).length > 0}
 					<dl class="changes">

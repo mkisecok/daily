@@ -1,4 +1,5 @@
 import {
+	customType,
 	boolean,
 	index,
 	integer,
@@ -144,7 +145,9 @@ export const recordEventKind = pgEnum('record_event_kind', [
 	'transition',
 	'assessment',
 	'archived',
-	'restored'
+	'restored',
+	'file_added',
+	'file_removed'
 ]);
 
 /** append-only history of a record: who changed which fields, and when */
@@ -163,6 +166,38 @@ export const recordEvents = pgTable(
 		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
 	},
 	(table) => [index('record_events_record_idx').on(table.recordId, table.createdAt)]
+);
+
+/** raw bytes, as Postgres stores them */
+const bytea = customType<{ data: Buffer }>({ dataType: () => 'bytea' });
+
+/**
+ * evidence filed on a record: a signed contract, a screenshot, an email.
+ * The bytes live here, under the same row-level security as the record, so
+ * a file is as separate per client as the entry it belongs to and is part
+ * of the same database backup. Removing a file deletes it; the record's
+ * history keeps who filed and who removed which name.
+ */
+export const recordFiles = pgTable(
+	'record_files',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		organisationId: uuid('organisation_id')
+			.notNull()
+			.references(() => organisations.id, { onDelete: 'cascade' }),
+		recordId: uuid('record_id')
+			.notNull()
+			.references(() => records.id, { onDelete: 'cascade' }),
+		name: text('name').notNull(),
+		type: text('type').notNull(),
+		size: integer('size').notNull(),
+		/** hex SHA-256 of the content, shown as proof the file was not changed since */
+		sha256: text('sha256').notNull(),
+		content: bytea('content').notNull(),
+		createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow()
+	},
+	(table) => [index('record_files_record_idx').on(table.recordId, table.createdAt)]
 );
 
 /**

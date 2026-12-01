@@ -42,6 +42,13 @@ or in the action bar on narrow screens, showing how far each section is filled
   by name, shows for every row what it creates and what it leaves out (unknown choices, missing required
   fields, titles already there), and creates nothing before the person confirms. Nothing is overwritten
   (`src/lib/records/import.ts`, read with `read-excel-file` in the browser).
+- **Evidence (Nachweise)**: every entry of a register or workflow takes files as evidence: a signed
+  contract, an approval, a screenshot, an email. PDF, images, Office, OpenDocument and text files up to
+  10 MB, at most 50 per entry. The type is decided by the extension and confirmed by the file's first
+  bytes; Daily serves a file only as a download with that type, never as a page. On the server the bytes
+  sit in Postgres (`record_files`) under the same row-level security as the entries, with a SHA-256
+  checksum; filing and removing are part of the entry's history. In the preview files stay in the
+  browser's IndexedDB and are not part of the backup (`src/lib/files`, `src/lib/server/files.ts`).
 - **Workflow**: a register whose entries move through states with checked transitions and deadlines,
   such as a breach from discovery to notification.
 - **Lesson**: a training session with slides, handout and quiz, filled with the organisation's details.

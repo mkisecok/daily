@@ -206,10 +206,10 @@
 
 	<h2>6. Your content</h2>
 	<p>
-		What you create in Daily – registers, assessments, audits, deadlines, notes and bookmarks – is
-		stored in our database so you can work with it (Art. 6(1)(b) GDPR). Content belongs to an
-		organisation; only its members can see it. The history of an entry records who changed it and
-		when.
+		What you create in Daily – registers, assessments, audits, deadlines, notes, bookmarks and files
+		filed as evidence – is stored in our database so you can work with it (Art. 6(1)(b) GDPR).
+		Content belongs to an organisation; only its members can see it. The history of an entry records
+		who changed it and when, and who filed or removed which file; a removed file itself is deleted.
 	</p>
 	<p>
 		If you enter personal data of third parties, such as employees or customers of your clients, we

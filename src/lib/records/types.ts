@@ -136,7 +136,16 @@ export type FieldChanges = Record<string, [FieldValue | undefined, FieldValue | 
 export type RecordEvent = {
 	id: string;
 	recordId: string;
-	kind: 'created' | 'updated' | 'transition' | 'assessment' | 'archived' | 'restored';
+	kind:
+		| 'created'
+		| 'updated'
+		| 'transition'
+		| 'assessment'
+		| 'archived'
+		| 'restored'
+		/** an evidence file was filed or removed; `changes.datei` holds its name */
+		| 'file_added'
+		| 'file_removed';
 	changes: FieldChanges | null;
 	fromState: string | null;
 	toState: string | null;

@@ -20,6 +20,8 @@
 	import { printMeta } from '#lib/print/meta.js';
 	import PrintDocument from '#lib/ui/PrintDocument.svelte';
 	import PrintEntry from '#lib/records/ui/PrintEntry.svelte';
+	import RecordFiles from '#lib/files/RecordFiles.svelte';
+	import { getFileStore } from '#lib/files/index.js';
 	import RecordForm from '#lib/records/ui/RecordForm.svelte';
 	import RecordHistory from '#lib/records/ui/RecordHistory.svelte';
 	import RecordLinks from '#lib/records/ui/RecordLinks.svelte';
@@ -304,6 +306,7 @@
 
 	async function clearLocal() {
 		store.clear?.();
+		await getFileStore().clear?.();
 		await invalidate('records:data');
 	}
 </script>
@@ -669,6 +672,12 @@
 			{/each}
 
 			<div class="no-print">
+				<RecordFiles
+					recordId={detail.record.id}
+					archived={detail.record.archivedAt !== null}
+					preview={data.preview}
+				/>
+
 				{#if data.backlinks.length > 0}
 					<RecordLinks backlinks={data.backlinks} hrefFor={referenceHref} />
 				{/if}

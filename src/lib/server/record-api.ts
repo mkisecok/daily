@@ -2,15 +2,24 @@ import { error, json } from '@sveltejs/kit';
 import type { StoreResult } from '../records/store/types.js';
 import { getQuestionnaire, getRecordTool } from '../tools/registry.js';
 import { db } from './db/index.js';
+import { createFileRepository } from './files.js';
 import { createRecordRepository } from './records.js';
 
 const repository = createRecordRepository(db, getRecordTool, getQuestionnaire);
+const files = createFileRepository(db);
 
 /** the record store of the signed-in user's active organisation */
 export async function storeFor(locals: App.Locals) {
 	if (!locals.user) error(401, 'Not signed in');
 	if (!locals.organisation) error(403, 'No organisation');
 	return repository.forOrganisation(locals.organisation.id, locals.user.id);
+}
+
+/** the evidence files of the signed-in user's active organisation */
+export function filesFor(locals: App.Locals) {
+	if (!locals.user) error(401, 'Not signed in');
+	if (!locals.organisation) error(403, 'No organisation');
+	return files.forOrganisation(locals.organisation.id, locals.user.id);
 }
 
 /**

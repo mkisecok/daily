@@ -72,7 +72,9 @@ const KINDS = new Set<RecordEvent['kind']>([
 	'transition',
 	'assessment',
 	'archived',
-	'restored'
+	'restored',
+	'file_added',
+	'file_removed'
 ]);
 
 const isDate = (value: unknown): value is string =>
