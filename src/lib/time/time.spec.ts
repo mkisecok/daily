@@ -5,6 +5,8 @@ import {
 	entriesOf,
 	formatDuration,
 	monthSheet,
+	periodSheet,
+	berlinMonth,
 	parseDuration,
 	sheetRows,
 	shiftMonth,
@@ -101,5 +103,15 @@ describe('time per matter', () => {
 	it('steps between months across the year', () => {
 		expect(shiftMonth('2026-01', -1)).toBe('2025-12');
 		expect(shiftMonth('2026-12', 1)).toBe('2027-01');
+	});
+
+	it('sums a report period per matter, both days included, and knows the German month', () => {
+		const sheet = periodSheet([a1, a2, b1, old], '2026-11-01', '2026-11-30');
+		expect(sheet.map((row) => row.matter)).toEqual(
+			monthSheet([a1, a2, b1, old], '2026-11').map((r) => r.matter)
+		);
+		expect(periodSheet([old], String(old.data.datum), String(old.data.datum))).toHaveLength(1);
+		expect(berlinMonth(new Date('2026-11-30T23:30:00Z'))).toBe('2026-12');
+		expect(berlinMonth(new Date('2026-11-30T22:30:00Z'))).toBe('2026-11');
 	});
 });

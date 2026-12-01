@@ -43,6 +43,17 @@ test('preview: time is recorded on a matter and summed per month for the invoice
 	await page.getByRole('button', { name: 'CSV für die Rechnung' }).click();
 	expect((await download).suggestedFilename()).toBe('zeiten-2026-11.csv');
 
+	// the activity report for November names the time per matter
+	await page.goto('berichte/?art=datenschutz&von=2026-11-01&bis=2026-11-30', {
+		waitUntil: 'networkidle'
+	});
+	const spent = page.locator('section', {
+		has: page.getByRole('heading', { name: 'Aufgewendete Zeit' })
+	});
+	await expect(spent.getByRole('row', { name: /Videoüberwachung Lager/ })).toContainText('2,00');
+	await expect(spent.getByRole('row', { name: /Gesamt/ })).toContainText('1,50');
+	await page.goto('zeiten/?monat=2026-11', { waitUntil: 'networkidle' });
+
 	await page.getByRole('link', { name: /Vormonat/ }).click();
 	await expect(page.getByRole('main')).toContainText('In diesem Monat ist keine Zeit erfasst.');
 

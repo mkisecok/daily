@@ -1,3 +1,4 @@
+import { TIME } from '../time/tool.js';
 import { getRecordTool } from '../tools/registry.js';
 import { overview, type ClientInput, type Overview } from '../workspace/clients.js';
 import { GAP_TOOLS, registerGaps } from '../workspace/gaps.js';
@@ -9,7 +10,7 @@ import type { RecordStore } from '../records/store/types.js';
 export type StoreOf = (organisationId: string) => Pick<RecordStore, 'deadlines' | 'list'>;
 
 /**
- * deadlines, open cases and gaps of every organisation the user belongs to,
+ * deadlines, open cases, gaps and this month's time of every organisation the user belongs to,
  * read organisation by organisation through the same store as the app. The
  * caller passes the store, so the worker can gather it without a request.
  */
@@ -21,7 +22,7 @@ export async function clientOverview(
 	const clients = await Promise.all(
 		organisations.map(async (org): Promise<ClientInput> => {
 			const store = storeOf(org.id);
-			const [deadlines, cases, registers] = await Promise.all([
+			const [deadlines, cases, registers, time] = await Promise.all([
 				store.deadlines(),
 				Promise.all(
 					CASE_TOOLS.map(async (slug) => {
@@ -29,7 +30,8 @@ export async function clientOverview(
 						return tool ? openCases(tool.definition, await store.list(slug)) : [];
 					})
 				),
-				Promise.all(GAP_TOOLS.map((slug) => store.list(slug)))
+				Promise.all(GAP_TOOLS.map((slug) => store.list(slug))),
+				store.list(TIME)
 			]);
 			return {
 				id: org.id,
@@ -37,7 +39,8 @@ export async function clientOverview(
 				kind: org.kind,
 				deadlines,
 				cases: cases.flat(),
-				gaps: registerGaps(Object.fromEntries(GAP_TOOLS.map((slug, i) => [slug, registers[i]])))
+				gaps: registerGaps(Object.fromEntries(GAP_TOOLS.map((slug, i) => [slug, registers[i]]))),
+				time
 			};
 		})
 	);

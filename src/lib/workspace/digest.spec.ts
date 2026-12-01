@@ -17,15 +17,36 @@ const deadline = (dueAt: string, organisationName: string) => ({
 	organisationName
 });
 
+const none = { minutes: 0, billable: 0 };
 const overview: Overview = {
 	rows: [
-		{ id: 'o1', name: 'Muster GmbH', kind: 'mandant', overdue: 1, soon: 1, cases: 2, gaps: 1 },
-		{ id: 'o2', name: 'Eigene Kanzlei', kind: 'eigene', overdue: 0, soon: 0, cases: 0, gaps: 0 }
+		{
+			id: 'o1',
+			name: 'Muster GmbH',
+			kind: 'mandant',
+			overdue: 1,
+			soon: 1,
+			cases: 2,
+			gaps: 1,
+			time: none
+		},
+		{
+			id: 'o2',
+			name: 'Eigene Kanzlei',
+			kind: 'eigene',
+			overdue: 0,
+			soon: 0,
+			cases: 0,
+			gaps: 0,
+			time: none
+		}
 	],
 	pressing: [
 		deadline('2026-11-14T08:00:00.000Z', 'Muster GmbH'),
 		deadline('2026-11-18T08:00:00.000Z', 'Muster GmbH')
-	]
+	],
+	month: '2026-11',
+	time: none
 };
 
 const input = {
@@ -66,7 +87,7 @@ describe('the weekly email', () => {
 	});
 
 	it('leaves out the client name with one organisation only', () => {
-		const one = { rows: [overview.rows[0]!], pressing: overview.pressing };
+		const one = { ...overview, rows: [overview.rows[0]!] };
 		const digest = composeDigest({ ...input, overview: one })!;
 		expect(digest.text).toContain('- 18.11.2026 · Datenpanne:');
 		expect(digest.text).toContain('Öffnen: https://daily.example.de/\n');
@@ -75,9 +96,20 @@ describe('the weekly email', () => {
 	it('sends nothing when nothing is due and no register has a gap', () => {
 		const calm: Overview = {
 			rows: [
-				{ id: 'o1', name: 'Muster GmbH', kind: 'mandant', overdue: 0, soon: 0, cases: 3, gaps: 0 }
+				{
+					id: 'o1',
+					name: 'Muster GmbH',
+					kind: 'mandant',
+					overdue: 0,
+					soon: 0,
+					cases: 3,
+					gaps: 0,
+					time: none
+				}
 			],
-			pressing: []
+			pressing: [],
+			month: '2026-11',
+			time: none
 		};
 		expect(composeDigest({ ...input, overview: calm })).toBeNull();
 	});

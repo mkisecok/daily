@@ -1184,5 +1184,13 @@
 	"demo_ap_plan": "Der Auditplan: Ablauf, Bereiche und Gesprächspartner, vorab mit der geprüften Stelle abgestimmt.",
 	"demo_vg_advice": "Die Beratung: Frage, Empfehlung, an wen sie ging und ob sie umgesetzt wurde.",
 	"demo_vg_list": "In der Liste stehen alle Vorgänge. Im gespeicherten Vorgang wird die Zeit erfasst; „Zeiten“ zeigt den Monatsnachweis.",
-	"demo_av_cert": "Bei einer Zertifizierung: Art des Audits und Ablauf des Zertifikats, der als Frist erscheint."
+	"demo_av_cert": "Bei einer Zertifizierung: Art des Audits und Ablauf des Zertifikats, der als Frist erscheint.",
+	"clients_overview_time": "Zeit {month}",
+	"clients_overview_time_total": "{month} über alle Organisationen: {hours} Std., davon {billable} abrechenbar.",
+	"reports_time": "Aufgewendete Zeit",
+	"reports_time_intro": "Die im Zeitraum an Vorgängen erfasste Zeit.",
+	"reports_time_matter": "Vorgang",
+	"reports_time_hours": "Std.",
+	"reports_time_billable": "davon abrechenbar",
+	"reports_time_total": "Gesamt"
 }

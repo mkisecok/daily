@@ -97,7 +97,8 @@ and a calendar file (ICS) to subscribe or import.
 need period reports.
 
 **What it does.** A report for a period and area (all, data protection, AI, audit): entries per tool,
-states, ratings, gaps between registers, overdue and coming deadlines, saved assessments; with a free preface and outlook,
+states, ratings, the time recorded on matters in the period (per matter, with the billable part and a
+total; not in the audit report), gaps between registers, overdue and coming deadlines, saved assessments; with a free preface and outlook,
 printed as PDF. With AI on, the preface can be drafted as a management summary from the figures.
 
 **Technology.**
@@ -147,8 +148,8 @@ names it shows. Reports are limited per sender and link in memory, and a hidden 
 
 **What it does.** Your own organisation plus clients; create them, switch between them, and (as owner)
 switch AI on or off per client. With more than one organisation, the page opens with all of them at a
-glance: per client what is overdue, due this week, open and missing between registers, the client
-with most overdue first, then one list of everything overdue or due this week with its client. Opening
+glance: per client what is overdue, due this week, open and missing between registers and the hours
+recorded this month, the client with most overdue first, the month's hours across all clients below it, then one list of everything overdue or due this week with its client. Opening
 an entry there switches to that client first. The account page exports a user's data and deletes the
 account, and switches on the weekly email: on Mondays at 07:00 German time, what is overdue or due that
 week and the gaps between registers, across all the user's organisations. It names deadlines by tool,

@@ -13,10 +13,20 @@ const deadline = (recordId: string, dueAt: string): Deadline =>
 		dueAt
 	}) as Deadline;
 const open = { id: 'c' } as StoredRecord;
+const spent = (datum: string, minuten: number, abrechenbar = true) =>
+	({ data: { vorgang: 'v', datum, minuten, abrechenbar } }) as unknown as StoredRecord;
 
 describe('overview of all clients', () => {
 	const clients = [
-		{ id: 'own', name: 'Eigene', kind: 'eigene' as const, deadlines: [], cases: [], gaps: [] },
+		{
+			id: 'own',
+			name: 'Eigene',
+			kind: 'eigene' as const,
+			deadlines: [],
+			cases: [],
+			gaps: [],
+			time: []
+		},
 		{
 			id: 'a',
 			name: 'Bäckerei',
@@ -26,7 +36,8 @@ describe('overview of all clients', () => {
 				deadline('later', '2027-02-01T09:00:00Z')
 			],
 			cases: [open],
-			gaps: []
+			gaps: [],
+			time: [spent('2026-11-03', 90), spent('2026-11-20', 30, false), spent('2026-10-31', 600)]
 		},
 		{
 			id: 'b',
@@ -34,7 +45,8 @@ describe('overview of all clients', () => {
 			kind: 'mandant' as const,
 			deadlines: [deadline('late', '2026-11-28T09:00:00Z')],
 			cases: [open, open],
-			gaps: [{ id: 'x' }, { id: 'y' }] as never
+			gaps: [{ id: 'x' }, { id: 'y' }] as never,
+			time: [spent('2026-11-30', 45)]
 		}
 	];
 
@@ -53,6 +65,17 @@ describe('overview of all clients', () => {
 			['late', 'Praxis'],
 			['soon', 'Bäckerei']
 		]);
+	});
+
+	it('adds up this month’s time per client and across all of them', () => {
+		const result = overview(clients, now);
+		expect(result.month).toBe('2026-11');
+		expect(result.rows.map((r) => [r.name, r.time])).toEqual([
+			['Praxis', { minutes: 45, billable: 45 }],
+			['Bäckerei', { minutes: 120, billable: 90 }],
+			['Eigene', { minutes: 0, billable: 0 }]
+		]);
+		expect(result.time).toEqual({ minutes: 165, billable: 135 });
 	});
 
 	it('lets the own organisation lead a tie', () => {
