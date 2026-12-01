@@ -2,14 +2,13 @@
 	import { localized } from '#lib/i18n/links.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
+	import { urgency, type Urgency } from '#lib/records/distance.js';
 	import { toIcs } from '#lib/records/ics.js';
 	import DeadlineList from '#lib/records/ui/DeadlineList.svelte';
 	import PrintDeadlines from '#lib/records/ui/PrintDeadlines.svelte';
 	import { downloadText } from '#lib/records/ui/download.js';
 	import Icon from '#lib/ui/Icon.svelte';
-	import PageHeader from '#lib/ui/PageHeader.svelte';
-	import Hero from '#lib/ui/proto/Hero.svelte';
-	import { stil } from '#lib/ui/proto/stil.svelte.js';
+	import PageHero from '#lib/ui/PageHero.svelte';
 	import PrintDocument from '#lib/ui/PrintDocument.svelte';
 	import { formatShortDate } from '#lib/i18n/date.js';
 	import type { PageProps } from './$types';
@@ -18,15 +17,23 @@
 
 	const now = new Date();
 	const locale = getLocale();
-	const overdue = $derived(
-		data.deadlines.filter((d) => Date.parse(d.dueAt) < now.getTime()).length
-	);
-	const week = $derived(
-		data.deadlines.filter((d) => {
-			const at = Date.parse(d.dueAt);
-			return at >= now.getTime() && at < now.getTime() + 7 * 24 * 60 * 60 * 1000;
-		}).length
-	);
+
+	/** how many deadlines each group of the list below holds, as small pills in the header */
+	const figures = $derived.by(() => {
+		if (data.deadlines.length === 0) return [];
+		const count = (when: Urgency) =>
+			data.deadlines.filter((d) => urgency(d.dueAt, now) === when).length;
+		const overdue = count('overdue');
+		return [
+			{
+				value: overdue,
+				label: m.deadlines_overdue(),
+				tone: overdue > 0 ? ('alert' as const) : undefined
+			},
+			{ value: count('soon'), label: m.deadlines_soon() },
+			{ value: count('later'), label: m.records_ui_deadlines_later() }
+		];
+	});
 
 	function exportIcs() {
 		downloadText(
@@ -52,24 +59,15 @@
 	{/if}
 {/snippet}
 
-{#if stil.neu}
-	<Hero
-		title={m.deadlines_title()}
-		intro="Alle Fristen aus Registern und Abläufen, die dringendsten zuerst."
-		icon="clock"
-		from="#881337"
-		to="#f43f5e"
-		eyebrow="Fristenkontrolle"
-		{actions}
-		figures={[
-			{ value: overdue, label: 'Überfällig', tone: overdue > 0 ? 'alert' : undefined },
-			{ value: week, label: 'Diese Woche' },
-			{ value: data.deadlines.length - overdue - week, label: 'Später' }
-		]}
-	/>
-{:else}
-	<PageHeader title={m.deadlines_title()} {actions} />
-{/if}
+<PageHero
+	area="fristen"
+	icon="clock"
+	eyebrow={m.deadlines_eyebrow()}
+	title={m.deadlines_title()}
+	intro={m.deadlines_intro()}
+	{figures}
+	{actions}
+/>
 
 {#if data.preview}
 	<p class="local no-print">
@@ -99,27 +97,25 @@
 		deadlines={data.deadlines}
 		{now}
 		grouped
+		soft
 		hrefFor={(d) => localized(`/werkzeuge/${d.toolSlug}/eintraege?eintrag=${d.recordId}`)}
 	/>
 </div>
 
 <style>
-	/* a soft navy info card */
+	/* "only in this browser": a quiet line, not a box */
 	.local {
 		display: flex;
 		align-items: flex-start;
-		gap: 0.75rem;
-		max-width: 100%;
+		gap: 0.5rem;
+		max-width: var(--measure);
 		margin-bottom: 1.5rem;
-		padding: 0.75rem 1rem;
-		font-size: 14px;
-		background: var(--navy-soft);
-		border: 1px solid var(--navy-soft);
-		border-radius: var(--radius-card);
+		font-size: 13px;
+		color: var(--ink3);
 
 		& .icon {
 			display: inline-flex;
-			color: var(--navy);
+			padding-top: 0.1rem;
 		}
 	}
 </style>

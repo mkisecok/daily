@@ -16,9 +16,7 @@
 	} from '#lib/i18n/date.js';
 	import { localized, type RoutePath } from '#lib/i18n/links.js';
 	import Icon from '#lib/ui/Icon.svelte';
-	import PageHeader from '#lib/ui/PageHeader.svelte';
-	import Hero from '#lib/ui/proto/Hero.svelte';
-	import { stil } from '#lib/ui/proto/stil.svelte.js';
+	import PageHero from '#lib/ui/PageHero.svelte';
 	import Tooltip from '#lib/ui/Tooltip.svelte';
 	import type { PageProps } from './$types';
 
@@ -136,26 +134,13 @@
 	<meta name="description" content={m.feed_intro()} />
 </svelte:head>
 
-{#if stil.neu}
-	<Hero
-		title={m.nav_feed()}
-		intro={m.feed_intro()}
-		icon="news"
-		from="#0f5e57"
-		to="#14b8a6"
-		eyebrow="Heute aktuell"
-		figures={stil.warm
-			? []
-			: [
-					{ value: data.items.length, label: 'Meldungen' },
-					...kindOptions
-						.slice(0, 4)
-						.map((tag) => ({ value: kindCounts.get(tag) ?? 0, label: label(tag) }))
-				]}
-	/>
-{:else}
-	<PageHeader title={m.nav_feed()} description={m.feed_intro()} />
-{/if}
+<PageHero
+	area="nachrichten"
+	icon="news"
+	eyebrow={m.feed_eyebrow()}
+	title={m.nav_feed()}
+	intro={m.feed_intro()}
+/>
 
 <nav class="filterbar no-print" aria-label={m.feed_filters()} data-sveltekit-reset="false">
 	<div class="row">
@@ -268,11 +253,7 @@
 			{#each items as item (item.id)}
 				{@const bookmarked = toggled.get(item.id) ?? item.bookmarked}
 				{@const summary = item.summary?.[data.locale === 'en' ? 'en' : 'de']}
-				<li
-					class="item"
-					data-tier={item.source.tier}
-					data-kind={item.tags.find((tag) => data.tags.kind.includes(tag as never))}
-				>
+				<li class="item" data-tier={item.source.tier}>
 					<p class="meta">
 						<span class="source">{item.source.name}</span>
 						<span class="sep">·</span>
@@ -311,9 +292,10 @@
 					{/if}
 					<div class="foot">
 						<p class="tags">
-							{#each item.tags as tag, index (tag)}
-								{#if index > 0}<span class="sep" aria-hidden="true">·</span>{/if}
-								<a href={resolve(tagLink(tag))} data-sveltekit-reset="false">{label(tag)}</a>
+							{#each item.tags as tag (tag)}
+								<a href={resolve(tagLink(tag))} data-sveltekit-reset="false" data-tag={tag}
+									>{label(tag)}</a
+								>
 							{/each}
 						</p>
 						<div class="actions no-print">
@@ -377,24 +359,22 @@
 	/* a masthead: a heavy rule on top, text tabs, then the active filters and the count */
 	.filterbar {
 		margin-top: 1.5rem;
-		border-top: 2px solid var(--ink);
-		border-bottom: 1px solid var(--rule);
 
 		& .row {
 			display: flex;
 			flex-wrap: wrap;
-			align-items: stretch;
+			align-items: center;
 			justify-content: space-between;
 			gap: 0 1.5rem;
-			border-bottom: 1px solid var(--rule2);
 		}
 
+		/* the kinds as pills; the chosen one tinted in the page colour */
 		& .kinds {
 			list-style: none;
 			display: flex;
-			gap: 0.25rem;
+			gap: 0.35rem;
 			margin: 0;
-			padding: 0;
+			padding: 0.35rem 0;
 
 			@media (max-width: 40rem) {
 				flex: 1 1 100%;
@@ -406,22 +386,28 @@
 				display: inline-flex;
 				align-items: center;
 				gap: 0.35rem;
-				min-height: 2.75rem;
-				padding: 0 0.6rem;
+				min-height: 2.25rem;
+				padding: 0 0.85rem;
 				font-size: 14px;
 				font-weight: 500;
 				color: var(--ink2);
 				white-space: nowrap;
+				border-radius: 999px;
 
 				&:hover {
 					color: var(--ink);
 					text-decoration: none;
+					background: color-mix(in srgb, var(--page-nachrichten) 7%, transparent);
 				}
 
 				&[aria-current='true'] {
 					font-weight: 600;
-					color: var(--ink);
-					box-shadow: inset 0 -3px 0 var(--primary);
+					color: var(--page-nachrichten);
+					background: color-mix(in srgb, var(--page-nachrichten) 13%, transparent);
+				}
+
+				@media (max-width: 40rem) {
+					min-height: 2.75rem;
 				}
 
 				& .n {
@@ -429,10 +415,6 @@
 					font-variant-numeric: tabular-nums;
 					color: var(--ink3);
 				}
-			}
-
-			& li:first-child a {
-				padding-left: 0;
 			}
 		}
 
@@ -444,15 +426,14 @@
 			@media (max-width: 40rem) {
 				flex: 1 1 100%;
 				justify-content: space-between;
-				padding: 0.5rem 0;
-				border-top: 1px solid var(--rule2);
+				padding: 0.25rem 0;
 			}
 		}
 
 		& .regulation select {
 			padding-block: 0.4rem;
 			font-size: 14px;
-			border-radius: 4px;
+			border-radius: 999px;
 
 			@media (max-width: 40rem) {
 				padding-block: 0.65rem;
@@ -474,7 +455,7 @@
 			}
 
 			&[aria-current='true'] {
-				color: var(--primary);
+				color: var(--page-nachrichten);
 			}
 
 			@media (max-width: 40rem) {
@@ -504,18 +485,16 @@
 				align-items: center;
 				gap: 0.35rem;
 				min-height: 2rem;
-				padding: 0 0.4rem 0 0.6rem;
+				padding: 0 0.5rem 0 0.75rem;
 				font-size: 13px;
 				font-weight: 600;
-				color: var(--primary);
-				background: var(--primary-soft);
-				border-left: 3px solid var(--primary);
-				border-radius: 2px;
+				color: var(--page-nachrichten);
+				background: color-mix(in srgb, var(--page-nachrichten) 13%, transparent);
+				border-radius: 999px;
 
 				&:hover {
 					text-decoration: none;
-					background: var(--primary);
-					color: var(--on-primary);
+					background: color-mix(in srgb, var(--page-nachrichten) 22%, transparent);
 				}
 
 				@media (max-width: 40rem) {
@@ -577,29 +556,44 @@
 			@media (max-width: 40rem) {
 				position: static;
 				flex-direction: row;
-				align-items: baseline;
+				align-items: center;
 				gap: 0.5rem;
 				margin-bottom: 0.75rem;
 			}
 
+			/* the day of the month in a soft teal circle */
 			& .num {
-				font-size: 2.75rem;
-				font-weight: 600;
+				display: inline-grid;
+				place-items: center;
+				width: 2.9rem;
+				height: 2.9rem;
+				font-family: var(--sans);
+				font-size: 22px;
+				font-weight: 700;
 				line-height: 1;
-				color: var(--ink);
-				font-variant-numeric: lining-nums;
+				color: var(--page-nachrichten);
+				font-variant-numeric: lining-nums tabular-nums;
+				background: color-mix(in srgb, var(--page-nachrichten-tint) 14%, transparent);
+				border-radius: 50%;
 
 				@media (max-width: 40rem) {
-					font-size: 1.75rem;
+					align-self: center;
+					width: 2.4rem;
+					height: 2.4rem;
+					font-size: 18px;
 				}
 			}
 
 			& .when {
-				margin-top: 0.35rem;
+				margin-top: 0.5rem;
 				font-family: var(--sans);
 				font-size: 13px;
 				font-weight: 500;
 				color: var(--ink3);
+
+				@media (max-width: 40rem) {
+					margin-top: 0;
+				}
 			}
 		}
 
@@ -768,21 +762,52 @@
 			margin-top: 0.5rem;
 		}
 
+		/* the tags as small pills: the kind in its colour, the laws neutral */
 		& .tags {
-			font-size: 13px;
-			color: var(--ink3);
+			display: flex;
+			flex-wrap: wrap;
+			gap: 0.3rem;
 
 			& a {
-				font-weight: 500;
-				color: var(--ink2);
+				--tag: var(--ink2);
+				--tag-soft: var(--neutral-soft);
+
+				padding: 0.1rem 0.6rem;
+				font-size: 12.5px;
+				font-weight: 600;
+				color: var(--tag);
+				background: var(--tag-soft);
+				border-radius: 999px;
 
 				&:hover {
-					color: var(--primary);
+					text-decoration: none;
+					background: color-mix(in srgb, var(--tag) 18%, transparent);
 				}
-			}
 
-			& .sep {
-				margin: 0 0.35rem;
+				&[data-tag='bussgeld'] {
+					--tag: var(--risk-high-ink);
+					--tag-soft: var(--risk-high-soft);
+				}
+
+				&[data-tag='rechtsprechung'] {
+					--tag: var(--area-ki);
+					--tag-soft: var(--area-ki-soft);
+				}
+
+				&[data-tag='aufsicht'] {
+					--tag: var(--area-datenschutz);
+					--tag-soft: var(--area-datenschutz-soft);
+				}
+
+				&[data-tag='gesetzgebung'] {
+					--tag: var(--area-audit);
+					--tag-soft: var(--area-audit-soft);
+				}
+
+				&[data-tag='leitlinie'] {
+					--tag: var(--area-schulung);
+					--tag-soft: var(--area-schulung-soft);
+				}
 			}
 		}
 

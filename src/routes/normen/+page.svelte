@@ -9,9 +9,7 @@
 	import { search, type SearchHit } from '#lib/normen/search.js';
 	import type { SearchEntry } from '#lib/server/normen.js';
 	import { text } from '#lib/tools/i18n.js';
-	import PageHeader from '#lib/ui/PageHeader.svelte';
-	import Hero from '#lib/ui/proto/Hero.svelte';
-	import { stil } from '#lib/ui/proto/stil.svelte.js';
+	import PageHero from '#lib/ui/PageHero.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -48,30 +46,16 @@
 	<meta name="description" content={m.normen_intro()} />
 </svelte:head>
 
-{#if stil.neu}
-	<Hero
-		title={m.nav_norms()}
-		intro={m.normen_intro()}
-		icon="scale"
-		from="#4c1d95"
-		to="#8b5cf6"
-		eyebrow="Gesetze im Wortlaut"
-		figures={stil.warm
-			? []
-			: [
-					{ value: data.laws.length, label: 'Gesetze' },
-					{
-						value: data.laws.reduce((sum, law) => sum + law.count, 0).toLocaleString('de-DE'),
-						label: 'Vorschriften'
-					}
-				]}
-	/>
-{:else}
-	<PageHeader title={m.nav_norms()} description={m.normen_intro()} />
-{/if}
+<PageHero
+	area="normen"
+	icon="scale"
+	eyebrow={m.normen_eyebrow()}
+	title={m.nav_norms()}
+	intro={m.normen_intro()}
+/>
 
 <section class="search">
-	<div class="card field">
+	<div class="field">
 		<label for="normen-search">{m.normen_search()}</label>
 		<input
 			id="normen-search"
@@ -111,10 +95,10 @@
 
 <ol class="laws">
 	{#each data.laws as law (law.id)}
-		<li class="card" data-law={law.id}>
+		<li style="--law: var(--law-{law.id}, var(--page-normen))">
 			<a class="name" href={resolve(localized(`/normen/${law.id}`))}>{law.law}</a>
 			<span class="full">{text(law.name)}</span>
-			<span class="count badge">{m.normen_provisions({ count: law.count })}</span>
+			<span class="count">{m.normen_provisions({ count: law.count })}</span>
 		</li>
 	{/each}
 </ol>
@@ -136,11 +120,22 @@
 				font-weight: 600;
 			}
 
+			/* a soft rounded field in the page colour, white once focused */
 			& input {
 				width: 100%;
-				min-height: 48px;
+				min-height: 3.1rem;
 				margin-top: 0.6rem;
+				padding-inline: 1.1rem;
 				font-size: 16px;
+				background: color-mix(in srgb, var(--page-normen-tint) 7%, var(--sheet));
+				border-color: transparent;
+				border-radius: 999px;
+
+				&:focus {
+					background: var(--sheet);
+					border-color: var(--page-normen);
+					box-shadow: 0 0 0 4px color-mix(in srgb, var(--page-normen-tint) 18%, transparent);
+				}
 			}
 
 			& .status {
@@ -207,24 +202,31 @@
 		}
 	}
 
+	/* the laws as rows without a box: the short name in its own colour, tinting on hover */
 	.laws {
 		display: grid;
-		grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
-		gap: 1rem;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 0.25rem;
 		list-style: none;
-		margin-top: 2rem;
+		margin-top: 1.5rem;
 
 		& li {
 			position: relative;
-			display: flex;
-			flex-direction: column;
-			align-items: flex-start;
-			gap: 0.35rem;
-			padding: var(--card-pad-compact);
-			transition: border-color 0.12s ease;
+			display: grid;
+			grid-template-columns: 7.5rem minmax(0, 1fr) auto;
+			align-items: center;
+			gap: 0.25rem 1.25rem;
+			padding: 0.8rem 1rem;
+			border-radius: 16px;
+			transition: background-color 0.15s ease;
+
+			@media (max-width: 40rem) {
+				grid-template-columns: minmax(0, 1fr);
+				justify-items: start;
+			}
 
 			&:hover {
-				border-color: var(--rule);
+				background: var(--sheet);
 			}
 
 			&:has(.name:focus-visible) {
@@ -233,29 +235,43 @@
 			}
 
 			& .name {
-				font-family: var(--mono);
+				justify-self: start;
+				padding: 0.2rem 0.75rem;
 				font-size: 15px;
-				font-weight: 600;
+				font-weight: 700;
+				color: var(--law);
+				white-space: nowrap;
+				background: color-mix(in srgb, var(--law) 12%, transparent);
+				border-radius: 999px;
 
-				/* the whole card opens the law */
+				&:hover {
+					text-decoration: none;
+				}
+
+				&:focus-visible {
+					outline: none;
+				}
+
+				/* the whole row opens the law */
 				&::after {
 					content: '';
 					position: absolute;
 					inset: 0;
-					border-radius: inherit;
+					border-radius: 16px;
 				}
 			}
 
 			& .full {
-				flex: 1;
 				font-family: var(--serif);
-				font-size: 16px;
+				font-size: 17px;
 				line-height: 1.35;
 				color: var(--ink);
 			}
 
 			& .count {
-				margin-top: 0.4rem;
+				font-size: 12.5px;
+				color: var(--ink3);
+				white-space: nowrap;
 			}
 		}
 	}

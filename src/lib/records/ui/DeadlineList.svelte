@@ -3,7 +3,8 @@
 	Open deadlines, earliest first, as raised rows. Each row says how far off
 	the deadline is (wax when overdue, navy within 24 hours) and links to its
 	record. `grouped` splits the rows into overdue, due soon and later under
-	headings of the given level.
+	headings of the given level. `soft` drops the raised box for rows that
+	tint on hover, with the date in a pill: red overdue, amber soon, blue later.
 -->
 <script lang="ts">
 	import type { RoutePath } from '#lib/i18n/links.js';
@@ -14,10 +15,8 @@
 	import Citation from '#lib/tools/_shared/Citation.svelte';
 	import { text } from '#lib/tools/i18n.js';
 	import { getTool } from '#lib/tools/registry.js';
-	import { distance as distanceOf } from '../distance.js';
+	import { distance as distanceOf, urgency as urgencyOf, type Urgency } from '../distance.js';
 	import type { Deadline } from '../types.js';
-
-	type Urgency = 'overdue' | 'soon' | 'later';
 
 	let {
 		deadlines,
@@ -25,7 +24,8 @@
 		now = new Date(),
 		showTool = true,
 		grouped = false,
-		level = 2
+		level = 2,
+		soft = false
 	}: {
 		deadlines: Deadline[];
 		/** route path (e.g. from `localized()`); resolved here */
@@ -36,11 +36,11 @@
 		grouped?: boolean;
 		/** heading level of the group titles */
 		level?: 2 | 3;
+		/** the warm look: no box around the rows, the date in a coloured pill */
+		soft?: boolean;
 	} = $props();
 
 	const locale = getLocale();
-	const DAY = 24 * 60 * 60 * 1000;
-
 	const titles: Record<Urgency, () => string> = {
 		overdue: m.deadlines_overdue,
 		soon: m.deadlines_soon,
@@ -48,10 +48,7 @@
 	};
 	const badges: Record<Urgency, string> = { overdue: 'wax', soon: 'navy', later: '' };
 
-	function urgency(deadline: Deadline): Urgency {
-		const left = Date.parse(deadline.dueAt) - now.getTime();
-		return left < 0 ? 'overdue' : left < DAY ? 'soon' : 'later';
-	}
+	const urgency = (deadline: Deadline) => urgencyOf(deadline.dueAt, now);
 
 	/** how far off the deadline is, e.g. "übermorgen" or "vor 20 Minuten" */
 	const distance = (deadline: Deadline) => distanceOf(deadline.dueAt, now, locale);
@@ -92,7 +89,7 @@
 {#if deadlines.length === 0}
 	<p class="empty">{m.deadlines_empty()}</p>
 {:else}
-	<div class="deadlines">
+	<div class="deadlines" class:soft>
 		{#if grouped}
 			{#each groups as group (group.id)}
 				<section class="group" data-urgency={group.id}>
@@ -245,6 +242,88 @@
 
 			&[data-urgency='soon'] .date {
 				color: var(--navy);
+			}
+		}
+	}
+
+	/* the warm look: rows without a box that tint on hover, the date in a pill of its urgency */
+	.deadlines.soft {
+		gap: 1.75rem;
+
+		& .group-title {
+			font-family: var(--sans);
+			font-size: 14px;
+			font-weight: 650;
+			letter-spacing: 0.02em;
+			text-transform: none;
+			color: var(--ink2);
+		}
+
+		& .group[data-urgency='overdue'] .group-title {
+			color: var(--risk-high-ink);
+
+			& .count {
+				background: var(--risk-high-soft);
+			}
+		}
+
+		& .group[data-urgency='soon'] .group-title {
+			color: var(--risk-mid-ink);
+
+			& .count {
+				background: var(--risk-mid-soft);
+			}
+		}
+
+		& ol {
+			display: grid;
+			gap: 0.15rem;
+			background: none;
+			border: 0;
+			border-radius: 0;
+			box-shadow: none;
+		}
+
+		& li {
+			--due: var(--area-datenschutz);
+			--due-soft: var(--area-datenschutz-soft);
+
+			border-bottom: 0;
+			border-radius: 16px;
+
+			&:hover {
+				background: var(--sheet);
+			}
+
+			&[data-urgency='overdue'] {
+				--due: var(--risk-high-ink);
+				--due-soft: var(--risk-high-soft);
+			}
+
+			&[data-urgency='soon'] {
+				--due: var(--risk-mid-ink);
+				--due-soft: var(--risk-mid-soft);
+			}
+
+			& .due {
+				justify-self: start;
+				padding: 0.3rem 0.7rem;
+				background: var(--due-soft);
+				border-radius: 12px;
+			}
+
+			& .date,
+			&[data-urgency] .date {
+				font-weight: 700;
+				color: var(--due);
+			}
+
+			& .time {
+				color: var(--due);
+			}
+
+			& .body .label {
+				font-size: 15.5px;
 			}
 		}
 	}

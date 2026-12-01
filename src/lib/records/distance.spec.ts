@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { distance } from './distance.js';
+import { distance, urgency } from './distance.js';
 
 // Berlin is UTC+2 until 25 Oct 2026
 const now = new Date('2026-10-16T15:20:00.000Z'); // 17:20 in Berlin
@@ -22,5 +22,14 @@ describe('deadline distance', () => {
 	it('shows hours and minutes for the rest of today and the next hours', () => {
 		expect(distance('2026-10-16T20:20:00.000Z', now, 'de')).toBe('in 5 Stunden');
 		expect(distance('2026-10-16T15:45:00.000Z', now, 'de')).toBe('in 25 Minuten');
+	});
+});
+
+describe('deadline urgency', () => {
+	it('is overdue once past, soon within 24 hours, later after', () => {
+		expect(urgency('2026-10-16T15:19:59.000Z', now)).toBe('overdue');
+		expect(urgency('2026-10-16T15:20:00.000Z', now)).toBe('soon');
+		expect(urgency('2026-10-17T15:19:59.000Z', now)).toBe('soon');
+		expect(urgency('2026-10-17T15:20:00.000Z', now)).toBe('later');
 	});
 });

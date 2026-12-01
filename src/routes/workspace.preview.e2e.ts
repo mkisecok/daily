@@ -52,9 +52,15 @@ test('preview: notes stay in the browser and reports read the browser records', 
 
 test('preview: the report kind and period are chosen with the app controls', async ({ page }) => {
 	await page.goto('berichte/', { waitUntil: 'networkidle' });
-	await page.getByLabel('Bericht', { exact: true }).click();
-	await page.getByRole('option', { name: 'Bericht KI-Governance' }).click();
+	const kinds = page.getByRole('group', { name: 'Bericht', exact: true });
+	await expect(kinds.getByRole('radio', { name: 'Gesamtbericht' })).toBeChecked();
+	// the radio itself is hidden; its pill is the label
+	await kinds.getByText('Bericht KI-Governance').click();
 	await expect(page).toHaveURL(/art=ki/);
+	await expect(kinds.getByRole('radio', { name: 'Bericht KI-Governance' })).toBeChecked();
+	// the arrow keys move between the types like any radio group
+	await page.keyboard.press('ArrowRight');
+	await expect(page).toHaveURL(/art=audit/);
 	await pickDate(page, 'Von', '2026-03-01');
 	await expect(page).toHaveURL(/von=2026-03-01/);
 	await expect(page.locator('.cover')).toContainText('01.03.2026');
@@ -100,7 +106,8 @@ test('preview: cards keep to the three card sizes', async ({ page }) => {
 	await page.setViewportSize({ width: 1280, height: 900 });
 	// standard, compact and sheet sides: --card-pad, --card-pad-compact, --card-pad-sheet
 	const sizes = new Set(['24px', '20px', '36px']);
-	for (const path of ['', 'normen/', 'normen/dsgvo/', 'berichte/', 'werkzeuge/pseudonymisierer/']) {
+	// normen/ and berichte/ have no cards in the warm look: the laws are rows, the form has no frame
+	for (const path of ['', 'normen/dsgvo/', 'werkzeuge/pseudonymisierer/']) {
 		await page.goto(path, { waitUntil: 'networkidle' });
 		const sides = await page
 			.locator('main .card')
@@ -148,7 +155,8 @@ test('preview: dialogs and floating lists share one frame', async ({ page }) => 
 		.first()
 		.evaluate((el) => [getComputedStyle(el).borderRadius, getComputedStyle(el).fontSize]);
 	await page.keyboard.press('Escape');
-	await page.getByLabel('Bericht', { exact: true }).click();
+	await page.goto('werkzeuge/datenpanne/eintraege/?neu=1', { waitUntil: 'networkidle' });
+	await page.getByLabel('Risiko für die Rechte und Freiheiten', { exact: true }).click();
 	const [listBorder] = await frame('.daily-popover');
 	const option = await page
 		.locator('.daily-option')

@@ -11,11 +11,9 @@
 	import { decimalHours } from '#lib/time/time.js';
 	import { text } from '#lib/tools/i18n.js';
 	import Icon from '#lib/ui/Icon.svelte';
-	import PageHeader from '#lib/ui/PageHeader.svelte';
-	import Hero from '#lib/ui/proto/Hero.svelte';
-	import { stil } from '#lib/ui/proto/stil.svelte.js';
+	import type { IconName } from '#lib/ui/icons.js';
+	import PageHero from '#lib/ui/PageHero.svelte';
 	import DatePicker from '#lib/ui/form/DatePicker.svelte';
-	import Select from '#lib/ui/form/Select.svelte';
 	import PrintDocument from '#lib/ui/PrintDocument.svelte';
 	import Gaps from '#lib/workspace/Gaps.svelte';
 	import type { PageProps } from './$types';
@@ -28,6 +26,12 @@
 		datenschutz: m.reports_kind_datenschutz,
 		ki: m.reports_kind_ki,
 		audit: m.reports_kind_audit
+	};
+	const KIND_ICON: Record<ReportKind, IconName> = {
+		gesamt: 'layout-grid',
+		datenschutz: 'shield-lock',
+		ki: 'brain',
+		audit: 'clipboard-check'
 	};
 
 	let preface = $state('');
@@ -92,57 +96,34 @@
 	<title>{m.nav_reports()} — Daily</title>
 </svelte:head>
 
-{#if stil.neu}
-	<Hero
-		title={m.nav_reports()}
-		intro="Tätigkeitsberichte und Auswertungen für einen Zeitraum, bereit zum Drucken als PDF."
-		icon="report"
-		from="#27303d"
-		to="#475569"
-		eyebrow="Berichte"
-		figures={stil.warm
-			? []
-			: [
-					{
-						value: data.report?.sections.reduce((sum, s) => sum + s.total, 0) ?? '–',
-						label: 'Einträge'
-					},
-					{ value: data.report?.deadlines.overdue.length ?? '–', label: 'Überfällig' },
-					{ value: data.gaps.length, label: 'Lücken' }
-				]}
-	/>
-	<div class="proto-kinds no-print" role="radiogroup" aria-label={m.reports_kind()}>
-		{#each [['gesamt', 'layout-grid'], ['datenschutz', 'shield-lock'], ['ki', 'brain'], ['audit', 'clipboard-check']] as const as [value, icon] (value)}
-			<button
-				type="button"
-				role="radio"
-				aria-checked={data.kind === value}
-				data-kind={value}
-				onclick={() => update({ art: value })}
-			>
-				<span class="ico"><Icon name={icon} size={22} /></span>
-				<strong>{KIND_LABEL[value]()}</strong>
-			</button>
-		{/each}
-	</div>
-{:else}
-	<div class="no-print">
-		<PageHeader title={m.nav_reports()} description={m.reports_intro()} />
-	</div>
-{/if}
+<PageHero
+	area="berichte"
+	icon="report"
+	eyebrow={m.reports_eyebrow()}
+	title={m.nav_reports()}
+	intro={m.reports_intro()}
+/>
 
-<form class="settings card no-print" onsubmit={(e) => e.preventDefault()}>
-	<div class="kind" hidden={stil.neu}>
-		<label class="daily-label" for="report-kind">{m.reports_kind()}</label>
-		<Select
-			id="report-kind"
-			required
-			value={data.kind}
-			items={Object.entries(KIND_LABEL).map(([value, label]) => ({ value, label: label() }))}
-			placeholder={m.reports_kind()}
-			onchange={(art) => update({ art })}
-		/>
-	</div>
+<!-- the report types as a soft pill switch; plain radios, so arrow keys move between them -->
+<fieldset class="kinds no-print">
+	<legend class="visually-hidden">{m.reports_kind()}</legend>
+	{#each Object.entries(KIND_LABEL) as [value, label] (value)}
+		<label>
+			<input
+				class="visually-hidden"
+				type="radio"
+				name="report-kind"
+				{value}
+				checked={data.kind === value}
+				onchange={() => update({ art: value })}
+			/>
+			<Icon name={KIND_ICON[value as ReportKind]} size={16} />
+			<span>{label()}</span>
+		</label>
+	{/each}
+</fieldset>
+
+<form class="settings no-print" onsubmit={(e) => e.preventDefault()}>
 	<div>
 		<!-- a date typed only in part is no period yet -->
 		<DatePicker
@@ -402,6 +383,55 @@
 		}
 	}
 
+	.kinds {
+		display: inline-flex;
+		flex-wrap: wrap;
+		gap: 0.25rem;
+		max-width: 100%;
+		margin: 0 0 1.5rem;
+		padding: 0.3rem;
+		background: color-mix(in srgb, var(--page-berichte-tint) 9%, var(--paper));
+		border: 0;
+		border-radius: 1.6rem;
+
+		/* on a phone the types stack, each as wide as the switch */
+		@media (max-width: 40rem) {
+			display: flex;
+			flex-direction: column;
+			width: 100%;
+			border-radius: 22px;
+		}
+
+		& label {
+			position: relative;
+			display: inline-flex;
+			align-items: center;
+			gap: 0.45rem;
+			min-height: 2.5rem;
+			padding: 0 1rem;
+			font-size: 14px;
+			color: var(--ink2);
+			border-radius: 999px;
+			cursor: pointer;
+
+			&:hover {
+				color: var(--ink);
+			}
+
+			&:has(:checked) {
+				font-weight: 650;
+				color: var(--ink);
+				background: var(--sheet);
+				box-shadow: 0 1px 4px rgba(28, 27, 25, 0.12);
+			}
+
+			&:has(:focus-visible) {
+				outline: 2px solid var(--navy);
+				outline-offset: 2px;
+			}
+		}
+	}
+
 	.settings {
 		display: flex;
 		flex-wrap: wrap;
@@ -412,10 +442,6 @@
 			min-width: 0;
 		}
 
-		& .kind {
-			min-width: 13rem;
-		}
-
 		& .wide {
 			flex: 1 1 100%;
 
@@ -424,8 +450,20 @@
 			}
 		}
 
+		/* print in the page's graphite, not the blue of the main actions */
 		& .toolbar {
 			padding-top: 0.25rem;
+
+			& button {
+				color: var(--on-page);
+				background: var(--page-berichte);
+				border-color: var(--page-berichte);
+				border-radius: 999px;
+
+				&:hover {
+					background: color-mix(in srgb, var(--page-berichte) 85%, var(--ink));
+				}
+			}
 		}
 
 		& .ai {

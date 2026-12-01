@@ -1192,5 +1192,15 @@
 	"reports_time_matter": "Vorgang",
 	"reports_time_hours": "Std.",
 	"reports_time_billable": "davon abrechenbar",
-	"reports_time_total": "Gesamt"
+	"reports_time_total": "Gesamt",
+	"feed_eyebrow": "Heute aktuell",
+	"normen_eyebrow": "Gesetze im Wortlaut",
+	"notes_eyebrow": "Notizbuch",
+	"notes_start_today": "Ein Blatt für heute, mit dem Datum als Titel.",
+	"notes_start_new": "Markdown, mit Verweisen auf Vorschriften wie Art. 33 DSGVO.",
+	"notes_start_feed_title": "Aus einer Meldung",
+	"notes_start_feed": "Unter jeder Nachricht „Notiz“ wählen; Titel und Quelle kommen mit.",
+	"deadlines_eyebrow": "Fristenkontrolle",
+	"deadlines_intro": "Alle Fristen aus Registern und Abläufen, die dringendsten zuerst.",
+	"reports_eyebrow": "Auswertung"
 }
