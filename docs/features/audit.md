@@ -75,7 +75,7 @@ reproduced. Screenshots come from the public preview with each tool’s example;
 
 **Technology.**
 
-- Frontend: generic record UI (`RecordForm`, record view, list) built from `src/lib/tools/pruefkatalog/definition.ts` (150 fields in 3 sections: each template question with its note and due date, shown for the chosen template); print view.
+- Frontend: generic record UI (`RecordForm`, record view, list) built from `src/lib/tools/pruefkatalog/definition.ts` (150 fields in 3 sections: each template question with its note and due date, shown for the chosen template); an example entry (“Beispiel laden”); print view.
 - Backend: records via `/api/records` in Postgres (Drizzle), per organisation, with history; in the static preview in browser storage.
 - Business rules: `engine.ts` rates each entry (verdict, reasons, citations).
 

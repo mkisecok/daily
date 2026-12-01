@@ -4,6 +4,7 @@ import { m } from '#lib/paraglide/messages.js';
 import { text } from '../../i18n.js';
 import { getLesson, getQuestionnaire, getRecordTool } from '../../registry.js';
 import type { ToolManifest } from '../../types.js';
+import { importable } from '../../../records/import.js';
 import type { Demo, Step } from './demo.svelte.js';
 
 /** a tool's page under /werkzeuge, resolved */
@@ -132,6 +133,16 @@ const inSheet = <T extends HTMLElement = HTMLElement>(demo: Demo, selector: stri
 /** what a record demo shows of a tool beyond its form: a field, the parts of its result */
 type Tour = { form?: Step[]; result?: Step[]; list?: () => string };
 
+/** points at a form field by id, if the example shows it */
+const field =
+	(id: string, say: () => string, ms = 2600): Step =>
+	async (demo) => {
+		const box = here(`#field-${id}-label, #field-${id}, #field-${id}-help`)?.closest(
+			'.field, .check'
+		);
+		if (box) await demo.point(box, say(), ms);
+	};
+
 const TOURS: Record<string, Tour> = {
 	dsfa: {
 		form: [
@@ -156,7 +167,21 @@ const TOURS: Record<string, Tour> = {
 	vvt: {
 		result: [async (demo) => demo.point(await inSheet(demo, '.flow'), m.demo_v_flow(), 3600)],
 		list: () => m.demo_v_register()
-	}
+	},
+	'avv-pruefung': {
+		form: [field('beziehung', m.demo_a_role), field('aenderung_frist', m.demo_a_change)]
+	},
+	pruefkatalog: {
+		form: [field('q_dsgvo_5', m.demo_p_questions, 3000), field('stichprobe_art', m.demo_p_sample)]
+	},
+	feststellungen: {
+		form: [field('anerkannt', m.demo_f_position), field('aehnliche', m.demo_f_similar)]
+	},
+	auditprogramm: {
+		form: [field('auditleiter', m.demo_ap_team), field('auditplan', m.demo_ap_plan)]
+	},
+	auditvorbereitung: { form: [field('zertifikat_bis', m.demo_av_cert)] },
+	vorgang: { form: [field('empfehlung', m.demo_vg_advice)], list: () => m.demo_vg_list() }
 };
 
 /** a register or workflow: the form with the example, the entry it becomes, and the list */
@@ -234,7 +259,7 @@ function record(tool: ToolManifest): Step[] {
 			await demo.navigate(at(`${tool.slug}/eintraege`));
 			await demo.point(
 				await demo.find('main .page-header .actions'),
-				tour.list?.() ?? m.demo_r_more(),
+				tour.list?.() ?? (importable(definition) ? m.demo_r_more_import() : m.demo_r_more()),
 				3600
 			);
 		}

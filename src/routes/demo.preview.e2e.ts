@@ -24,6 +24,25 @@ test('preview: a record demo fills the form, shows the entry and saves nothing',
 	expect(await page.evaluate(storage)).toBe(before);
 });
 
+test('preview: record demos show what each tool gained, from Art. 26 to the rating per question', async ({
+	page
+}) => {
+	test.setTimeout(150_000);
+	const caption = page.locator('.demo-layer > .caption');
+	const run = async (slug: string, ...said: string[]) => {
+		await page.goto(`werkzeuge/${slug}/`, { waitUntil: 'networkidle' });
+		await page.getByRole('button', { name: "So funktioniert's" }).click();
+		for (const text of said) await expect(caption).toContainText(text, { timeout: 30_000 });
+		await page.keyboard.press('Escape');
+		await expect(page.locator('.demo-layer')).toHaveCount(0);
+	};
+	await run('avv-pruefung', 'gemeinsam Verantwortlicher', 'Einspruch oder Zustimmung');
+	await run('pruefkatalog', 'Jede Prüffrage der Vorlage einzeln', 'Stichprobe');
+	await run('feststellungen', 'anerkennt', 'Kap. 10.2');
+	await run('auditprogramm', 'Auditleitung', 'Auditplan');
+	await run('vorgang', 'Die Beratung');
+});
+
 test('preview: a demo stops on Escape and leaves the page as it was', async ({ page }) => {
 	test.setTimeout(60_000);
 	await page.goto('werkzeuge/pseudonymisierer/', { waitUntil: 'networkidle' });
