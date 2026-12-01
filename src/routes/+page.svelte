@@ -8,9 +8,16 @@
 	import type { IconName } from '#lib/ui/icons.js';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
 	import Today from '#lib/workspace/Today.svelte';
+	import TodayBento from '#lib/workspace/proto/TodayBento.svelte';
+	import TodayPulse from '#lib/workspace/proto/TodayPulse.svelte';
+	import { onMount } from 'svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
+
+	// PROTOTYPE: `?stil=a` or `?stil=b` shows an alternative "Heute"; read in the browser, as the page is prerendered
+	let style = $state('');
+	onMount(() => (style = new URLSearchParams(location.search).get('stil') ?? ''));
 
 	/** deadlines read records, so like the sidebar they show when signed in or in the preview */
 	const withRecords = $derived(!!data.user || PUBLIC_PREVIEW);
@@ -88,7 +95,9 @@
 	{/snippet}
 </PageHeader>
 
-{#if withRecords}<Today />{/if}
+{#if withRecords}
+	{#if style === 'a'}<TodayBento />{:else if style === 'b'}<TodayPulse />{:else}<Today />{/if}
+{/if}
 
 <section class="areas" aria-labelledby="areas-title">
 	<h2 id="areas-title" class="section-title">{m.command_areas()}</h2>

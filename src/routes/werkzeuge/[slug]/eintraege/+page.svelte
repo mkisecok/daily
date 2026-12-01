@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { tick } from 'svelte';
+	import { onMount, tick } from 'svelte';
 	import { afterNavigate, goto, invalidate } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
@@ -42,6 +42,7 @@
 	import Icon from '#lib/ui/Icon.svelte';
 	import Select from '#lib/ui/form/Select.svelte';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
+	import ListHero from '#lib/workspace/proto/ListHero.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -52,6 +53,9 @@
 	const engine = $derived(getRecordTool(slug)?.engine);
 	const detail = $derived(data.view === 'detail' ? data.detail : undefined);
 	const records = $derived(data.view === 'list' ? data.records : []);
+	// PROTOTYPE: `?stil=a` shows the register head in the tools page's colours
+	let style = $state('');
+	onMount(() => (style = new URLSearchParams(location.search).get('stil') ?? ''));
 	const archived = $derived(data.view === 'list' && data.archived);
 	// search, status and order live in the URL; load does not read them, so typing does not reload
 	const query = $derived(readListQuery(page.url.searchParams));
@@ -364,15 +368,27 @@
 	</a>
 {/snippet}
 
-<div class="no-print">
-	<PageHeader
-		title={text(data.tool.name)}
-		trail={[{ label: m.nav_tools(), path: localized('/werkzeuge') }]}
-		description={data.view === 'list' ? text(data.definition.intro) : undefined}
-		meta={toolMeta}
-		actions={data.view === 'list' ? listActions : undefined}
-	/>
-</div>
+{#if style === 'a' && data.view === 'list' && !archived}
+	<div class="no-print">
+		<ListHero
+			tool={data.tool}
+			definition={data.definition}
+			{records}
+			actions={listActions}
+			meta={toolMeta}
+		/>
+	</div>
+{:else}
+	<div class="no-print">
+		<PageHeader
+			title={text(data.tool.name)}
+			trail={[{ label: m.nav_tools(), path: localized('/werkzeuge') }]}
+			description={data.view === 'list' ? text(data.definition.intro) : undefined}
+			meta={toolMeta}
+			actions={data.view === 'list' ? listActions : undefined}
+		/>
+	</div>
+{/if}
 
 {#if data.preview}
 	<aside class="local no-print">
@@ -690,7 +706,9 @@
 	<section class="list no-print">
 		{#if archived}<h2 class="mode-title">{m.records_show_archived()}</h2>{/if}
 		{#if records.length === 0}
-			<p class="empty">{archived ? m.records_archive_empty() : m.records_empty()}</p>
+			{#if !(style === 'a' && !archived)}
+				<p class="empty">{archived ? m.records_archive_empty() : m.records_empty()}</p>
+			{/if}
 		{:else}
 			<div class="filters">
 				<label class="search">
