@@ -16,7 +16,7 @@ found in the code on 15 Oct 2026.
 | Keycloak realm   | redirect URIs on localhost, a seeded test user, open registration, no e-mail verification, no SMTP, no password policy | Production realm, see §2                                                                                                                        |
 | Security headers | none (no CSP)                                                                                                          | CSP via SvelteKit `kit.csp`, plus HSTS, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` and `frame-ancestors 'none'` in Caddy |
 | Migrations       | `pnpm db:migrate` by hand                                                                                              | Run on deploy before the app starts (`infra/deploy.sh`)                                                                                         |
-| Backups          | none                                                                                                                   | Nightly `pg_dump` of `daily` and `keycloak`, encrypted, to a Hetzner Storage Box; restore tested once a quarter                                 |
+| Backups          | `backup` service: nightly `pg_dump`, encrypted with age, 30 days kept (see Backups below)                              | Storage Box, key pair and `.env` set up; restore tested once a quarter                                                                          |
 | Monitoring       | none                                                                                                                   | Uptime check on `/` and `auth.dai-ly.de`, disk/RAM alerts, the worker's last successful poll                                                    |
 | Admin UI         | none in the app; Keycloak admin console locally                                                                        | See §4                                                                                                                                          |
 
@@ -124,6 +124,55 @@ Other changes:
 - Log rotation (Docker `json-file` with `max-size`).
 - Pin Keycloak and Postgres versions; update them monthly.
 - The news worker runs as its own container, with a healthcheck on the last poll time.
+
+### Backups
+
+The `backup` service (`infra/backup`) dumps the roles and the `daily` and `keycloak` databases
+every night at 02:30 Berlin time. It packs them into one file and encrypts it with `age` before
+it leaves the container. It uploads the file over SFTP to a Hetzner Storage Box and then deletes
+every backup older than 30 days, as the privacy notice and the account deletion page promise.
+
+Set-up, once:
+
+1. Off the server, make the key pair: `age-keygen -o daily-backup.key`. Keep the file in two
+   places that are not the server, such as a password manager and an offline USB key. Whoever
+   holds it can read every backup; without it no backup can be restored.
+2. Order a Storage Box in Germany (Hetzner's processing agreement covers it). Turn on SSH, make an
+   SSH key for the server and add its public key to the box.
+3. On the server:
+   - put the private SSH key in `/opt/daily/backup/ssh_key` (mode 600);
+   - put the box's host key in `/opt/daily/backup/known_hosts`, e.g.
+     `ssh-keyscan -p 23 u000000.your-storagebox.de > /opt/daily/backup/known_hosts`;
+   - set `BACKUP_TARGET` and `BACKUP_AGE_RECIPIENT` (the `age1…` line from step 1) in
+     `/opt/daily/.env`.
+4. Run `infra/deploy.sh`, then one backup by hand:
+   `docker compose --env-file /opt/daily/.env -f compose.prod.yml run --rm backup now`.
+
+Failure alerts:
+
+- The container turns `unhealthy` when the last good backup is more than 26 hours old.
+- With `BACKUP_PING_URL` set, each run also calls a check URL, with `/fail` on failure, for
+  example a healthchecks.io check that e-mails when no ping arrives.
+
+Restore (test once, then after every Postgres major upgrade and once a quarter):
+
+1. Start an empty Postgres 17, e.g. a fresh stack with an empty `pgdata` volume, without the app.
+2. Fetch a backup from the Storage Box with `sftp -P 23 …`.
+3. Restore where the private key is:
+
+   ```sh
+   docker build -t daily-backup infra/backup
+   docker run --rm --network <stack network> -v "$PWD:/work" \
+     -e PGHOST=postgres -e PGUSER=daily -e PGPASSWORD=<new password> \
+     --entrypoint restore.sh daily-backup /work/daily-backup-….tar.age /work/daily-backup.key
+   ```
+
+4. Run `infra/deploy.sh`. The migrations find the schema in place, and the app and Keycloak start
+   on the restored data.
+
+The CI job "Backup and restore" makes this round trip on every pull request. It backs up a
+migrated database, checks that the file is encrypted and that one older than 30 days is removed,
+then restores into an empty server with another owner password and compares.
 
 ## 3. Admin tasks today (without an admin UI)
 

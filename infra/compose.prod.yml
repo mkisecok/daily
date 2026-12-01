@@ -130,11 +130,40 @@ services:
       timeout: 3s
       retries: 20
 
+  # nightly encrypted backups of both databases to a Hetzner Storage Box, 30 days
+  # kept; see "Backups" in docs/superpowers/plans/2026-10-15-production-deployment.md
+  backup:
+    build: ./backup
+    image: daily-backup:local
+    restart: unless-stopped
+    environment:
+      PGHOST: postgres
+      PGUSER: daily
+      PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in /opt/daily/.env}
+      BACKUP_TARGET: ${BACKUP_TARGET:-}
+      BACKUP_AGE_RECIPIENT: ${BACKUP_AGE_RECIPIENT:-}
+      BACKUP_PING_URL: ${BACKUP_PING_URL:-}
+    volumes:
+      - /opt/daily/backup/ssh_key:/run/secrets/backup_ssh_key:ro
+      - /opt/daily/backup/known_hosts:/run/secrets/backup_known_hosts:ro
+      - backup-state:/var/lib/backup
+    networks: [internal]
+    logging: *logging
+    depends_on:
+      postgres:
+        condition: service_healthy
+    # unhealthy when the last successful backup is more than 26 hours old
+    healthcheck:
+      test: ['CMD-SHELL', 'test -n "$$(find /var/lib/backup/last-success -mmin -1560 2>/dev/null)"']
+      interval: 1h
+      start_period: 26h
+
 networks:
   internal:
 
 volumes:
   pgdata:
+  backup-state:
   caddy-data:
   caddy-config:
   caddy-logs:

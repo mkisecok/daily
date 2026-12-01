@@ -80,7 +80,9 @@
 	<p>
 		Daily läuft auf eigenen Servern bei der Hetzner Online GmbH, Industriestr. 25, 91710
 		Gunzenhausen, in Rechenzentren in Deutschland. Hetzner verarbeitet die Daten in unserem Auftrag
-		(Art. 28 DSGVO); ein Vertrag zur Auftragsverarbeitung besteht.
+		(Art. 28 DSGVO); ein Vertrag zur Auftragsverarbeitung besteht. Nächtliche Datensicherungen
+		werden verschlüsselt, bevor sie den Server verlassen, und in einer Hetzner Storage Box in
+		Deutschland 30 Tage aufbewahrt.
 	</p>
 	<p>
 		Beim Aufruf protokolliert unser Webserver für jede Anfrage: Datum und Uhrzeit, die gekürzte

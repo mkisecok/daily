@@ -6,14 +6,15 @@
 #
 #   cd /opt/daily/infra && DAILY_TAG=sha-abc1234 ./deploy.sh
 #
-# DAILY_TAG defaults to `main`. Secrets live in /opt/daily/.env.
+# DAILY_TAG defaults to `main`. Secrets live in /opt/daily/.env. The backup
+# image is built here from infra/backup; it is not pulled.
 set -eu
 cd "$(dirname "$0")"
 compose="docker compose --env-file /opt/daily/.env -f compose.prod.yml"
 
-$compose pull
+$compose pull --ignore-buildable
 $compose --profile deploy run --rm migrate
 $compose up -d keycloak
 $compose --profile deploy run --rm keycloak-two-factor
-$compose up -d --remove-orphans
+$compose up -d --build --remove-orphans
 $compose ps
