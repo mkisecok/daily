@@ -28,17 +28,16 @@ describe('Audit als geprüfte Stelle vorbereiten', () => {
 		expect(ids({ umfang: SCOPES.map((s) => s.value) })).toHaveLength(24);
 	});
 
-	it('checks the shared clauses for any ISO certification, the statement of applicability only for 27001 and 42001', () => {
-		const other = ids({ umfang: ['iso_andere'] });
+	it('checks clauses 4 to 10 for an ISO 27001 or 42001 certification, not for a customer audit', () => {
+		const other = ids({ umfang: ['iso42001'] });
 		for (const id of ['i_kontext', 'i_politik_ziele', 'i_kompetenz', 'i_messung', 'i_korrektur']) {
 			expect(other).toContain(id);
 		}
-		expect(other).not.toContain('i_soa');
 		expect(ids({ umfang: ['kunde'] })).not.toContain('i_kontext');
 	});
 
 	it('dates the certificate’s expiry and knows the certification stages', () => {
-		const certified = { umfang: ['iso_andere'], zertifikat_bis: '2028-03-31' };
+		const certified = { umfang: ['iso27001'], zertifikat_bis: '2028-03-31' };
 		expect(engine.deadlines!(view(certified)).map((d) => [d.kind, d.cite?.law])).toContainEqual([
 			'zertifikat',
 			'ISO 17021-1'

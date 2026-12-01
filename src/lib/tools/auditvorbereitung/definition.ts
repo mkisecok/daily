@@ -9,13 +9,7 @@ const ISO = (ref: string): LegalBasis => ({ law: 'ISO 27001', ref });
 export const SCOPES = [
 	{ value: 'iso27001', label: L('Zertifizierung nach ISO 27001', 'Certification to ISO 27001') },
 	{ value: 'iso42001', label: L('Zertifizierung nach ISO 42001', 'Certification to ISO 42001') },
-	{
-		value: 'iso_andere',
-		label: L(
-			'Zertifizierung nach einer anderen ISO-Managementsystemnorm (z. B. ISO 9001, 14001, 45001, 50001, 22301)',
-			'Certification to another ISO management system standard (e.g. ISO 9001, 14001, 45001, 50001, 22301)'
-		)
-	},
+
 	{
 		value: 'kunde',
 		label: L('Ein Kunde prüft uns als Auftragsverarbeiter', 'A customer audits us as a processor')
@@ -34,7 +28,7 @@ export const SCOPES = [
 ];
 
 /** the scopes that are a certification by a certification body */
-export const CERTIFICATION = ['iso27001', 'iso42001', 'iso_andere'];
+export const CERTIFICATION = ['iso27001', 'iso42001'];
 
 /** the checklist from agreeing the audit to recording its findings */
 export const BLOCKS: Block[] = [
@@ -97,16 +91,16 @@ export const BLOCKS: Block[] = [
 		id: 'managementsystem',
 		title: L('Managementsystem', 'Management system'),
 		intro: L(
-			'Die Kapitel 4 bis 10 sind in allen ISO-Managementsystemnormen gleich aufgebaut, etwa ISO 9001, 14001, 27001, 42001 und 45001; die Kapitelnummern gelten für jede.',
-			'Clauses 4 to 10 are built the same way in every ISO management system standard, such as ISO 9001, 14001, 27001, 42001 and 45001; the clause numbers apply to each.'
+			'Die Kapitelnummern sind in ISO 27001 und ISO 42001 gleich.',
+			'The clause numbers are the same in ISO 27001 and ISO 42001.'
 		),
 		scope: CERTIFICATION,
 		items: [
 			{
 				id: 'i_kontext',
 				label: L(
-					'Interne und externe Themen und interessierte Parteien bestimmt, auch ob der Klimawandel relevant ist (Änderung 2024)',
-					'Internal and external issues and interested parties determined, including whether climate change is relevant (2024 amendment)'
+					'Interne und externe Themen und interessierte Parteien bestimmt',
+					'Internal and external issues and interested parties determined'
 				),
 				cite: ISO('Kap. 4.1, 4.2'),
 				na: false
@@ -329,8 +323,8 @@ export const definition: RecordToolDefinition = {
 	slug: 'auditvorbereitung',
 	version: 2,
 	intro: L(
-		'Ein Eintrag je Audit, bei dem wir geprüft werden: Zertifizierung nach einer ISO-Managementsystemnorm (Stufe 1, Stufe 2, Überwachungs- oder Rezertifizierungsaudit nach DIN EN ISO/IEC 17021-1) oder Kundenaudit. Der Umfang bestimmt, welche Teile gelten. Für ein eigenes, internes Audit gibt es das Auditprogramm; für Anfragen einer Aufsichtsbehörde das Werkzeug „Anfrage der Aufsichtsbehörde“.',
-		'One entry per audit in which we are audited: certification to an ISO management system standard (stage 1, stage 2, surveillance or recertification audit under ISO/IEC 17021-1) or a customer audit. The scope decides which parts apply. For our own internal audits there is the audit programme; for requests from a supervisory authority, the "supervisory authority request" tool.'
+		'Ein Eintrag je Audit, bei dem wir geprüft werden: Zertifizierung nach ISO 27001 oder ISO 42001 (Stufe 1, Stufe 2, Überwachungs- oder Rezertifizierungsaudit nach DIN EN ISO/IEC 17021-1) oder Kundenaudit. Der Umfang bestimmt, welche Teile gelten. Für ein eigenes, internes Audit gibt es das Auditprogramm; für Anfragen einer Aufsichtsbehörde das Werkzeug „Anfrage der Aufsichtsbehörde“.',
+		'One entry per audit in which we are audited: certification to ISO 27001 or ISO 42001 (stage 1, stage 2, surveillance or recertification audit under ISO/IEC 17021-1) or a customer audit. The scope decides which parts apply. For our own internal audits there is the audit programme; for requests from a supervisory authority, the "supervisory authority request" tool.'
 	),
 	sources: [
 		DSGVO('Art. 5 Abs. 2, 24, 28 Abs. 3 lit. h, 32'),

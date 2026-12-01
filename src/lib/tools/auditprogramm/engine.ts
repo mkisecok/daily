@@ -130,14 +130,6 @@ function assess(record: RecordView): QuestionnaireResult {
 			)
 		);
 	}
-	if (record.data.art === 'kombiniert') {
-		notes.push(
-			L(
-				'Kombiniertes Audit: Die gemeinsamen Kapitel 4 bis 10 einmal prüfen und die normspezifischen Anforderungen je System; die Kompetenz des Teams muss alle Normen abdecken.',
-				'Combined audit: check the shared clauses 4 to 10 once and the standard-specific requirements per system; the team’s competence must cover every standard.'
-			)
-		);
-	}
 	if (isEmpty(record.data.risiko)) {
 		notes.push(
 			L(

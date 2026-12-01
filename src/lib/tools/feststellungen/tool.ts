@@ -16,7 +16,6 @@ const manifest: ToolManifest = {
 	legalBasis: [
 		{ law: 'ISO 27001', ref: 'Kap. 10.2' },
 		{ law: 'ISO 42001', ref: 'Kap. 10.2' },
-		{ law: 'ISO 9001', ref: 'Kap. 10.2' },
 		{ law: 'ISO 19011', ref: 'Kap. 6.4.8, 6.4.10' }
 	]
 };

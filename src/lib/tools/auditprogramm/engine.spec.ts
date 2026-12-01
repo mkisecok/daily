@@ -93,6 +93,5 @@ describe('Auditprogramm', () => {
 				.join()
 		).not.toContain('6.4.10');
 		expect(notes({ ...audit, form: 'remote' })).toContain('Anhang A.16');
-		expect(notes({ ...audit, art: 'kombiniert' })).toContain('Kapitel 4 bis 10');
 	});
 });

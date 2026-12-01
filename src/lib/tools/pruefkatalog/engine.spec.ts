@@ -17,7 +17,7 @@ const answered = (template: string, answer: string): RecordData =>
 	);
 
 describe('Prüfkatalog', () => {
-	it('offers question sets for data protection, the AI Act and the ISO management systems', () => {
+	it('offers question sets for data protection and AI only', () => {
 		expect(Object.keys(TEMPLATES)).toEqual([
 			'dsgvo',
 			'tom',
@@ -25,35 +25,10 @@ describe('Prüfkatalog', () => {
 			'auftragsverarbeitung',
 			'datenpannen',
 			'kivo',
-			'hs',
-			'iso9001',
-			'iso14001',
-			'iso45001',
-			'iso50001',
-			'iso22301',
 			'isms',
 			'aims'
 		]);
 		expect(Object.values(TEMPLATES).every((t) => t.questions.length >= 4)).toBe(true);
-		// the shared clauses cover 4 to 10 and the 2024 climate amendment
-		const shared = TEMPLATES.hs!.questions.map((q) => q.de).join(' ');
-		for (const clause of [
-			'4.1',
-			'4.2',
-			'4.3',
-			'5.1',
-			'6.1',
-			'6.2',
-			'7.5',
-			'8.1',
-			'9.1',
-			'9.2',
-			'9.3',
-			'10.2'
-		]) {
-			expect(shared).toContain(`Kap. ${clause}`);
-		}
-		expect(shared).toContain('Klimawandel');
 	});
 
 	it('shows only the chosen template’s questions, each with note and due date', () => {
@@ -63,10 +38,10 @@ describe('Prüfkatalog', () => {
 				.flatMap((s) => s.fields)
 				.filter((f) => !f.when || f.when(data))
 				.map((f) => f.id);
-		expect(visible({ vorlage: 'iso9001' })).toEqual(
-			expect.arrayContaining(['q_iso9001_1', 'q_iso9001_1_notiz', 'q_iso9001_1_frist'])
+		expect(visible({ vorlage: 'kivo' })).toEqual(
+			expect.arrayContaining(['q_kivo_1', 'q_kivo_1_notiz', 'q_kivo_1_frist'])
 		);
-		expect(visible({ vorlage: 'iso9001' }).some((id) => id.startsWith('q_tom_'))).toBe(false);
+		expect(visible({ vorlage: 'kivo' }).some((id) => id.startsWith('q_tom_'))).toBe(false);
 		expect(visible({}).some((id) => id.startsWith('q_'))).toBe(false);
 	});
 
@@ -97,9 +72,9 @@ describe('Prüfkatalog', () => {
 	it('says when the overall result contradicts the answers', () => {
 		const data = {
 			titel: 'X',
-			vorlage: 'hs',
-			...answered('hs', 'ja'),
-			q_hs_13: 'nein',
+			vorlage: 'aims',
+			...answered('aims', 'ja'),
+			q_aims_5: 'nein',
 			ergebnis: 'erfuellt',
 			nachweise: 'Protokoll Managementbewertung'
 		};
@@ -109,14 +84,12 @@ describe('Prüfkatalog', () => {
 
 	it('dates a question answered "no" that has a due date', () => {
 		const deadlines = engine.deadlines!(
-			view({ vorlage: 'iso45001', q_iso45001_2: 'nein', q_iso45001_2_frist: '2027-01-31' })
+			view({ vorlage: 'kivo', q_kivo_2: 'nein', q_kivo_2_frist: '2027-01-31' })
 		);
-		expect(deadlines.map((d) => d.kind)).toEqual(['luecke-q_iso45001_2']);
+		expect(deadlines.map((d) => d.kind)).toEqual(['luecke-q_kivo_2']);
 		// answers to another template, left from before a change, are no deadline
 		expect(
-			engine.deadlines!(
-				view({ vorlage: 'hs', q_iso45001_2: 'nein', q_iso45001_2_frist: '2027-01-31' })
-			)
+			engine.deadlines!(view({ vorlage: 'dsgvo', q_kivo_2: 'nein', q_kivo_2_frist: '2027-01-31' }))
 		).toEqual([]);
 	});
 

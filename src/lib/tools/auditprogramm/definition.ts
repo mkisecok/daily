@@ -10,17 +10,6 @@ export const CRITERIA = [
 	{ value: 'iso27001', label: L('ISO/IEC 27001', 'ISO/IEC 27001') },
 	{ value: 'iso42001', label: L('ISO/IEC 42001', 'ISO/IEC 42001') },
 	{ value: 'tisax', label: L('TISAX', 'TISAX') },
-	{ value: 'iso9001', label: L('ISO 9001 (Qualität)', 'ISO 9001 (quality)') },
-	{ value: 'iso14001', label: L('ISO 14001 (Umwelt)', 'ISO 14001 (environment)') },
-	{
-		value: 'iso45001',
-		label: L('ISO 45001 (Arbeitsschutz)', 'ISO 45001 (occupational health and safety)')
-	},
-	{ value: 'iso50001', label: L('ISO 50001 (Energie)', 'ISO 50001 (energy)') },
-	{
-		value: 'iso22301',
-		label: L('ISO 22301 (Betriebliches Kontinuitätsmanagement)', 'ISO 22301 (business continuity)')
-	},
 	{ value: 'intern', label: L('Interne Richtlinien', 'Internal policies') }
 ];
 
@@ -32,14 +21,13 @@ export const definition: RecordToolDefinition = {
 	slug: 'auditprogramm',
 	version: 2,
 	intro: L(
-		'Ein Eintrag je Audit des Programms: Ziele, Umfang, Kriterien, Auditteam, Auditplan und Termine, nach DIN EN ISO 19011. Kap. 9.2 ist in allen ISO-Managementsystemnormen gleich aufgebaut, etwa ISO 9001, 14001, 45001, 50001, 22301, 27001 und 42001; ein Audit kann mehrere Systeme zugleich prüfen. Prüfkatalog, Feststellungen und Auditbericht verweisen auf das Audit und erscheinen hier als verknüpfte Einträge. Die Auswahl der Audits folgt dem Risiko; Auditoren dürfen ihre eigene Arbeit nicht prüfen.',
-		'One entry per audit of the programme: objectives, scope, criteria, audit team, audit plan and dates, following ISO 19011. Clause 9.2 is built the same way in every ISO management system standard, such as ISO 9001, 14001, 45001, 50001, 22301, 27001 and 42001; one audit can cover several systems. Checklist, findings and audit report refer to the audit and appear here as linked entries. Audits are selected by risk; auditors must not audit their own work.'
+		'Ein Eintrag je Audit des Programms: Ziele, Umfang, Kriterien, Auditteam, Auditplan und Termine, nach DIN EN ISO 19011. Für Datenschutzaudits und KI-Audits, auch nach Kap. 9.2 von ISO 27001 und ISO 42001. Prüfkatalog, Feststellungen und Auditbericht verweisen auf das Audit und erscheinen hier als verknüpfte Einträge. Die Auswahl der Audits folgt dem Risiko; Auditoren dürfen ihre eigene Arbeit nicht prüfen.',
+		'One entry per audit of the programme: objectives, scope, criteria, audit team, audit plan and dates, following ISO 19011. For data protection audits and AI audits, including under clause 9.2 of ISO 27001 and ISO 42001. Checklist, findings and audit report refer to the audit and appear here as linked entries. Audits are selected by risk; auditors must not audit their own work.'
 	),
 	sources: [
 		{ law: 'ISO 19011', ref: 'Kap. 5, 6' },
 		{ law: 'ISO 27001', ref: 'Kap. 9.2' },
 		{ law: 'ISO 42001', ref: 'Kap. 9.2' },
-		{ law: 'ISO 9001', ref: 'Kap. 9.2' },
 		{ law: 'DSGVO', ref: 'Art. 39 Abs. 1 lit. b' }
 	],
 	titleField: 'titel',
@@ -60,24 +48,6 @@ export const definition: RecordToolDefinition = {
 						},
 						{ value: 'isms', label: L('Internes ISMS-Audit', 'Internal ISMS audit') },
 						{ value: 'aims', label: L('Internes AIMS-Audit', 'Internal AIMS audit') },
-						{
-							value: 'managementsystem',
-							label: L(
-								'Internes Audit eines anderen Managementsystems (z. B. ISO 9001, 14001, 45001, 50001)',
-								'Internal audit of another management system (e.g. ISO 9001, 14001, 45001, 50001)'
-							)
-						},
-						{
-							value: 'kombiniert',
-							label: L(
-								'Kombiniertes Audit mehrerer Managementsysteme',
-								'Combined audit of several management systems'
-							)
-						},
-						{
-							value: 'lieferant',
-							label: L('Lieferantenaudit (Second Party)', 'Supplier audit (second party)')
-						},
 						{
 							value: 'dienstleister',
 							label: L('Audit bei einem Auftragsverarbeiter', 'Audit at a processor')

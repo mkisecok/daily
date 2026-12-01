@@ -11,13 +11,12 @@ export const definition: RecordToolDefinition = {
 	slug: 'feststellungen',
 	version: 2,
 	intro: L(
-		'Ein Eintrag je Feststellung eines Audits oder einer anderen Quelle, etwa eines Vorfalls oder einer Beschwerde. Abweichungen werden nach Kap. 10.2 der ISO-Managementsystemnormen verfolgt: Korrektur, Ursache, ähnliche Fälle, Korrekturmaßnahme mit Verantwortlichem und Frist, Wirksamkeit und nötige Änderungen am Managementsystem. Die Fristen erscheinen unter Fristen.',
-		'One entry per finding of an audit or another source, such as an incident or a complaint. Nonconformities are tracked under clause 10.2 of the ISO management system standards: correction, cause, similar cases, corrective action with owner and deadline, effectiveness and any changes to the management system. The deadlines appear under Deadlines.'
+		'Ein Eintrag je Feststellung eines Audits oder einer anderen Quelle, etwa eines Vorfalls oder einer Beschwerde. Abweichungen werden nach Kap. 10.2 von ISO 27001 und ISO 42001 verfolgt: Korrektur, Ursache, ähnliche Fälle, Korrekturmaßnahme mit Verantwortlichem und Frist, Wirksamkeit und nötige Änderungen am Managementsystem. Die Fristen erscheinen unter Fristen.',
+		'One entry per finding of an audit or another source, such as an incident or a complaint. Nonconformities are tracked under clause 10.2 of ISO 27001 and ISO 42001: correction, cause, similar cases, corrective action with owner and deadline, effectiveness and any changes to the management system. The deadlines appear under Deadlines.'
 	),
 	sources: [
 		{ law: 'ISO 27001', ref: 'Kap. 10.2' },
 		{ law: 'ISO 42001', ref: 'Kap. 10.2' },
-		{ law: 'ISO 9001', ref: 'Kap. 10.2' },
 		{ law: 'ISO 19011', ref: 'Kap. 6.4.8, 6.4.10' }
 	],
 	titleField: 'titel',
