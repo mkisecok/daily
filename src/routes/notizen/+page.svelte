@@ -14,7 +14,7 @@
 	import ConfirmDialog from '#lib/ui/ConfirmDialog.svelte';
 	import DatePicker from '#lib/ui/form/DatePicker.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
-	import PageHeader from '#lib/ui/PageHeader.svelte';
+	import PageHero from '#lib/ui/PageHero.svelte';
 	import PrintDocument from '#lib/ui/PrintDocument.svelte';
 	import type { PageProps } from './$types';
 
@@ -156,10 +156,13 @@
 
 <!-- the intro speaks about this browser; paper does not need it -->
 <div class="no-print">
-	<PageHeader
+	<PageHero
+		area="notizen"
+		icon="notes"
+		eyebrow={m.notes_eyebrow()}
 		title={m.nav_notes()}
-		description={m.notes_intro()}
-		actions={listing ? listActions : undefined}
+		intro={m.notes_intro()}
+		actions={listing && data.notes.length > 0 ? listActions : undefined}
 	/>
 </div>
 
@@ -321,7 +324,33 @@
 		</label>
 	{/if}
 	{#if data.notes.length === 0}
-		<p class="quiet-text">{m.notes_empty()}</p>
+		<!-- one soft hint with the ways to start; the header leaves its buttons to it -->
+		<section class="start" aria-labelledby="{uid}-empty">
+			<p id="{uid}-empty" class="lead">{m.notes_empty()}</p>
+			<ul>
+				<li>
+					<button type="button" onclick={today} disabled={busy}>
+						<span class="ico" aria-hidden="true"><Icon name="calendar" size={20} /></span>
+						<strong>{m.notes_today()}</strong>
+						<span class="hint">{m.notes_start_today()}</span>
+					</button>
+				</li>
+				<li>
+					<a href={resolve(localized('/notizen?neu=1'))}>
+						<span class="ico" aria-hidden="true"><Icon name="edit" size={20} /></span>
+						<strong>{m.notes_new()}</strong>
+						<span class="hint">{m.notes_start_new()}</span>
+					</a>
+				</li>
+				<li>
+					<a href={resolve(localized('/nachrichten'))}>
+						<span class="ico" aria-hidden="true"><Icon name="news" size={20} /></span>
+						<strong>{m.notes_start_feed_title()}</strong>
+						<span class="hint">{m.notes_start_feed()}</span>
+					</a>
+				</li>
+			</ul>
+		</section>
 	{:else if filtered.length === 0}
 		<p class="quiet-text">{m.notes_none_found()}</p>
 	{:else}
@@ -354,6 +383,80 @@
 		font-size: 14px;
 		background: var(--navy-soft);
 		border-radius: var(--radius);
+	}
+
+	/* the empty list: one soft amber area with three ways to start, each with a round icon */
+	.start {
+		padding: 1.4rem 1.6rem;
+		background: color-mix(in srgb, var(--page-notizen-tint) 9%, var(--paper));
+		border-radius: 22px;
+
+		@media (max-width: 40rem) {
+			padding: 1.25rem;
+		}
+
+		& .lead {
+			margin-bottom: 1rem;
+			font-family: var(--serif);
+			font-size: 17px;
+			color: var(--ink2);
+		}
+
+		& ul {
+			display: grid;
+			grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+			gap: 1rem 1.5rem;
+			margin: 0;
+			padding: 0;
+			list-style: none;
+		}
+
+		& a,
+		& button {
+			display: grid;
+			grid-template-columns: auto minmax(0, 1fr);
+			column-gap: 0.75rem;
+			align-items: start;
+			padding: 0.25rem;
+			font: inherit;
+			color: var(--ink);
+			text-align: left;
+			text-decoration: none;
+			background: none;
+			border: 0;
+			border-radius: 14px;
+			cursor: pointer;
+
+			&:hover strong {
+				color: var(--page-notizen);
+			}
+
+			&:disabled {
+				cursor: default;
+				opacity: 0.6;
+			}
+		}
+
+		& .ico {
+			grid-row: span 2;
+			display: inline-grid;
+			place-items: center;
+			width: 2.6rem;
+			height: 2.6rem;
+			color: var(--page-notizen);
+			background: var(--sheet);
+			border-radius: 50%;
+		}
+
+		& strong {
+			font-size: 15.5px;
+			font-weight: 650;
+		}
+
+		& .hint {
+			font-size: 13px;
+			color: var(--ink2);
+		}
 	}
 
 	.search {

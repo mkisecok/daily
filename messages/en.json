@@ -1192,5 +1192,15 @@
 	"reports_time_matter": "Matter",
 	"reports_time_hours": "h",
 	"reports_time_billable": "of which billable",
-	"reports_time_total": "Total"
+	"reports_time_total": "Total",
+	"feed_eyebrow": "Today",
+	"normen_eyebrow": "Laws in full text",
+	"notes_eyebrow": "Notebook",
+	"notes_start_today": "A page for today, with the date as its title.",
+	"notes_start_new": "Markdown, with links to provisions such as Art. 33 GDPR.",
+	"notes_start_feed_title": "From a news item",
+	"notes_start_feed": "Choose “Note” under any news item; title and source come along.",
+	"deadlines_eyebrow": "Deadline control",
+	"deadlines_intro": "Every deadline from registers and workflows, the most urgent first.",
+	"reports_eyebrow": "Reporting"
 }

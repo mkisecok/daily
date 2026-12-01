@@ -27,3 +27,11 @@ export function distance(dueAt: string, now: Date, locale: string): string {
 	}
 	return exact.format(sign * Math.max(1, Math.round(size / HOUR)), 'hour');
 }
+
+export type Urgency = 'overdue' | 'soon' | 'later';
+
+/** how pressing a deadline is: past, due within 24 hours, or later */
+export function urgency(dueAt: string, now: Date): Urgency {
+	const left = Date.parse(dueAt) - now.getTime();
+	return left < 0 ? 'overdue' : left < DAY ? 'soon' : 'later';
+}

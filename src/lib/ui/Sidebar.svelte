@@ -1,7 +1,7 @@
 <!--
 	@component
 	Desktop sidebar of the Arbeitsbereich: wordmark, the main areas with icons
-	(the current one raised, deadlines with their counter), the account, and at
+	(the current one a soft pill, deadlines with their counter), the account, and at
 	the bottom the preview chip, language, theme and legal links. Sticky and
 	scrollable on its own.
 -->
@@ -173,11 +173,12 @@
 				color: var(--ink3);
 			}
 
+			/* the current page: a soft tinted pill, not a raised box */
 			&.current {
-				font-weight: 500;
+				font-weight: 600;
 				color: var(--ink);
-				background: var(--sheet);
-				box-shadow: var(--shadow-raised);
+				background: var(--navy-soft);
+				border-radius: 999px;
 
 				& .ico {
 					color: var(--primary);

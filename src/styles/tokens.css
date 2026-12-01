@@ -10,8 +10,9 @@
  *   wax      AI  AI     warn and destroy: overdue, destructive actions, required
  *
  * The four tool areas carry their own hue (`--area-*`), used only for their
- * icons and spines. Everything else is ink on paper. Layout "Arbeitsbereich":
- * a warm canvas, a sidebar surface and raised sheets with a soft shadow; the
+ * icons and spines; the five workspace pages (`--page-*`) and the laws
+ * (`--law-*`) have theirs for headers and pills. Everything else is ink on
+ * paper. Layout "Arbeitsbereich": a warm canvas, a sidebar surface and raised sheets with a soft shadow; the
  * dark theme is a cool graphite. Corners: 8px for controls, 12px for cards and
  * dialogs, 6px for badges. No emoji.
  */
@@ -48,6 +49,30 @@ html[data-theme='light'] {
 	--area-schulung-soft: #e6f6ec;
 	--area-entwickler: #0e7490;
 	--area-entwickler-soft: #e3f5f9;
+
+	/*
+	 * the five workspace pages: a strong tone for the header's icon, label and
+	 * main button, and a lighter one its soft tint is mixed from
+	 */
+	--page-nachrichten: #0f5e57;
+	--page-nachrichten-tint: #14b8a6;
+	--page-normen: #4c1d95;
+	--page-normen-tint: #8b5cf6;
+	--page-notizen: #92400e;
+	--page-notizen-tint: #f59e0b;
+	--page-fristen: #881337;
+	--page-fristen-tint: #f43f5e;
+	--page-berichte: #27303d;
+	--page-berichte-tint: #475569;
+	--on-page: #ffffff;
+
+	/* each law its own colour, for its pill on Normen */
+	--law-dsgvo: #1d4ed8;
+	--law-ki-vo: #7c3aed;
+	--law-data-act: #0f766e;
+	--law-bdsg: #a16207;
+	--law-tdddg: #c2410c;
+	--law-betrvg: #15803d;
 
 	/* the DSK risk bands: matrix fills, then tinted pills with their text colour */
 	--risk-low: #5a9a1a;
@@ -118,6 +143,25 @@ html[data-theme='dark'] {
 	--area-schulung-soft: rgba(92, 207, 134, 0.13);
 	--area-entwickler: #4dd4ec;
 	--area-entwickler-soft: rgba(77, 212, 236, 0.13);
+
+	--page-nachrichten: #5eead4;
+	--page-nachrichten-tint: #14b8a6;
+	--page-normen: #c4b5fd;
+	--page-normen-tint: #8b5cf6;
+	--page-notizen: #fcd34d;
+	--page-notizen-tint: #f59e0b;
+	--page-fristen: #fda4af;
+	--page-fristen-tint: #f43f5e;
+	--page-berichte: #cbd5e1;
+	--page-berichte-tint: #64748b;
+	--on-page: #0e1014;
+
+	--law-dsgvo: #7aa2ff;
+	--law-ki-vo: #b59bff;
+	--law-data-act: #4fd1c5;
+	--law-bdsg: #e8b84a;
+	--law-tdddg: #ff9f66;
+	--law-betrvg: #5ccf86;
 
 	--risk-low: #6fb22c;
 	--risk-mid: #eeb914;
