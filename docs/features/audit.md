@@ -1,6 +1,9 @@
 # Audit tools
 
-5 tools. Screenshots come from the public preview with each tool’s example; see [the overview](README.md) for how Daily is built and how to refresh them.
+5 tools for data protection audits and AI audits, built along DIN EN ISO 19011 (guidelines for
+auditing management systems) and clauses 9.2 and 10.2 of ISO 27001 and ISO 42001. Certification
+audits for ISO 27001 and ISO 42001 follow the stages of ISO/IEC 17021-1. Questions are Daily's own wording with clause numbers; no text of a standard is
+reproduced. Screenshots come from the public preview with each tool’s example; see [the overview](README.md) for how Daily is built and how to refresh them.
 
 | Tool                                                                            | Kind     | Review  |
 | ------------------------------------------------------------------------------- | -------- | ------- |
@@ -14,21 +17,21 @@
 
 `auditvorbereitung` · Workflow · beta · **✅ Keep**
 
-**Business need.** Certification and customer audits (ISO 27001, ISO 42001) need evidence prepared in advance.
+**Business need.** Certification and customer audits need evidence prepared in advance.
 
-**What it does.** Certification to ISO 27001 or ISO 42001, surveillance audit or customer audit: frame and evidence, confidentiality, management system, the audit right in the processing agreement, the walk-through and the findings afterwards.
+**What it does.** Certification to ISO 27001 or ISO 42001, with the kind of certification audit (stage 1, stage 2, surveillance, recertification, special) and the certificate's expiry as a deadline; or a customer audit. Frame and evidence, confidentiality, clauses 4 to 10 (context, policy and objectives, competence, monitoring, internal audit, management review, corrective action), the statement of applicability for ISO 27001 and 42001, the audit right in the processing agreement, the walk-through and the findings afterwards.
 
-**What you fill in.** Sections: The audit; Links; Frame and evidence; Management system; Customer audit; Walk-through; After the audit; Result.
+**What you fill in.** Sections: The audit (with the kind of certification audit and certificate expiry); Links; Frame and evidence; Management system; Customer audit; Walk-through; After the audit; Result.
 
 **What you get.** A saved entry with history, its own rating, deadlines, print; reachable from the start page as “We are being audited or certified”.
 
 **Technology.**
 
-- Frontend: generic record UI (`RecordForm`, record view, list) built from `src/lib/tools/auditvorbereitung/definition.ts` (65 fields in 8 sections); an example entry (“Beispiel laden”); print view.
+- Frontend: generic record UI (`RecordForm`, record view, list) built from `src/lib/tools/auditvorbereitung/definition.ts` (82 fields in 8 sections); an example entry (“Beispiel laden”); print view.
 - Backend: records via `/api/records` in Postgres (Drizzle), per organisation, with history; in the static preview in browser storage; deadlines via `/api/deadlines`, shown under Fristen and in reports.
 - Business rules: workflow Preparation → Held → Closed with checked transitions; `engine.ts` rates each entry (verdict, reasons, citations); `engine.ts` derives the deadlines.
 
-**Legal basis.** DSGVO Art. 5 Abs. 2, Art. 28 Abs. 3 lit. h, ISO 27001 Kap. 9.2, 10.2.
+**Legal basis.** DSGVO Art. 5 Abs. 2, Art. 28 Abs. 3 lit. h, ISO 27001 Kap. 9.2, 10.2, ISO/IEC 17021-1 Kap. 9.3, 9.6.
 
 **Review.** Feeds the audit suite.
 
@@ -40,7 +43,7 @@
 
 **Business need.** Audits must be planned and tracked with criteria and independence (ISO 27001 9.2).
 
-**What it does.** Plan and track audits: subject, criteria (GDPR, BDSG, AI Act, ISO 27001, ISO 42001, TISAX), independent auditors, methods and dates; checklists, findings and the report link to the audit.
+**What it does.** Plan and track audits following ISO 19011: kind (internal data protection, ISMS or AIMS audit, audit at a processor, AI system review), objectives, subject and scope, criteria (GDPR, BDSG, AI Act, ISO 27001, ISO 42001, TISAX, internal policies), risk-based reason, audit team leader, other auditors, team competence and independence, methods, on site or remote, audit plan, dates and the closing meeting. Preparation cannot start while the team is not independent. Checklists, findings and the report link to the audit.
 
 **What you fill in.** Sections: Audit; People; Conduct.
 
@@ -48,11 +51,11 @@
 
 **Technology.**
 
-- Frontend: generic record UI (`RecordForm`, record view, list) built from `src/lib/tools/auditprogramm/definition.ts` (15 fields in 3 sections); an example entry (“Beispiel laden”); print view.
+- Frontend: generic record UI (`RecordForm`, record view, list) built from `src/lib/tools/auditprogramm/definition.ts` (21 fields in 3 sections); an example entry (“Beispiel laden”); print view.
 - Backend: records via `/api/records` in Postgres (Drizzle), per organisation, with history; in the static preview in browser storage; deadlines via `/api/deadlines`, shown under Fristen and in reports.
 - Business rules: workflow Planned → In preparation → Conducted → Closed with checked transitions; `engine.ts` rates each entry (verdict, reasons, citations); `engine.ts` derives the deadlines.
 
-**Legal basis.** ISO 27001 Kap. 9.2, ISO 42001 Kap. 9.2.
+**Legal basis.** ISO 19011 Kap. 5, 6, 7, Anhang A.16; ISO 27001 and 42001 Kap. 9.2.
 
 **Review.** Part of the audit suite.
 
@@ -64,19 +67,19 @@
 
 **Business need.** Reusable question sets per audit topic.
 
-**What it does.** Topics per audit with question sets for GDPR, TOMs, data subject rights, processing on behalf, breaches, AI Act, ISMS and AIMS, plus samples, interview notes, evidence and result.
+**What it does.** Topics per audit with question sets for GDPR, TOMs, data subject rights, processing on behalf, breaches, AI Act, ISO 27001 (ISMS) and ISO 42001 (AIMS). Each question of the chosen set is rated on its own (yes, no, not applicable) with a note and a due date; a "no" with a due date becomes a deadline, and the result lists every question not met. Sampling records how the sample was drawn (judgement or statistical, ISO 19011 annex A.6) and its size.
 
-**What you fill in.** Sections: Topic; Review.
+**What you fill in.** Sections: Topic; Template questions; Review.
 
 **What you get.** A saved entry with history, its own rating, print.
 
 **Technology.**
 
-- Frontend: generic record UI (`RecordForm`, record view, list) built from `src/lib/tools/pruefkatalog/definition.ts` (10 fields in 2 sections); print view.
+- Frontend: generic record UI (`RecordForm`, record view, list) built from `src/lib/tools/pruefkatalog/definition.ts` (150 fields in 3 sections: each template question with its note and due date, shown for the chosen template); print view.
 - Backend: records via `/api/records` in Postgres (Drizzle), per organisation, with history; in the static preview in browser storage.
 - Business rules: `engine.ts` rates each entry (verdict, reasons, citations).
 
-**Legal basis.** ISO 27001 Kap. 9.2, DSGVO Art. 39 Abs. 1 lit. b.
+**Legal basis.** ISO 19011 Kap. 6.4.7, Anhang A.6, ISO 27001 Kap. 9.2, DSGVO Art. 39 Abs. 1 lit. b.
 
 **Review.** Part of the audit suite.
 
@@ -88,7 +91,7 @@
 
 **Business need.** Findings need cause, action, owner, deadline and effectiveness check (ISO 10.2).
 
-**What it does.** Major and minor nonconformities, opportunities for improvement and positive findings with evidence, root cause, corrective action, deadline and effectiveness check.
+**What it does.** Major and minor nonconformities, opportunities for improvement and positive findings from internal, certification, customer or supplier audits, the management review or incidents. Each step of clause 10.2: correction (a), root cause and similar cases elsewhere (b), corrective action with owner and deadline (c), effectiveness (d) and changes to the management system (e). Whether the auditee accepts or disputes the finding (ISO 19011 6.4.10); a nonconformity from a certification audit notes the certification body's deadline (ISO/IEC 17021-1 9.4.9, 9.4.10).
 
 **What you fill in.** Sections: Finding; Correction; Effectiveness.
 
@@ -96,11 +99,11 @@
 
 **Technology.**
 
-- Frontend: generic record UI (`RecordForm`, record view, list) built from `src/lib/tools/feststellungen/definition.ts` (14 fields in 3 sections); an example entry (“Beispiel laden”); print view.
+- Frontend: generic record UI (`RecordForm`, record view, list) built from `src/lib/tools/feststellungen/definition.ts` (19 fields in 3 sections); an example entry (“Beispiel laden”); print view.
 - Backend: records via `/api/records` in Postgres (Drizzle), per organisation, with history; in the static preview in browser storage; deadlines via `/api/deadlines`, shown under Fristen and in reports; AI via the gateway `src/lib/server/ai/` (pseudonymised, per-client switch, call log).
 - Business rules: workflow Open → Action set → Implemented → Effective → Closed with checked transitions; `engine.ts` rates each entry (verdict, reasons, citations); `engine.ts` derives the deadlines.
 
-**Legal basis.** ISO 27001 Kap. 10.2, ISO 42001 Kap. 10.2.
+**Legal basis.** ISO 27001 and 42001 Kap. 10.2, ISO 19011 Kap. 6.4.8, 6.4.10.
 
 **Review.** Part of the audit suite; AI wording.
 
@@ -112,7 +115,7 @@
 
 **Business need.** Each audit ends with a report and an overall verdict.
 
-**What it does.** Report per audit with summary, overall conclusion, strengths and recommendations; audit, checklists and findings are appended and printed with it.
+**What it does.** Report per audit in the order of ISO 19011 6.5.1: objectives, scope and criteria, form (on site or remote), audit team and closing meeting, conclusion with the note that an audit rests on samples, limitations and obstacles, findings (most serious first, with the auditee's position), checklists with their answer counts and the questions not met, strengths and recommendations, disputed findings and unresolved diverging opinions, follow-up (6.7) and the next audit.
 
 **What you fill in.** Sections: Report; Distribution and approval.
 
@@ -120,11 +123,11 @@
 
 **Technology.**
 
-- Frontend: generic record UI (`RecordForm`, record view, list) built from `src/lib/tools/auditbericht/definition.ts` (10 fields in 2 sections); print view with a dedicated document layout.
+- Frontend: generic record UI (`RecordForm`, record view, list) built from `src/lib/tools/auditbericht/definition.ts` (13 fields in 2 sections); print view with a dedicated document layout.
 - Backend: records via `/api/records` in Postgres (Drizzle), per organisation, with history; in the static preview in browser storage.
 - Business rules: `engine.ts` rates each entry (verdict, reasons, citations).
 
-**Legal basis.** ISO 27001 Kap. 9.2.2, ISO 42001 Kap. 9.2.
+**Legal basis.** ISO 19011 Kap. 6.5, 6.7, ISO 27001 Kap. 9.2.2, ISO 42001 Kap. 9.2.
 
 **Review.** Part of the audit suite; prints the report.
 

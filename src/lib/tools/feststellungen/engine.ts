@@ -59,6 +59,44 @@ function assess(record: RecordView): QuestionnaireResult {
 			)
 		);
 	}
+	if (nonconformity && !isEmpty(record.data.ursache) && isEmpty(record.data.aehnliche)) {
+		notes.push(
+			L(
+				'Prüfen, ob die gleiche Abweichung an anderer Stelle besteht oder auftreten könnte, und das Ergebnis festhalten (Kap. 10.2 lit. b).',
+				'Check whether the same nonconformity exists or could occur elsewhere, and record the result (clause 10.2(b)).'
+			)
+		);
+	}
+	if (
+		nonconformity &&
+		(record.state === 'umgesetzt' || record.state === 'wirksam') &&
+		isEmpty(record.data.aenderungen)
+	) {
+		notes.push(
+			L(
+				'Festhalten, ob das Managementsystem angepasst werden musste, etwa Prozess, Risikobeurteilung oder Schulung (Kap. 10.2 lit. e).',
+				'Record whether the management system had to be changed, e.g. process, risk assessment or training (clause 10.2(e)).'
+			)
+		);
+	}
+	if (record.data.anerkannt === 'strittig') {
+		notes.push(
+			L(
+				'Strittige Feststellung: beide Sichtweisen festhalten und im Auditbericht als nicht ausgeräumte Meinungsverschiedenheit nennen (ISO 19011 Kap. 6.4.10, 6.5.1).',
+				'Disputed finding: record both views and name it in the audit report as an unresolved diverging opinion (ISO 19011 clauses 6.4.10, 6.5.1).'
+			)
+		);
+		citations.push({ law: 'ISO 19011', ref: 'Kap. 6.4.10' });
+	}
+	if (record.data.quelle === 'zertifizierung' && nonconformity) {
+		notes.push(
+			L(
+				'Abweichung aus einem Zertifizierungsaudit: Ursachenanalyse, Korrektur und Korrekturmaßnahme innerhalb der Frist der Zertifizierungsstelle vorlegen, oft höchstens 90 Tage. Bei einer wesentlichen Abweichung prüft sie die Wirksamkeit, bevor sie über das Zertifikat entscheidet.',
+				'Nonconformity from a certification audit: submit the cause analysis, correction and corrective action within the certification body’s deadline, often 90 days at most. For a major nonconformity it verifies effectiveness before deciding on the certificate.'
+			)
+		);
+		citations.push({ law: 'ISO 17021-1', ref: 'Kap. 9.4.9, 9.4.10' });
+	}
 	if (record.state === 'umgesetzt' && isEmpty(record.data.pruefen_am)) {
 		notes.push(
 			L(

@@ -12,7 +12,9 @@ const audit: RecordData = {
 	art: 'datenschutz',
 	gegenstand: 'Personalverwaltung',
 	kriterien: ['dsgvo', 'bdsg'],
-	auditoren: 'Externe DSB',
+	ziele: 'Konformität mit DSGVO und BDSG feststellen',
+	auditleiter: 'Externe DSB',
+	kompetenz: 'Auditorenschulung ISO 19011',
 	unabhaengig: 'true',
 	risiko: 'Beschäftigtendaten, hohe Menge',
 	methoden: ['dokumente', 'interviews'],
@@ -59,10 +61,37 @@ describe('Auditprogramm', () => {
 	it('moves to preparation only with scope, criteria and auditors', () => {
 		expect(
 			applyTransition(definition, view({ titel: 'X', geplant_am: '2026-11-10' }), 'vorbereitung')
-		).toMatchObject({ missing: ['gegenstand', 'kriterien', 'auditoren'] });
+		).toMatchObject({ missing: ['gegenstand', 'kriterien', 'auditleiter'] });
+		expect(
+			applyTransition(definition, view({ ...audit, unabhaengig: 'false' }), 'vorbereitung')
+		).toMatchObject({ ok: false });
 		expect(applyTransition(definition, view(audit), 'vorbereitung')).toEqual({
 			ok: true,
 			state: 'vorbereitung'
 		});
+	});
+
+	it('follows ISO 19011: objectives, team leader, competence, plan and closing meeting', () => {
+		expect(notes(audit)).not.toMatch(/Auditziele|Auditleitung|Kompetenz/);
+		const bare = notes({ ...audit, ziele: '', auditleiter: '', kompetenz: '' });
+		expect(bare).toContain('Kap. 5.5.2');
+		expect(bare).toContain('Kap. 5.5.6');
+		expect(bare).toContain('Kap. 7');
+		expect(
+			assess(audit, 'vorbereitung')
+				.notes!.map((n) => n.de)
+				.join()
+		).toContain('Kap. 6.3.2');
+		expect(
+			assess(audit, 'durchgefuehrt')
+				.notes!.map((n) => n.de)
+				.join()
+		).toContain('6.4.10');
+		expect(
+			assess({ ...audit, abschlussbesprechung: '2026-11-10' }, 'durchgefuehrt')
+				.notes!.map((n) => n.de)
+				.join()
+		).not.toContain('6.4.10');
+		expect(notes({ ...audit, form: 'remote' })).toContain('Anhang A.16');
 	});
 });

@@ -65,4 +65,37 @@ describe('Feststellungen', () => {
 			)
 		).toEqual(['wirksamkeit']);
 	});
+
+	it('follows clause 10.2 through similar cases and changes to the system', () => {
+		const open = { titel: 'X', kategorie: 'gering', sachverhalt: 'Y', ursache: 'Z' };
+		const text = (data: RecordData, state = 'offen') =>
+			engine.assess!({ state, data: validateRecord(definition, data).data })!
+				.notes!.map((n) => n.de)
+				.join('\n');
+		expect(text(open)).toContain('Kap. 10.2 lit. b');
+		expect(text({ ...open, aehnliche: 'Keine weiteren Fälle' })).not.toContain('10.2 lit. b');
+		expect(text(open, 'umgesetzt')).toContain('Kap. 10.2 lit. e');
+		expect(text({ ...open, aenderungen: 'Keine' }, 'umgesetzt')).not.toContain('10.2 lit. e');
+		expect(text({ titel: 'X', kategorie: 'hinweis', sachverhalt: 'Y' })).not.toContain('10.2');
+	});
+
+	it('records a disputed finding and the certification body’s deadline', () => {
+		const text = (data: RecordData) =>
+			engine.assess!({ state: 'offen', data: validateRecord(definition, data).data })!;
+		const disputed = text({
+			titel: 'X',
+			kategorie: 'gering',
+			sachverhalt: 'Y',
+			anerkannt: 'strittig'
+		});
+		expect(disputed.notes!.map((n) => n.de).join()).toContain('Meinungsverschiedenheit');
+		const certified = text({
+			titel: 'X',
+			kategorie: 'wesentlich',
+			sachverhalt: 'Y',
+			quelle: 'zertifizierung'
+		});
+		expect(certified.notes!.map((n) => n.de).join()).toContain('90 Tage');
+		expect(certified.citations).toContainEqual({ law: 'ISO 17021-1', ref: 'Kap. 9.4.9, 9.4.10' });
+	});
 });

@@ -15,6 +15,8 @@ export type Law =
 	| 'BetrVG'
 	| 'ISO 27001'
 	| 'ISO 42001'
+	| 'ISO 19011'
+	| 'ISO 17021-1'
 	| 'EDPB'
 	| 'DSK'
 	| 'WP29'

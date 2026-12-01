@@ -1,4 +1,5 @@
-import type { RecordToolDefinition } from '../../records/types.js';
+import { checkFields } from '../../records/checks.js';
+import type { FieldDef, RecordToolDefinition } from '../../records/types.js';
 import type { Localized } from '../types.js';
 
 const L = (de: string, en: string): Localized => ({ de, en });
@@ -228,15 +229,33 @@ export const TEMPLATES: Record<string, { label: Localized; questions: Localized[
 	}
 };
 
+/** the field of the `index`th question (from 0) of a template; stable, so never reorder questions */
+export const questionId = (template: string, index: number) => `q_${template}_${index + 1}`;
+
+/**
+ * each question of each template as a checklist point with note and due
+ * date, shown only for the template chosen: the auditor rates every
+ * requirement on its own, as ISO 19011 expects of a finding
+ */
+const QUESTION_FIELDS: FieldDef[] = Object.entries(TEMPLATES).flatMap(([template, t]) =>
+	t.questions.flatMap((question, index) =>
+		checkFields({ id: questionId(template, index), label: question }).map((field) => ({
+			...field,
+			when: (data: { vorlage?: unknown }) => data.vorlage === template
+		}))
+	)
+);
+
 /** one checklist of an audit: a topic, its questions, evidence and result */
 export const definition: RecordToolDefinition = {
 	slug: 'pruefkatalog',
-	version: 1,
+	version: 2,
 	intro: L(
-		'Ein Eintrag je Prüfthema eines Audits. Eine Vorlage liefert die Prüffragen; Stichproben, Interviewnotizen und Nachweise halten fest, worauf das Ergebnis beruht. Nicht erfüllte Anforderungen werden als Feststellung weiterverfolgt.',
-		'One entry per topic of an audit. A template supplies the questions; samples, interview notes and evidence record what the result rests on. Requirements not met are followed up as findings.'
+		'Ein Eintrag je Prüfthema eines Audits. Eine Vorlage liefert die Prüffragen, für Datenschutz, KI-Verordnung, ISO 27001 und ISO 42001; jede Frage wird einzeln mit Ja, Nein oder Entfällt bewertet, mit Notiz und Frist. Stichproben, Interviewnotizen und Nachweise halten fest, worauf das Ergebnis beruht (DIN EN ISO 19011). Nicht erfüllte Anforderungen werden als Feststellung weiterverfolgt. Die Fragen sind eigene Formulierungen mit Kapitelangabe; der Normtext selbst ist nicht wiedergegeben.',
+		'One entry per topic of an audit. A template supplies the questions, for data protection, the AI Act, ISO 27001 and ISO 42001; each question is rated on its own with yes, no or not applicable, with a note and a due date. Samples, interview notes and evidence record what the result rests on (ISO 19011). Requirements not met are followed up as findings. The questions are our own wording with clause numbers; the text of the standards is not reproduced.'
 	),
 	sources: [
+		{ law: 'ISO 19011', ref: 'Kap. 6.4.7, Anhang A.6' },
 		{ law: 'ISO 27001', ref: 'Kap. 9.2' },
 		{ law: 'DSGVO', ref: 'Art. 39 Abs. 1 lit. b' }
 	],
@@ -279,9 +298,48 @@ export const definition: RecordToolDefinition = {
 			]
 		},
 		{
+			id: 'fragen_vorlage',
+			title: L('Prüffragen der Vorlage', 'Template questions'),
+			intro: L(
+				'„Ja“, wenn die Anforderung mit Nachweis erfüllt ist; „Nein“ mit Notiz, was fehlt. Offen lassen, solange nicht geprüft.',
+				'"Yes" if the requirement is met with evidence; "No" with a note on what is missing. Leave open while not yet checked.'
+			),
+			when: (data) => typeof data.vorlage === 'string' && data.vorlage in TEMPLATES,
+			fields: QUESTION_FIELDS
+		},
+		{
 			id: 'pruefung',
 			title: L('Prüfung', 'Review'),
 			fields: [
+				{
+					id: 'stichprobe_art',
+					type: 'select',
+					label: L('Art der Stichprobe', 'Kind of sample'),
+					options: [
+						{
+							value: 'urteil',
+							label: L('Bewusste Auswahl nach Erfahrung', 'Judgement-based selection')
+						},
+						{
+							value: 'statistisch',
+							label: L('Statistische Zufallsauswahl', 'Statistical sampling')
+						}
+					],
+					help: L(
+						'Bewusste Auswahl zielt auf Risiken und Auffälligkeiten; eine statistische Auswahl erlaubt Aussagen über die Grundgesamtheit, braucht aber einen ausreichenden Umfang.',
+						'Judgement-based selection targets risks and anomalies; statistical sampling supports statements about the whole population but needs a sufficient size.'
+					),
+					cite: { law: 'ISO 19011', ref: 'Anhang A.6' }
+				},
+				{
+					id: 'stichprobe_umfang',
+					type: 'text',
+					label: L('Grundgesamtheit und Stichprobenumfang', 'Population and sample size'),
+					help: L(
+						'Z. B. „10 von 120 Personalakten 2026“.',
+						'E.g. "10 of 120 personnel files 2026".'
+					)
+				},
 				{
 					id: 'stichproben',
 					type: 'textarea',

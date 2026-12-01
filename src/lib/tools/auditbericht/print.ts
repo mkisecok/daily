@@ -4,8 +4,10 @@ import type { PrintPart, PrintRow } from '../../print/parts.js';
 import { formatValue, stateLabel } from '../../records/format.js';
 import type { Composed } from '../../records/links.js';
 import type { RecordData, RecordToolDefinition, StoredRecord } from '../../records/types.js';
+import { checkStatus } from '../../records/checks.js';
 import { fieldById } from '../../records/validate.js';
 import { text } from '../i18n.js';
+import { questionId, TEMPLATES } from '../pruefkatalog/definition.js';
 import type { Localized } from '../types.js';
 import { definition } from './definition.js';
 
@@ -48,9 +50,10 @@ export function auditHead(
 
 /**
  * the audit report in the order of ISO 19011, 6.5.1: objectives, scope and
- * criteria, the team, the conclusion, the findings (the most serious first),
- * the checklists with their result, strengths and recommendations, and the
- * next audit. The audit and its findings and checklists come composed from
+ * criteria, the team, the conclusion with the note that audits rest on
+ * samples, the findings (the most serious first), the checklists with their
+ * answers, strengths and recommendations, diverging opinions and follow-up,
+ * and the next audit. The audit and its findings and checklists come composed from
  * the report's `audit` field; without them those parts say so.
  */
 export function auditParts(
@@ -78,6 +81,8 @@ export function auditParts(
 
 	const report = record.data;
 	const own = (id: string) => field(definition, report, id);
+	/** a field that may stay empty: none is a fine answer, so it is left out rather than shown as missing */
+	const ifGiven = (id: string) => (valueOf(definition, report, id) ? [own(id)] : []);
 	const audit = composed.find((part) => part.tool.manifest.slug === 'auditprogramm');
 	const group = (slug: string) =>
 		audit?.backlinks.find((g) => g.tool.manifest.slug === slug) ?? null;
@@ -95,6 +100,7 @@ export function auditParts(
 				return [
 					row(L('Audit', 'Audit'), audit.record.title),
 					field(def, data, 'art'),
+					field(def, data, 'ziele'),
 					field(def, data, 'gegenstand'),
 					row(
 						L('Auditkriterien', 'Audit criteria'),
@@ -104,17 +110,16 @@ export function auditParts(
 					),
 					field(def, data, 'auditierte'),
 					field(def, data, 'methoden'),
+					field(def, data, 'form'),
 					when
 				];
 			})()
 		: [missing];
 
 	const team: PrintRow[] = audit
-		? [
-				field(audit.tool.definition, audit.record.data, 'auditoren'),
-				field(audit.tool.definition, audit.record.data, 'unabhaengig'),
-				field(audit.tool.definition, audit.record.data, 'ansprechpartner')
-			]
+		? ['auditleiter', 'auditoren', 'unabhaengig', 'ansprechpartner', 'abschlussbesprechung'].map(
+				(id) => field(audit.tool.definition, audit.record.data, id)
+			)
 		: [missing];
 
 	const findings = group('feststellungen');
@@ -151,6 +156,8 @@ export function auditParts(
 						[L('Anforderung', 'Requirement'), v('anforderung')],
 						[L('Sachverhalt', 'Facts'), v('sachverhalt')],
 						[L('Nachweis', 'Evidence'), v('nachweis')],
+						[L('Stellung der geprüften Stelle', 'Position of the auditee'), v('anerkannt')],
+						[L('Sicht der geprüften Stelle', 'View of the auditee'), v('stellungnahme')],
 						[L('Korrekturmaßnahme', 'Corrective action'), v('massnahme')],
 						[L('Verantwortlich', 'Responsible'), v('verantwortlich')],
 						[L('Umsetzen bis', 'Implement by'), v('frist')],
@@ -173,6 +180,13 @@ export function auditParts(
 						item.title,
 						lines(
 							[L('Bereich', 'Area'), v('bereich')],
+							[L('Vorlage', 'Template'), v('vorlage')],
+							[L('Prüffragen', 'Questions'), answers(item.data)],
+							[L('Nicht erfüllt', 'Not met'), unmet(item.data)],
+							[
+								L('Stichprobe', 'Sample'),
+								[v('stichprobe_art'), v('stichprobe_umfang')].filter(Boolean).join(', ')
+							],
 							[L('Ergebnis', 'Result'), v('ergebnis')],
 							[L('Bewertung', 'Assessment'), v('bewertung')]
 						)
@@ -181,6 +195,10 @@ export function auditParts(
 			: [row(L('Prüfkataloge', 'Checklists'), t(L('Keine angefügt.', 'None attached.')))];
 
 	const next = audit ? valueOf(audit.tool.definition, audit.record.data, 'naechstes_audit') : '';
+	const disputed = (findings?.records ?? [])
+		.filter((finding) => finding.data.anerkannt === 'strittig')
+		.map((finding) => finding.title)
+		.join(', ');
 
 	return [
 		{
@@ -196,18 +214,75 @@ export function auditParts(
 		{
 			id: 'ergebnis',
 			title: t(L('3. Gesamturteil', '3. Audit conclusion')),
-			rows: [own('gesamturteil'), own('zusammenfassung')]
+			rows: [
+				own('gesamturteil'),
+				own('zusammenfassung'),
+				...ifGiven('einschraenkungen'),
+				row(
+					L('Hinweis', 'Note'),
+					t(
+						L(
+							'Ein Audit beruht auf Stichproben der verfügbaren Informationen. Das Gesamturteil schließt nicht aus, dass Abweichungen bestehen, die nicht erfasst wurden.',
+							'An audit rests on samples of the information available. The conclusion does not rule out nonconformities that were not covered.'
+						)
+					)
+				)
+			]
 		},
 		{ id: 'feststellungen', title: t(L('4. Feststellungen', '4. Findings')), rows: findingRows },
 		{ id: 'pruefkatalog', title: t(L('5. Prüfkataloge', '5. Checklists')), rows: checklistRows },
 		{
 			id: 'empfehlungen',
 			title: t(L('6. Stärken und Empfehlungen', '6. Strengths and recommendations')),
+			rows: [own('staerken'), own('empfehlungen')]
+		},
+		{
+			id: 'folge',
+			title: t(
+				L('7. Meinungsverschiedenheiten und Folgemaßnahmen', '7. Diverging opinions and follow-up')
+			),
 			rows: [
-				own('staerken'),
-				own('empfehlungen'),
+				...(disputed ? [row(L('Strittige Feststellungen', 'Disputed findings'), disputed)] : []),
+				...ifGiven('meinungen'),
+				own('folgemassnahmen'),
 				...(next ? [row(L('Nächstes Audit', 'Next audit'), next)] : [])
 			]
 		}
 	];
+
+	/** "12 ja, 1 nein, 1 entfällt, 2 offen" for the checklist's template questions */
+	function answers(data: RecordData): string {
+		const keys = templateKeys(data);
+		if (keys.length === 0) return '';
+		const count = { ja: 0, nein: 0, entfaellt: 0, offen: 0 };
+		for (const id of keys) count[checkStatus(data[id]) ?? 'offen']++;
+		const label = (de: string, en: string) => t(L(de, en));
+		return [
+			`${count.ja} ${label('ja', 'yes')}`,
+			`${count.nein} ${label('nein', 'no')}`,
+			...(count.entfaellt ? [`${count.entfaellt} ${label('entfällt', 'not applicable')}`] : []),
+			...(count.offen ? [`${count.offen} ${label('offen', 'open')}`] : [])
+		].join(', ');
+	}
+
+	/** the questions answered "no", each on its own line with its note */
+	function unmet(data: RecordData): string {
+		const template = typeof data.vorlage === 'string' ? TEMPLATES[data.vorlage] : undefined;
+		if (!template) return '';
+		return template.questions
+			.map((question, index) => ({ question, id: questionId(String(data.vorlage), index) }))
+			.filter(({ id }) => checkStatus(data[id]) === 'nein')
+			.map(({ question, id }) => {
+				const note = data[`${id}_notiz`];
+				return `– ${t(question)}${typeof note === 'string' && note ? ` (${note})` : ''}`;
+			})
+			.join('\n');
+	}
+}
+
+/** the field ids of the checklist's template questions */
+function templateKeys(data: RecordData): string[] {
+	const key = typeof data.vorlage === 'string' ? data.vorlage : '';
+	const template = TEMPLATES[key];
+	return template ? template.questions.map((_, index) => questionId(key, index)) : [];
 }

@@ -7,7 +7,10 @@ const L = (de: string, en: string): Localized => ({ de, en });
 
 function assess(record: RecordView): QuestionnaireResult {
 	const notes: Localized[] = [];
-	const citations: LegalBasis[] = [{ law: 'ISO 27001', ref: 'Kap. 9.2.2' }];
+	const citations: LegalBasis[] = [
+		{ law: 'ISO 19011', ref: 'Kap. 6.5' },
+		{ law: 'ISO 27001', ref: 'Kap. 9.2.2' }
+	];
 
 	if (isEmpty(record.data.gesamturteil)) {
 		notes.push(L('Ein Gesamturteil festhalten.', 'Record an overall conclusion.'));
@@ -17,6 +20,18 @@ function assess(record: RecordView): QuestionnaireResult {
 			L(
 				'Empfehlungen für die Behebung der Abweichungen ergänzen.',
 				'Add recommendations for resolving the nonconformities.'
+			)
+		);
+	}
+	if (
+		!isEmpty(record.data.gesamturteil) &&
+		record.data.gesamturteil !== 'konform' &&
+		isEmpty(record.data.folgemassnahmen)
+	) {
+		notes.push(
+			L(
+				'Folgemaßnahmen festlegen: wie und bis wann die Korrekturmaßnahmen nachgewiesen oder in einem Nachaudit geprüft werden (ISO 19011 Kap. 6.7).',
+				'Set the follow-up: how and by when the corrective actions are evidenced or checked in a follow-up audit (ISO 19011 clause 6.7).'
 			)
 		);
 	}
