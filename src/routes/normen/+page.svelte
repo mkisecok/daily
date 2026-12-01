@@ -111,7 +111,7 @@
 
 <ol class="laws">
 	{#each data.laws as law (law.id)}
-		<li class="card">
+		<li class="card" data-law={law.id}>
 			<a class="name" href={resolve(localized(`/normen/${law.id}`))}>{law.law}</a>
 			<span class="full">{text(law.name)}</span>
 			<span class="count badge">{m.normen_provisions({ count: law.count })}</span>
