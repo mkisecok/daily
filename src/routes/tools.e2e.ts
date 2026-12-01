@@ -1,9 +1,7 @@
 import { expect, test } from '@playwright/test';
-import { answerAll } from './e2e-helpers.js';
+import { answerAll, keycloakSignIn } from './e2e-helpers.js';
 
 /** requires the local stack from compose.yaml; see auth.e2e.ts */
-const username = process.env.E2E_USER ?? 'test@dai-ly.de';
-const password = process.env.E2E_PASSWORD ?? 'test-dev-password';
 
 test('catalogue links every tool and lists none as planned', async ({ page }) => {
 	await page.goto('/werkzeuge');
@@ -67,9 +65,7 @@ test('AIMS gap analysis names the gap and the AI Act obligation it covers', asyn
 test('DSFA screening: answer, save, and read the verdict back', async ({ page }) => {
 	await page.goto('/werkzeuge/dsfa-schwellwert');
 	await page.getByRole('link', { name: /Anmelden, um Ergebnisse zu speichern/ }).click();
-	await page.locator('#username').fill(username);
-	await page.locator('#password').fill(password);
-	await page.locator('#kc-login').click();
+	await keycloakSignIn(page);
 	await expect(page).toHaveURL(/\/werkzeuge\/dsfa-schwellwert\/neu$/);
 
 	const questions = page.locator('fieldset');

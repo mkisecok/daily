@@ -193,8 +193,9 @@
 		Für die Anmeldung betreiben wir einen eigenen Identitätsdienst (Keycloak) unter
 		<code>auth.dai-ly.de</code> auf denselben Servern. Ein Konto wird nur auf Einladung angelegt. Dabei
 		verarbeiten wir Ihre E-Mail-Adresse, Ihren Namen und Ihr Passwort (nur als Hash gespeichert) sowie
-		auf Wunsch einen zweiten Faktor. Daily selbst speichert Ihre E-Mail-Adresse, Ihren Anzeigenamen, die
-		Sprache, den Zeitpunkt der Registrierung und der letzten Anmeldung.
+		den Schlüssel Ihrer Authenticator-App für den zweiten Faktor, der bei jeder Anmeldung verlangt wird.
+		Daily selbst speichert Ihre E-Mail-Adresse, Ihren Anzeigenamen, die Sprache, den Zeitpunkt der Registrierung
+		und der letzten Anmeldung.
 	</p>
 	<p>
 		Solange Sie angemeldet sind, speichern wir je Sitzung die Anmelde-Tokens, um Sie gegenüber dem

@@ -1,9 +1,7 @@
 import { expect, test } from '@playwright/test';
-import { choose, pickDate, chip } from './e2e-helpers.js';
+import { choose, pickDate, chip, keycloakSignIn } from './e2e-helpers.js';
 
 /** requires the local stack from compose.yaml; see auth.e2e.ts */
-const username = process.env.E2E_USER ?? 'test@dai-ly.de';
-const password = process.env.E2E_PASSWORD ?? 'test-dev-password';
 
 test('an audit report composes the audit with its checklist and findings', async ({ page }) => {
 	const stamp = Date.now();
@@ -12,9 +10,7 @@ test('an audit report composes the audit with its checklist and findings', async
 	const report = `E2E-Bericht ${stamp}`;
 
 	await page.goto('/werkzeuge/auditprogramm/eintraege?neu=1');
-	await page.locator('#username').fill(username);
-	await page.locator('#password').fill(password);
-	await page.locator('#kc-login').click();
+	await keycloakSignIn(page);
 	await expect(page).toHaveURL(/\/werkzeuge\/auditprogramm\/eintraege\?neu=1$/);
 	await page.getByLabel('Titel').fill(audit);
 	await page.getByLabel('Gegenstand und Umfang').fill('Personalverwaltung');

@@ -1,6 +1,7 @@
 import { redirect } from '@sveltejs/kit';
 import * as client from 'openid-client';
 import { getLocale } from '#lib/paraglide/runtime.js';
+import { TWO_FACTOR_ACR } from '#lib/server/auth/factor.js';
 import { getOidcConfiguration } from '#lib/server/auth/oidc.js';
 import { REDIRECT_URI, safeNextPath, storeLoginState } from '#lib/server/auth/login.js';
 import type { RequestHandler } from './$types';
@@ -23,6 +24,8 @@ export const GET: RequestHandler = async ({ url, cookies, locals }) => {
 		code_challenge: challenge,
 		code_challenge_method: 'S256',
 		state,
+		// the level with the one-time code; Keycloak asks for its set-up if the user has none
+		acr_values: TWO_FACTOR_ACR,
 		ui_locales: getLocale()
 	});
 

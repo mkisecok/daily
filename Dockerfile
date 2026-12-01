@@ -3,6 +3,7 @@
 #   app      node build                    (default)
 #   worker   node build-worker/index.js
 #   migrate  node build-worker/migrate.js
+#   keycloak node build-worker/keycloak-two-factor.js
 #
 # Configuration comes from the environment at runtime (see infra/env.prod.example).
 
@@ -22,7 +23,7 @@ RUN DATABASE_URL=postgres://build:build@127.0.0.1:1/build \
 	KEYCLOAK_CLIENT_ID=build \
 	KEYCLOAK_CLIENT_SECRET=build \
 	APP_ORIGIN=https://build.invalid \
-	sh -c 'pnpm i18n:compile && pnpm build && pnpm build:worker && pnpm build:migrate'
+	sh -c 'pnpm i18n:compile && pnpm build && pnpm build:worker && pnpm build:migrate && pnpm build:keycloak'
 RUN pnpm prune --prod --ignore-scripts
 
 FROM node:24.22-alpine AS runtime

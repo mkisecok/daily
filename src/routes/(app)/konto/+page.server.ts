@@ -1,4 +1,5 @@
 import { error, fail, redirect } from '@sveltejs/kit';
+import { KEYCLOAK_ISSUER } from '$app/env/private';
 import { accountOverview, deleteAccount, setWeeklyDigest } from '#lib/server/account.js';
 import { appMailConfig } from '#lib/server/mail-app.js';
 import { buildDeleteAccountUrl } from '#lib/server/auth/login.js';
@@ -14,7 +15,9 @@ export const load: PageServerLoad = async ({ locals }) => {
 	return {
 		account: await accountOverview(db, locals.user.id),
 		/** the deployment can send email; without SMTP the weekly email is not offered */
-		mailAvailable: appMailConfig !== null
+		mailAvailable: appMailConfig !== null,
+		/** Keycloak's own page for the password and the authenticator */
+		signInSettings: `${KEYCLOAK_ISSUER.replace(/\/$/, '')}/account/account-security/signing-in`
 	};
 };
 

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { keycloakSignIn } from './e2e-helpers.js';
 
 test('news page filters by Art and Regelwerk through the query string', async ({ page }) => {
 	await page.goto('/nachrichten?art=bussgeld');
@@ -28,9 +29,7 @@ test('news page is available in English', async ({ page }) => {
 
 test('signed-in users can bookmark and unbookmark an item', async ({ page }) => {
 	await page.goto('/auth/login?next=%2Fnachrichten');
-	await page.locator('#username').fill(process.env.E2E_USER ?? 'test@dai-ly.de');
-	await page.locator('#password').fill(process.env.E2E_PASSWORD ?? 'test-dev-password');
-	await page.locator('#kc-login').click();
+	await keycloakSignIn(page);
 	await expect(page).toHaveURL(/\/nachrichten$/);
 
 	const first = page.locator('li.item').first();

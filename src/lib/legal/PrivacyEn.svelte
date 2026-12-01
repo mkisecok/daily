@@ -181,8 +181,9 @@
 	<p>
 		For sign-in we run our own identity service (Keycloak) at <code>auth.dai-ly.de</code> on the same
 		servers. Accounts are created by invitation only. We process your email address, your name and your
-		password (stored only as a hash) and, if you wish, a second factor. Daily itself stores your email
-		address, display name, language, and when you registered and last signed in.
+		password (stored only as a hash) and the key of your authenticator app for the second factor, which
+		every sign-in requires. Daily itself stores your email address, display name, language, and when you
+		registered and last signed in.
 	</p>
 	<p>
 		While you are signed in we store the sign-in tokens for each session to identify you to the

@@ -2,8 +2,9 @@ name: Checks
 
 # Runs on every pull request what the Pages workflow runs before a deploy:
 # messages, types, lint and unit tests, then the preview end-to-end tests
-# against the static build. The two jobs report separately, so a branch rule
-# can require both.
+# against the static build. Also the database tests, and signing in through
+# a real Keycloak with the one-time code. The jobs report separately, so a
+# branch rule can require each.
 
 on:
   pull_request:
@@ -133,3 +134,86 @@ jobs:
 
       - name: Database tests
         run: pnpm test:db
+
+  signin:
+    name: Two-factor sign-in
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: daily
+          POSTGRES_PASSWORD: daily-ci-password
+          POSTGRES_DB: daily
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U daily -d daily"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      MIGRATION_DATABASE_URL: postgres://daily:daily-ci-password@localhost:5432/daily
+      APP_DB_PASSWORD: daily-app-ci-password
+      DATABASE_URL: postgres://daily_app:daily-app-ci-password@localhost:5432/daily
+      KEYCLOAK_ISSUER: http://localhost:8080/realms/daily
+      KEYCLOAK_CLIENT_ID: daily-web
+      KEYCLOAK_CLIENT_SECRET: daily-web-dev-secret
+      KEYCLOAK_ADMIN_URL: http://localhost:8080
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin-ci-password
+      # the realm is imported fresh, so the user without an authenticator can set one up
+      E2E_FRESH_REALM: '1'
+    steps:
+      - uses: actions/checkout@v7
+
+      # the realm a new installation starts from; the set-up below adds the second factor
+      - name: Start Keycloak with the development realm
+        run: >-
+          docker run -d --name keycloak -p 8080:8080
+          -e KC_BOOTSTRAP_ADMIN_USERNAME -e KC_BOOTSTRAP_ADMIN_PASSWORD
+          -v "$PWD/infra/keycloak:/opt/keycloak/data/import:ro"
+          quay.io/keycloak/keycloak:26.8.1 start-dev --import-realm
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Compile messages
+        run: pnpm i18n:compile
+
+      - name: Migrate
+        run: pnpm db:migrate
+
+      - name: Install browser
+        run: pnpm exec playwright install --with-deps chromium
+
+      # deploy.sh runs it on every deploy, so a second run must change nothing
+      - name: Make the second factor mandatory, twice
+        run: pnpm keycloak:two-factor && pnpm keycloak:two-factor
+
+      - name: Sign in with password and one-time code
+        run: pnpm exec playwright test src/routes/auth.e2e.ts
+
+      - name: Keycloak log of a failed run
+        if: failure()
+        run: docker logs keycloak 2>&1 | tail -200
+
+      - name: Keep the report of a failed run
+        if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: signin-report
+          path: |
+            playwright-report
+            test-results
+          retention-days: 7

@@ -2,7 +2,7 @@
 # service with published ports. Everything else talks over the internal
 # network. Secrets come from /opt/daily/.env (see infra/env.prod.example).
 #
-#   infra/deploy.sh          pull, migrate, start
+#   infra/deploy.sh          pull, migrate, two-factor sign-in, start
 #
 # The image is built and pushed by .github/workflows/image.yml.
 
@@ -68,6 +68,19 @@ services:
     profiles: [deploy]
     healthcheck:
       disable: true
+
+  # one-off: docker compose --profile deploy run --rm keycloak-two-factor
+  # makes the one-time code mandatory in the realm; the app refuses sign-ins without it
+  keycloak-two-factor:
+    <<: *app
+    command: ['node', 'build-worker/keycloak-two-factor.js']
+    restart: 'no'
+    profiles: [deploy]
+    environment:
+      KEYCLOAK_ADMIN_URL: http://keycloak:8080
+    healthcheck:
+      disable: true
+    depends_on: [keycloak]
 
   keycloak:
     image: quay.io/keycloak/keycloak:26.8.1

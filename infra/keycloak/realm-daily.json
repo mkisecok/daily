@@ -10,6 +10,7 @@
 	"verifyEmail": false,
 	"rememberMe": true,
 	"bruteForceProtected": true,
+	"otpPolicyCodeReusable": true,
 	"internationalizationEnabled": true,
 	"supportedLocales": ["de", "en"],
 	"defaultLocale": "de",
@@ -78,6 +79,28 @@
 			"enabled": true,
 			"firstName": "Test",
 			"lastName": "Nutzer",
+			"credentials": [
+				{
+					"type": "password",
+					"value": "test-dev-password",
+					"temporary": false
+				},
+				{
+					"type": "otp",
+					"userLabel": "E2E",
+					"secretData": "{\"value\": \"daily-e2e-totp-secret-12\"}",
+					"credentialData": "{\"subType\": \"totp\", \"digits\": 6, \"counter\": 0, \"period\": 30, \"algorithm\": \"HmacSHA1\"}"
+				}
+			],
+			"realmRoles": ["user"]
+		},
+		{
+			"username": "ohne-faktor@dai-ly.de",
+			"email": "ohne-faktor@dai-ly.de",
+			"emailVerified": true,
+			"enabled": true,
+			"firstName": "Ohne",
+			"lastName": "Faktor",
 			"credentials": [
 				{
 					"type": "password",

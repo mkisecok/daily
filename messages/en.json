@@ -779,6 +779,9 @@
 	"account_sessions": "Signed-in sessions",
 	"account_session_line": "Since {from}, ends {until}",
 	"account_sessions_note": "A session ends after 30 days or on sign-out; expired sessions are deleted daily.",
+	"account_signin_title": "Sign-in",
+	"account_signin_body": "Every sign-in needs a code from an authenticator app as well as the password, for example FreeOTP, Google Authenticator or Microsoft Authenticator. Manage the password and the authenticator in the sign-in service, also when you change phones.",
+	"account_signin_manage": "Manage sign-in",
 	"account_orgs": "Organisations",
 	"account_role_owner": "Owner",
 	"account_role_member": "Member",
@@ -1165,5 +1168,9 @@
 	"flow_legend_sensitive": "Special categories",
 	"flow_legend_warn": "Open or missing",
 	"flow_legend_transfer": "Transfer to a third country",
-	"flow_to": "on to {targets}"
+	"flow_to": "on to {targets}",
+	"auth_two_factor_title": "Sign-in without a second factor",
+	"auth_two_factor_body": "Daily requires a code from an authenticator app as well as the password at every sign-in. The sign-in service confirmed the sign-in without that code, so no session was started.",
+	"auth_two_factor_admin": "If this page appears again after signing in once more, the sign-in service is not set up for the second factor yet. Please contact whoever runs Daily.",
+	"auth_two_factor_again": "Sign in again"
 }
