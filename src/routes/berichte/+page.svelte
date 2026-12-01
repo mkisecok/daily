@@ -100,14 +100,16 @@
 		from="#27303d"
 		to="#475569"
 		eyebrow="Berichte"
-		figures={[
-			{
-				value: data.report?.sections.reduce((sum, s) => sum + s.total, 0) ?? '–',
-				label: 'Einträge'
-			},
-			{ value: data.report?.deadlines.overdue.length ?? '–', label: 'Überfällig' },
-			{ value: data.gaps.length, label: 'Lücken' }
-		]}
+		figures={stil.warm
+			? []
+			: [
+					{
+						value: data.report?.sections.reduce((sum, s) => sum + s.total, 0) ?? '–',
+						label: 'Einträge'
+					},
+					{ value: data.report?.deadlines.overdue.length ?? '–', label: 'Überfällig' },
+					{ value: data.gaps.length, label: 'Lücken' }
+				]}
 	/>
 	<div class="proto-kinds no-print" role="radiogroup" aria-label={m.reports_kind()}>
 		{#each [['gesamt', 'layout-grid'], ['datenschutz', 'shield-lock'], ['ki', 'brain'], ['audit', 'clipboard-check']] as const as [value, icon] (value)}

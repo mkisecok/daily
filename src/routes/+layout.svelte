@@ -10,6 +10,7 @@
 	import '../styles/print.css';
 	import '../styles/proto-modern.css';
 	import '../styles/proto-offen.css';
+	import '../styles/proto-warm.css';
 	import { afterNavigate } from '$app/navigation';
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';

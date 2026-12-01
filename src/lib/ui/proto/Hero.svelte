@@ -34,13 +34,21 @@
 	} = $props();
 
 	const card = $derived(
-		stil.offen ? 'offen' : ['1', '2', '3'].includes(stil.karte) ? stil.karte : 'glanz'
+		stil.warm
+			? 'warm'
+			: stil.offen
+				? 'offen'
+				: ['1', '2', '3'].includes(stil.karte)
+					? stil.karte
+					: 'glanz'
 	);
 </script>
 
 <header class="hero no-print" data-karte={card} style="--from: {from}; --to: {to};">
 	<div class="band">
-		<span class="icon"><Icon name={icon} size={card === 'glanz' ? 30 : 24} /></span>
+		<span class="icon"
+			><Icon name={icon} size={card === 'glanz' ? 30 : card === 'warm' ? 22 : 24} /></span
+		>
 		<div class="titles">
 			{#if eyebrow}<p class="eyebrow">{eyebrow}</p>{/if}
 			<h1>{title}</h1>
@@ -126,6 +134,96 @@
 			font-weight: 750;
 			line-height: 1.05;
 			letter-spacing: -0.02em;
+		}
+	}
+
+	/* ---------- warm: a soft tint of the page colour, no frame; figures as small pills ---------- */
+	[data-karte='warm'] {
+		padding: 1.5rem 1.75rem;
+		background: color-mix(in srgb, var(--to) 9%, var(--paper));
+		border-radius: 22px;
+
+		@media (max-width: 40rem) {
+			padding: 1.25rem;
+		}
+
+		& .icon {
+			width: 2.9rem;
+			height: 2.9rem;
+			color: var(--from);
+			background: color-mix(in srgb, var(--from) 15%, var(--sheet));
+			border-radius: 14px;
+		}
+
+		& .eyebrow {
+			font-weight: 600;
+			color: var(--from);
+		}
+
+		& h1 {
+			margin-top: 0.15rem;
+			font-family: var(--serif);
+			font-size: clamp(28px, 3.2vw, 36px);
+			font-weight: 650;
+			letter-spacing: -0.01em;
+			color: var(--ink);
+		}
+
+		& .intro {
+			color: var(--ink2);
+		}
+
+		& .actions :global(button:not(.quiet)),
+		& .actions :global(.button:not(.quiet)) {
+			color: #fff;
+			background: var(--from);
+			border-color: var(--from);
+			border-radius: 999px;
+		}
+
+		& .actions :global(button.quiet),
+		& .actions :global(.button.quiet) {
+			background: var(--sheet);
+			border-color: transparent;
+			border-radius: 999px;
+		}
+
+		& .figures {
+			gap: 0.5rem;
+			margin: 1rem 0 0 4.15rem;
+
+			@media (max-width: 40rem) {
+				margin-left: 0;
+			}
+
+			& li {
+				display: inline-flex;
+				align-items: baseline;
+				gap: 0.35rem;
+				padding: 0.3rem 0.85rem;
+				background: var(--sheet);
+				border-radius: 999px;
+
+				&[data-tone='alert'] {
+					background: var(--risk-high-soft);
+
+					& strong {
+						color: var(--risk-high-ink);
+					}
+				}
+			}
+
+			& strong {
+				font-size: 15px;
+				font-weight: 700;
+				letter-spacing: 0;
+				color: var(--from);
+			}
+
+			& span {
+				font-size: 13.5px;
+				color: var(--ink2);
+			}
 		}
 	}
 

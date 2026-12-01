@@ -1,0 +1,387 @@
+/*
+ * PROTOTYPE: the warm look with `?stil=warm` (html[data-stil='warm']).
+ * Between boxes and bare: soft tints instead of frames, rounded shapes,
+ * small pastel pills for what carries meaning, rows that tint on hover.
+ * Not for merging as it is.
+ */
+
+html[data-stil='warm'] {
+	/* the current page in the sidebar: a soft tinted pill */
+	& .sidebar a.current {
+		background: var(--navy-soft) !important;
+		box-shadow: none !important;
+		border-radius: 999px !important;
+		font-weight: 600 !important;
+	}
+
+	/* "only in this browser": a quiet line, not a box */
+	& .local {
+		padding: 0 !important;
+		font-size: 13px !important;
+		color: var(--ink3);
+		background: none !important;
+		border: 0 !important;
+	}
+
+	/* ---------- Nachrichten ---------- */
+	& .filterbar {
+		border-top: 0;
+		border-bottom: 0;
+
+		& .row {
+			border-bottom: 0;
+		}
+
+		& .kinds {
+			gap: 0.35rem;
+			padding: 0.35rem 0;
+
+			& li:first-child a,
+			& a {
+				min-height: 2.25rem;
+				padding: 0 0.85rem;
+				border-radius: 999px;
+
+				&:hover {
+					background: rgba(15, 118, 110, 0.07);
+				}
+
+				&[aria-current='true'] {
+					color: #0f766e;
+					background: rgba(15, 118, 110, 0.12);
+					box-shadow: none;
+				}
+			}
+		}
+	}
+
+	& .day .rail .num {
+		display: inline-grid;
+		place-items: center;
+		width: 2.9rem;
+		height: 2.9rem;
+		font-family: var(--sans);
+		font-size: 22px;
+		font-weight: 700;
+		color: #0f766e;
+		background: rgba(15, 118, 110, 0.1);
+		border-radius: 50%;
+	}
+
+	& .day .item {
+		--kind: #64748b;
+		--kind-soft: rgba(100, 116, 139, 0.12);
+
+		&[data-kind='bussgeld'] {
+			--kind: #b91c1c;
+			--kind-soft: rgba(220, 38, 38, 0.1);
+		}
+
+		&[data-kind='rechtsprechung'] {
+			--kind: #6d28d9;
+			--kind-soft: rgba(124, 58, 237, 0.1);
+		}
+
+		&[data-kind='aufsicht'] {
+			--kind: #1d4ed8;
+			--kind-soft: rgba(37, 99, 235, 0.1);
+		}
+
+		&[data-kind='gesetzgebung'] {
+			--kind: #c2410c;
+			--kind-soft: rgba(234, 88, 12, 0.1);
+		}
+
+		&[data-kind='leitlinie'] {
+			--kind: #047857;
+			--kind-soft: rgba(5, 150, 105, 0.1);
+		}
+
+		& .tags a {
+			padding: 0.1rem 0.6rem;
+			font-size: 12.5px;
+			font-weight: 600;
+			color: var(--kind);
+			background: var(--kind-soft);
+			border-radius: 999px;
+		}
+
+		& .tags .sep {
+			display: none;
+		}
+	}
+
+	/* ---------- Normen ---------- */
+	& .search .field {
+		padding: 0;
+		background: none;
+		border: 0;
+		box-shadow: none;
+
+		& input {
+			min-height: 3.1rem;
+			padding-left: 1.1rem;
+			font-size: 16px;
+			background: color-mix(in srgb, #6d28d9 6%, var(--sheet));
+			border: 1px solid transparent;
+			border-radius: 999px;
+
+			&:focus {
+				background: var(--sheet);
+				border-color: #6d28d9;
+				box-shadow: 0 0 0 4px rgba(109, 40, 217, 0.12);
+			}
+		}
+	}
+
+	& ol.laws {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 0.25rem;
+		margin-top: 1.5rem;
+
+		& > li {
+			display: grid;
+			grid-template-columns: 7.5rem minmax(0, 1fr) auto;
+			align-items: center;
+			gap: 0.25rem 1.25rem;
+			min-height: 0;
+			padding: 0.8rem 1rem;
+			background: none;
+			border: 0;
+			border-radius: 16px;
+			box-shadow: none;
+			transition: background-color 0.15s ease;
+
+			@media (max-width: 40rem) {
+				grid-template-columns: minmax(0, 1fr);
+			}
+
+			&:hover {
+				background: var(--sheet);
+			}
+
+			& .name {
+				justify-self: start;
+				padding: 0.2rem 0.75rem;
+				font-family: var(--sans);
+				font-size: 15px;
+				font-weight: 700;
+				color: #6d28d9;
+				background: rgba(109, 40, 217, 0.1);
+				border-radius: 999px;
+
+				&::after {
+					content: '';
+					position: absolute;
+					inset: 0;
+				}
+			}
+
+			& .full {
+				font-family: var(--serif);
+				font-size: 17px;
+				color: var(--ink);
+			}
+
+			& .count {
+				font-size: 12.5px;
+				color: var(--ink3);
+				background: none;
+				border: 0;
+			}
+		}
+	}
+
+	/* ---------- Fristen ---------- */
+	& .deadlines {
+		gap: 1.75rem;
+
+		& .group-title {
+			font-family: var(--sans);
+			font-size: 14px;
+			font-weight: 650;
+			letter-spacing: 0.02em;
+			text-transform: none;
+			color: var(--ink2);
+		}
+
+		& .group[data-urgency='overdue'] .group-title {
+			color: #be123c;
+		}
+
+		& ol {
+			display: grid;
+			gap: 0.15rem;
+			background: none;
+			border: 0;
+			border-radius: 0;
+			box-shadow: none;
+		}
+
+		& li {
+			--due: #1d4ed8;
+			--due-soft: rgba(37, 99, 235, 0.09);
+
+			border-bottom: 0;
+			border-radius: 16px;
+
+			&:hover {
+				background: var(--sheet);
+			}
+
+			&[data-urgency='overdue'] {
+				--due: #be123c;
+				--due-soft: rgba(225, 29, 72, 0.1);
+			}
+
+			&[data-urgency='soon'] {
+				--due: #b45309;
+				--due-soft: rgba(245, 158, 11, 0.14);
+			}
+
+			& .due {
+				justify-self: start;
+				padding: 0.3rem 0.7rem;
+				background: var(--due-soft);
+				border-radius: 12px;
+			}
+
+			& .date {
+				font-weight: 700;
+				color: var(--due);
+			}
+
+			& .time {
+				color: var(--due);
+				opacity: 0.75;
+			}
+
+			& .label {
+				font-size: 15.5px;
+				font-weight: 600;
+			}
+		}
+	}
+
+	/* ---------- Notizen: one soft hint with the ways to start ---------- */
+	& .proto-start {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.75rem 2rem;
+		padding: 1.4rem 1.6rem;
+		list-style: none;
+		background: rgba(245, 158, 11, 0.08);
+		border-radius: 22px;
+
+		& a,
+		& button {
+			display: grid;
+			grid-template-columns: auto minmax(0, 1fr);
+			column-gap: 0.75rem;
+			align-items: center;
+			padding: 0;
+			font: inherit;
+			color: var(--ink);
+			text-align: left;
+			text-decoration: none;
+			background: none;
+			border: 0;
+			cursor: pointer;
+
+			& .ico {
+				grid-row: span 2;
+				display: inline-grid;
+				place-items: center;
+				width: 2.6rem;
+				height: 2.6rem;
+				color: #b45309;
+				background: var(--sheet);
+				border-radius: 50%;
+			}
+
+			& strong {
+				font-size: 15.5px;
+				font-weight: 650;
+			}
+
+			& span:last-child {
+				max-width: 26ch;
+				font-size: 13px;
+				color: var(--ink2);
+			}
+
+			&:hover strong {
+				color: #b45309;
+			}
+		}
+	}
+
+	/* ---------- Berichte: a soft segmented control ---------- */
+	& .proto-kinds {
+		display: inline-flex;
+		flex-wrap: wrap;
+		gap: 0.25rem;
+		margin-bottom: 1.5rem;
+		padding: 0.3rem;
+		background: color-mix(in srgb, #27303d 7%, var(--paper));
+		border-radius: 999px;
+
+		& button {
+			display: inline-flex;
+			gap: 0.45rem;
+			align-items: center;
+			min-height: 2.5rem;
+			padding: 0 1rem;
+			font: inherit;
+			font-size: 14px;
+			color: var(--ink2);
+			background: none;
+			border: 0;
+			border-radius: 999px;
+			cursor: pointer;
+
+			& .ico {
+				display: inline-flex;
+				opacity: 0.8;
+			}
+
+			& .ico svg {
+				width: 16px;
+				height: 16px;
+			}
+
+			& strong {
+				font-weight: 500;
+			}
+
+			&:hover {
+				color: var(--ink);
+			}
+
+			&[aria-checked='true'] {
+				color: var(--ink);
+				background: var(--sheet);
+				box-shadow: 0 1px 4px rgba(28, 27, 25, 0.12);
+
+				& strong {
+					font-weight: 650;
+				}
+			}
+		}
+	}
+
+	& .settings.card {
+		padding: 0;
+		background: none;
+		border: 0;
+		box-shadow: none;
+	}
+
+	& .settings .toolbar button {
+		color: #fff;
+		background: #27303d;
+		border-color: #27303d;
+		border-radius: 999px;
+	}
+}

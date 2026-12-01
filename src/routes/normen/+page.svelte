@@ -56,13 +56,15 @@
 		from="#4c1d95"
 		to="#8b5cf6"
 		eyebrow="Gesetze im Wortlaut"
-		figures={[
-			{ value: data.laws.length, label: 'Gesetze' },
-			{
-				value: data.laws.reduce((sum, law) => sum + law.count, 0).toLocaleString('de-DE'),
-				label: 'Vorschriften'
-			}
-		]}
+		figures={stil.warm
+			? []
+			: [
+					{ value: data.laws.length, label: 'Gesetze' },
+					{
+						value: data.laws.reduce((sum, law) => sum + law.count, 0).toLocaleString('de-DE'),
+						label: 'Vorschriften'
+					}
+				]}
 	/>
 {:else}
 	<PageHeader title={m.nav_norms()} description={m.normen_intro()} />

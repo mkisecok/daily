@@ -144,12 +144,14 @@
 		from="#0f5e57"
 		to="#14b8a6"
 		eyebrow="Heute aktuell"
-		figures={[
-			{ value: data.items.length, label: 'Meldungen' },
-			...kindOptions
-				.slice(0, 4)
-				.map((tag) => ({ value: kindCounts.get(tag) ?? 0, label: label(tag) }))
-		]}
+		figures={stil.warm
+			? []
+			: [
+					{ value: data.items.length, label: 'Meldungen' },
+					...kindOptions
+						.slice(0, 4)
+						.map((tag) => ({ value: kindCounts.get(tag) ?? 0, label: label(tag) }))
+				]}
 	/>
 {:else}
 	<PageHeader title={m.nav_feed()} description={m.feed_intro()} />
