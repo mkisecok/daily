@@ -4,7 +4,7 @@ import type { DeadlineSpec, RecordEngine, RecordView } from '../../records/types
 import { isEmpty } from '../../records/validate.js';
 import { checklist, gapReasons, inScope, openNote } from '../_shared/occasion.js';
 import type { LegalBasis, Localized, QuestionnaireResult, Reason } from '../types.js';
-import { BLOCKS, definition } from './definition.js';
+import { BLOCKS, CERTIFICATION, definition } from './definition.js';
 
 const L = (de: string, en: string): Localized => ({ de, en });
 
@@ -34,6 +34,18 @@ function deadlines(record: RecordView): DeadlineSpec[] {
 			cite: { law: 'ISO 27001', ref: 'Kap. 10.2' }
 		});
 	}
+	const expiry = str(record, 'zertifikat_bis');
+	if (expiry && inScope(record.data, CERTIFICATION)) {
+		specs.push({
+			kind: 'zertifikat',
+			label: L(
+				'Zertifikat läuft ab: Rezertifizierung muss vorher abgeschlossen sein',
+				'Certificate expires: recertification must be completed before'
+			),
+			dueAt: dayAt(expiry),
+			cite: { law: 'ISO 17021-1', ref: 'Kap. 9.6.3' }
+		});
+	}
 	const applies = new Set(checklist(record.data, BLOCKS).points.map(({ item }) => item.id));
 	specs.push(...gapDeadlines(definition, record, (field) => applies.has(field.id)));
 	return specs;
@@ -43,8 +55,9 @@ function deadlines(record: RecordView): DeadlineSpec[] {
 function assess(record: RecordView): QuestionnaireResult {
 	const data = record.data;
 	const citations: LegalBasis[] = [{ law: 'DSGVO', ref: 'Art. 5 Abs. 2, Art. 24 Abs. 1' }];
-	if (inScope(data, ['iso27001', 'iso42001'])) {
+	if (inScope(data, CERTIFICATION)) {
 		citations.push({ law: 'ISO 27001', ref: 'Kap. 9.2, 9.3, 10.2' });
+		citations.push({ law: 'ISO 17021-1', ref: 'Kap. 9.3, 9.6' });
 	}
 	if (inScope(data, ['kunde'])) citations.push({ law: 'DSGVO', ref: 'Art. 28 Abs. 3 lit. h' });
 	const notes: Localized[] = [];
@@ -77,6 +90,26 @@ function assess(record: RecordView): QuestionnaireResult {
 		);
 	}
 
+	if (inScope(data, CERTIFICATION) && data.stufe === 'stufe2') {
+		notes.push(
+			L(
+				'Stufe 2 setzt eine abgeschlossene Stufe 1 voraus: deren offene Punkte vorher klären, sonst kann die Zertifizierungsstelle Stufe 2 verschieben.',
+				'Stage 2 requires a completed stage 1: settle its open points first, or the certification body may postpone stage 2.'
+			)
+		);
+	}
+	if (
+		inScope(data, CERTIFICATION) &&
+		data.stufe === 'rezertifizierung' &&
+		isEmpty(data.zertifikat_bis)
+	) {
+		notes.push(
+			L(
+				'Das Ablaufdatum des Zertifikats eintragen: Die Rezertifizierung muss vorher abgeschlossen sein.',
+				'Enter the certificate’s expiry date: recertification must be completed before it.'
+			)
+		);
+	}
 	const open = openNote(state.open);
 	if (open) notes.push(open);
 

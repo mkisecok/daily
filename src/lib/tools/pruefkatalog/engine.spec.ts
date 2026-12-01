@@ -2,12 +2,22 @@ import { describe, expect, it } from 'vitest';
 import type { RecordData } from '../../records/types.js';
 import { validateRecord } from '../../records/validate.js';
 import { definition, engine, TEMPLATES } from './engine.js';
+import { questionId } from './definition.js';
 
-const assess = (data: RecordData) =>
-	engine.assess!({ state: null, data: validateRecord(definition, data).data })!;
+const view = (data: RecordData) => ({ state: null, data: validateRecord(definition, data).data });
+const assess = (data: RecordData) => engine.assess!(view(data))!;
+const notes = (data: RecordData) =>
+	assess(data)
+		.notes!.map((n) => n.de)
+		.join('\n');
+/** every question of a template answered `answer` */
+const answered = (template: string, answer: string): RecordData =>
+	Object.fromEntries(
+		TEMPLATES[template]!.questions.map((_, i) => [questionId(template, i), answer])
+	);
 
 describe('Prüfkatalog', () => {
-	it('offers question sets for each topic', () => {
+	it('offers question sets for data protection, the AI Act and the ISO management systems', () => {
 		expect(Object.keys(TEMPLATES)).toEqual([
 			'dsgvo',
 			'tom',
@@ -15,17 +25,99 @@ describe('Prüfkatalog', () => {
 			'auftragsverarbeitung',
 			'datenpannen',
 			'kivo',
+			'hs',
+			'iso9001',
+			'iso14001',
+			'iso45001',
+			'iso50001',
+			'iso22301',
 			'isms',
 			'aims'
 		]);
 		expect(Object.values(TEMPLATES).every((t) => t.questions.length >= 4)).toBe(true);
+		// the shared clauses cover 4 to 10 and the 2024 climate amendment
+		const shared = TEMPLATES.hs!.questions.map((q) => q.de).join(' ');
+		for (const clause of [
+			'4.1',
+			'4.2',
+			'4.3',
+			'5.1',
+			'6.1',
+			'6.2',
+			'7.5',
+			'8.1',
+			'9.1',
+			'9.2',
+			'9.3',
+			'10.2'
+		]) {
+			expect(shared).toContain(`Kap. ${clause}`);
+		}
+		expect(shared).toContain('Klimawandel');
 	});
 
-	it('lists the template questions as the checklist', () => {
-		const result = assess({ titel: 'TOM', vorlage: 'tom' });
-		expect(result.notesTitle?.de).toBe('Prüffragen der Vorlage');
-		expect(result.notes).toEqual(TEMPLATES.tom.questions);
-		expect(result.outcome).toBe('offen');
+	it('shows only the chosen template’s questions, each with note and due date', () => {
+		const visible = (data: RecordData) =>
+			definition.sections
+				.filter((s) => !s.when || s.when(data))
+				.flatMap((s) => s.fields)
+				.filter((f) => !f.when || f.when(data))
+				.map((f) => f.id);
+		expect(visible({ vorlage: 'iso9001' })).toEqual(
+			expect.arrayContaining(['q_iso9001_1', 'q_iso9001_1_notiz', 'q_iso9001_1_frist'])
+		);
+		expect(visible({ vorlage: 'iso9001' }).some((id) => id.startsWith('q_tom_'))).toBe(false);
+		expect(visible({}).some((id) => id.startsWith('q_'))).toBe(false);
+	});
+
+	it('lists each question answered "no" with its note, and counts the open ones', () => {
+		const result = assess({
+			titel: 'TOM',
+			vorlage: 'tom',
+			...answered('tom', 'ja'),
+			q_tom_4: 'nein',
+			q_tom_4_notiz: 'Kein Wiederherstellungstest seit 2024',
+			q_tom_6: ''
+		});
+		expect(result).toMatchObject({ verdict: 'positive', outcome: 'offen' });
+		expect(result.headline.de).toBe('Prüfung offen, 1 Anforderung nicht erfüllt.');
+		expect(result.reasons).toEqual([
+			expect.objectContaining({
+				questionId: 'q_tom_4',
+				text: expect.objectContaining({
+					de: expect.stringContaining('Kein Wiederherstellungstest seit 2024')
+				})
+			})
+		]);
+		expect(result.notes!.map((n) => n.de)).toEqual(
+			expect.arrayContaining(['1 von 7 Prüffragen sind noch offen.'])
+		);
+	});
+
+	it('says when the overall result contradicts the answers', () => {
+		const data = {
+			titel: 'X',
+			vorlage: 'hs',
+			...answered('hs', 'ja'),
+			q_hs_13: 'nein',
+			ergebnis: 'erfuellt',
+			nachweise: 'Protokoll Managementbewertung'
+		};
+		expect(notes(data)).toContain('obwohl Prüffragen nicht erfüllt sind');
+		expect(assess(data).verdict).toBe('conditional');
+	});
+
+	it('dates a question answered "no" that has a due date', () => {
+		const deadlines = engine.deadlines!(
+			view({ vorlage: 'iso45001', q_iso45001_2: 'nein', q_iso45001_2_frist: '2027-01-31' })
+		);
+		expect(deadlines.map((d) => d.kind)).toEqual(['luecke-q_iso45001_2']);
+		// answers to another template, left from before a change, are no deadline
+		expect(
+			engine.deadlines!(
+				view({ vorlage: 'hs', q_iso45001_2: 'nein', q_iso45001_2_frist: '2027-01-31' })
+			)
+		).toEqual([]);
 	});
 
 	it('grades the result and asks for evidence', () => {
@@ -40,13 +132,18 @@ describe('Prüfkatalog', () => {
 		expect(assess({ titel: 'X', ergebnis: 'erfuellt', stichproben: '5 Akten' }).verdict).toBe(
 			'negative'
 		);
-	});
-
-	it('accepts written evidence in place of samples', () => {
 		expect(assess({ titel: 'X', ergebnis: 'erfuellt', nachweise: 'Richtlinie v3' })).toMatchObject({
 			verdict: 'negative',
 			outcome: 'erfuellt'
 		});
+	});
+
+	it('asks how the sample was drawn and, if statistical, its size', () => {
+		expect(notes({ titel: 'X', stichproben: '10 Akten' })).toContain('wie die Stichprobe gezogen');
+		expect(notes({ titel: 'X', stichprobe_art: 'statistisch' })).toContain('Grundgesamtheit');
+		expect(
+			notes({ titel: 'X', stichprobe_art: 'statistisch', stichprobe_umfang: '30 von 400' })
+		).not.toContain('Grundgesamtheit');
 	});
 
 	it('asks for a template or own questions while nothing is chosen', () => {
@@ -54,11 +151,6 @@ describe('Prüfkatalog', () => {
 		expect(result).toMatchObject({ verdict: 'conditional', outcome: 'offen' });
 		expect(result.notes).toEqual([]);
 		expect(result.explanation.de).toContain('Vorlage wählen');
-	});
-
-	it('keeps the template questions whatever the result, and cites ISO 27001 9.2', () => {
-		const result = assess({ titel: 'X', vorlage: 'dsgvo', ergebnis: 'nicht_erfuellt' });
-		expect(result.notes).toEqual(TEMPLATES.dsgvo.questions);
-		expect(result.citations).toEqual([{ law: 'ISO 27001', ref: 'Kap. 9.2' }]);
+		expect(result.citations!.map((c) => c.law)).toEqual(['ISO 19011', 'ISO 27001']);
 	});
 });

@@ -1,5 +1,5 @@
 import type { RecordData, RecordToolDefinition } from '../../records/types.js';
-import { blockSections, checklist, type Block } from '../_shared/occasion.js';
+import { blockSections, checklist, inScope, type Block } from '../_shared/occasion.js';
 import type { LegalBasis, Localized } from '../types.js';
 
 const L = (de: string, en: string): Localized => ({ de, en });
@@ -9,6 +9,13 @@ const ISO = (ref: string): LegalBasis => ({ law: 'ISO 27001', ref });
 export const SCOPES = [
 	{ value: 'iso27001', label: L('Zertifizierung nach ISO 27001', 'Certification to ISO 27001') },
 	{ value: 'iso42001', label: L('Zertifizierung nach ISO 42001', 'Certification to ISO 42001') },
+	{
+		value: 'iso_andere',
+		label: L(
+			'Zertifizierung nach einer anderen ISO-Managementsystemnorm (z. B. ISO 9001, 14001, 45001, 50001, 22301)',
+			'Certification to another ISO management system standard (e.g. ISO 9001, 14001, 45001, 50001, 22301)'
+		)
+	},
 	{
 		value: 'kunde',
 		label: L('Ein Kunde prüft uns als Auftragsverarbeiter', 'A customer audits us as a processor')
@@ -25,6 +32,9 @@ export const SCOPES = [
 		)
 	}
 ];
+
+/** the scopes that are a certification by a certification body */
+export const CERTIFICATION = ['iso27001', 'iso42001', 'iso_andere'];
 
 /** the checklist from agreeing the audit to recording its findings */
 export const BLOCKS: Block[] = [
@@ -87,11 +97,20 @@ export const BLOCKS: Block[] = [
 		id: 'managementsystem',
 		title: L('Managementsystem', 'Management system'),
 		intro: L(
-			'Die Kapitelnummern sind in ISO 27001 und ISO 42001 gleich.',
-			'The clause numbers are the same in ISO 27001 and ISO 42001.'
+			'Die Kapitel 4 bis 10 sind in allen ISO-Managementsystemnormen gleich aufgebaut, etwa ISO 9001, 14001, 27001, 42001 und 45001; die Kapitelnummern gelten für jede.',
+			'Clauses 4 to 10 are built the same way in every ISO management system standard, such as ISO 9001, 14001, 27001, 42001 and 45001; the clause numbers apply to each.'
 		),
-		scope: ['iso27001', 'iso42001'],
+		scope: CERTIFICATION,
 		items: [
+			{
+				id: 'i_kontext',
+				label: L(
+					'Interne und externe Themen und interessierte Parteien bestimmt, auch ob der Klimawandel relevant ist (Änderung 2024)',
+					'Internal and external issues and interested parties determined, including whether climate change is relevant (2024 amendment)'
+				),
+				cite: ISO('Kap. 4.1, 4.2'),
+				na: false
+			},
 			{
 				id: 'i_anwendungsbereich',
 				label: L(
@@ -111,12 +130,40 @@ export const BLOCKS: Block[] = [
 				na: false
 			},
 			{
+				id: 'i_politik_ziele',
+				label: L(
+					'Politik freigegeben, messbare Ziele mit Plan, Verantwortlichen und Terminen',
+					'Policy approved, measurable objectives with plan, owners and dates'
+				),
+				cite: ISO('Kap. 5.2, 6.2'),
+				na: false
+			},
+			{
+				id: 'i_kompetenz',
+				label: L(
+					'Kompetenznachweise der Beschäftigten im Anwendungsbereich vorhanden',
+					'Competence evidence of staff in scope available'
+				),
+				cite: ISO('Kap. 7.2'),
+				na: false
+			},
+			{
 				id: 'i_soa',
 				label: L(
 					'Erklärung zur Anwendbarkeit aktuell, mit Begründung für ausgeschlossene Maßnahmen',
 					'Statement of applicability current, with reasons for excluded controls'
 				),
 				cite: ISO('Kap. 6.1.3 lit. d'),
+				scope: ['iso27001', 'iso42001'],
+				na: false
+			},
+			{
+				id: 'i_messung',
+				label: L(
+					'Ergebnisse von Überwachung, Messung und Bewertung liegen vor',
+					'Results of monitoring, measurement and evaluation available'
+				),
+				cite: ISO('Kap. 9.1'),
 				na: false
 			},
 			{
@@ -135,6 +182,15 @@ export const BLOCKS: Block[] = [
 					'Management review carried out and recorded'
 				),
 				cite: ISO('Kap. 9.3'),
+				na: false
+			},
+			{
+				id: 'i_korrektur',
+				label: L(
+					'Abweichungen mit Ursache, Korrekturmaßnahme und Wirksamkeitsnachweis dokumentiert (Werkzeug Feststellungen)',
+					'Nonconformities documented with cause, corrective action and evidence of effectiveness (findings tool)'
+				),
+				cite: ISO('Kap. 10.2'),
 				na: false
 			},
 			{
@@ -271,15 +327,16 @@ export function closingBlocked(data: RecordData): Localized | null {
 /** being audited: certification, a customer audit or an on-site visit, from agreeing the frame to the findings */
 export const definition: RecordToolDefinition = {
 	slug: 'auditvorbereitung',
-	version: 1,
+	version: 2,
 	intro: L(
-		'Ein Eintrag je Audit, bei dem wir geprüft werden: Zertifizierung, Überwachungsaudit oder Kundenaudit. Der Umfang bestimmt, welche Teile gelten. Für ein eigenes, internes Audit gibt es das Auditprogramm; für Anfragen einer Aufsichtsbehörde das Werkzeug „Anfrage der Aufsichtsbehörde“.',
-		'One entry per audit in which we are audited: certification, surveillance audit or customer audit. The scope decides which parts apply. For our own internal audits there is the audit programme; for requests from a supervisory authority, the "supervisory authority request" tool.'
+		'Ein Eintrag je Audit, bei dem wir geprüft werden: Zertifizierung nach einer ISO-Managementsystemnorm (Stufe 1, Stufe 2, Überwachungs- oder Rezertifizierungsaudit nach DIN EN ISO/IEC 17021-1) oder Kundenaudit. Der Umfang bestimmt, welche Teile gelten. Für ein eigenes, internes Audit gibt es das Auditprogramm; für Anfragen einer Aufsichtsbehörde das Werkzeug „Anfrage der Aufsichtsbehörde“.',
+		'One entry per audit in which we are audited: certification to an ISO management system standard (stage 1, stage 2, surveillance or recertification audit under ISO/IEC 17021-1) or a customer audit. The scope decides which parts apply. For our own internal audits there is the audit programme; for requests from a supervisory authority, the "supervisory authority request" tool.'
 	),
 	sources: [
 		DSGVO('Art. 5 Abs. 2, 24, 28 Abs. 3 lit. h, 32'),
 		ISO('Kap. 4.3, 6.1, 9.2, 9.3, 10.2'),
-		{ law: 'ISO 42001', ref: 'Kap. 6.1.4' }
+		{ law: 'ISO 42001', ref: 'Kap. 6.1.4' },
+		{ law: 'ISO 17021-1', ref: 'Kap. 9.3, 9.6' }
 	],
 	titleField: 'bezeichnung',
 	sections: [
@@ -312,6 +369,50 @@ export const definition: RecordToolDefinition = {
 					type: 'multiselect',
 					label: L('Was trifft zu?', 'What applies?'),
 					options: SCOPES
+				},
+				{
+					id: 'stufe',
+					type: 'select',
+					label: L('Art des Zertifizierungsaudits', 'Kind of certification audit'),
+					options: [
+						{
+							value: 'stufe1',
+							label: L('Stufe 1 (Erstzertifizierung)', 'Stage 1 (initial certification)')
+						},
+						{
+							value: 'stufe2',
+							label: L('Stufe 2 (Erstzertifizierung)', 'Stage 2 (initial certification)')
+						},
+						{
+							value: 'ueberwachung',
+							label: L('Überwachungsaudit (jährlich)', 'Surveillance audit (yearly)')
+						},
+						{
+							value: 'rezertifizierung',
+							label: L(
+								'Rezertifizierungsaudit (alle drei Jahre)',
+								'Recertification audit (every three years)'
+							)
+						},
+						{ value: 'sonder', label: L('Sonderaudit', 'Special audit') }
+					],
+					help: L(
+						'Stufe 1 prüft Dokumentation und Bereitschaft, Stufe 2 die Umsetzung vor Ort. Danach folgen zwei jährliche Überwachungsaudits und im dritten Jahr die Rezertifizierung.',
+						'Stage 1 checks documentation and readiness, stage 2 the implementation on site. Two yearly surveillance audits follow, and recertification in the third year.'
+					),
+					cite: { law: 'ISO 17021-1', ref: 'Kap. 9.3, 9.6' },
+					when: (data) => inScope(data, CERTIFICATION)
+				},
+				{
+					id: 'zertifikat_bis',
+					type: 'date',
+					label: L('Zertifikat gültig bis', 'Certificate valid until'),
+					help: L(
+						'Das Rezertifizierungsaudit muss vor Ablauf abgeschlossen sein, sonst erlischt das Zertifikat. Das Datum wird zur Frist.',
+						'The recertification audit must be completed before expiry, or the certificate lapses. The date becomes a deadline.'
+					),
+					cite: { law: 'ISO 17021-1', ref: 'Kap. 9.6.3' },
+					when: (data) => inScope(data, CERTIFICATION)
 				}
 			]
 		},
@@ -388,6 +489,8 @@ export const definition: RecordToolDefinition = {
 		pruefende_stelle: 'Zertifizierungsstelle',
 		verantwortlich: 'Informationssicherheit',
 		umfang: ['iso27001', 'vorort', 'folgeaudit'],
+		stufe: 'ueberwachung',
+		zertifikat_bis: '2028-03-31',
 		a_umfang: 'ja',
 		a_nachweise: 'ja',
 		a_vorbefunde: 'nein',

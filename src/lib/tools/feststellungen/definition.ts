@@ -9,14 +9,16 @@ export const isNonconformity = (record: RecordView) =>
 /** an audit finding with its corrective action, from recording to verified effectiveness */
 export const definition: RecordToolDefinition = {
 	slug: 'feststellungen',
-	version: 1,
+	version: 2,
 	intro: L(
-		'Ein Eintrag je Feststellung eines Audits oder einer Prüfung. Abweichungen werden mit Ursache, Korrekturmaßnahme, Verantwortlichem und Frist verfolgt, bis ihre Wirksamkeit bestätigt ist; die Fristen erscheinen unter Fristen.',
-		'One entry per finding of an audit or review. Nonconformities are tracked with cause, corrective action, owner and deadline until their effectiveness is confirmed; the deadlines appear under Deadlines.'
+		'Ein Eintrag je Feststellung eines Audits oder einer anderen Quelle, etwa eines Vorfalls oder einer Beschwerde. Abweichungen werden nach Kap. 10.2 der ISO-Managementsystemnormen verfolgt: Korrektur, Ursache, ähnliche Fälle, Korrekturmaßnahme mit Verantwortlichem und Frist, Wirksamkeit und nötige Änderungen am Managementsystem. Die Fristen erscheinen unter Fristen.',
+		'One entry per finding of an audit or another source, such as an incident or a complaint. Nonconformities are tracked under clause 10.2 of the ISO management system standards: correction, cause, similar cases, corrective action with owner and deadline, effectiveness and any changes to the management system. The deadlines appear under Deadlines.'
 	),
 	sources: [
 		{ law: 'ISO 27001', ref: 'Kap. 10.2' },
-		{ law: 'ISO 42001', ref: 'Kap. 10.2' }
+		{ law: 'ISO 42001', ref: 'Kap. 10.2' },
+		{ law: 'ISO 9001', ref: 'Kap. 10.2' },
+		{ law: 'ISO 19011', ref: 'Kap. 6.4.8, 6.4.10' }
 	],
 	titleField: 'titel',
 	sections: [
@@ -30,6 +32,31 @@ export const definition: RecordToolDefinition = {
 					label: L('Kurzbezeichnung', 'Short title'),
 					required: true,
 					listColumn: true
+				},
+				{
+					id: 'quelle',
+					type: 'select',
+					label: L('Quelle', 'Source'),
+					options: [
+						{ value: 'intern', label: L('Internes Audit', 'Internal audit') },
+						{
+							value: 'zertifizierung',
+							label: L('Zertifizierungsaudit (Third Party)', 'Certification audit (third party)')
+						},
+						{
+							value: 'kunde',
+							label: L('Kunden- oder Lieferantenaudit', 'Customer or supplier audit')
+						},
+						{ value: 'bewertung', label: L('Managementbewertung', 'Management review') },
+						{
+							value: 'vorfall',
+							label: L('Vorfall, Beschwerde oder Prüfung', 'Incident, complaint or review')
+						}
+					],
+					help: L(
+						'Abweichungen sind nach Kap. 10.2 zu behandeln, gleich woher sie kommen.',
+						'Nonconformities are handled under clause 10.2 wherever they come from.'
+					)
 				},
 				{
 					id: 'audit',
@@ -58,7 +85,27 @@ export const definition: RecordToolDefinition = {
 					help: L('Z. B. „Art. 32 Abs. 1 lit. c DSGVO“.', 'E.g. "Art. 32(1)(c) GDPR".')
 				},
 				{ id: 'sachverhalt', type: 'textarea', label: L('Sachverhalt', 'Facts'), required: true },
-				{ id: 'nachweis', type: 'textarea', label: L('Objektiver Nachweis', 'Objective evidence') }
+				{ id: 'nachweis', type: 'textarea', label: L('Objektiver Nachweis', 'Objective evidence') },
+				{
+					id: 'anerkannt',
+					type: 'select',
+					label: L('Stellung der geprüften Stelle', 'Position of the auditee'),
+					options: [
+						{ value: 'ja', label: L('Anerkannt', 'Accepted') },
+						{ value: 'strittig', label: L('Strittig', 'Disputed') }
+					],
+					help: L(
+						'Die Feststellung wird in der Abschlussbesprechung vorgestellt. Ist sie strittig, werden beide Sichtweisen festgehalten und im Bericht genannt.',
+						'The finding is presented at the closing meeting. If it is disputed, both views are recorded and named in the report.'
+					),
+					cite: { law: 'ISO 19011', ref: 'Kap. 6.4.10' }
+				},
+				{
+					id: 'stellungnahme',
+					type: 'textarea',
+					label: L('Sicht der geprüften Stelle', 'View of the auditee'),
+					when: (data) => data.anerkannt === 'strittig'
+				}
 			]
 		},
 		{
@@ -66,12 +113,35 @@ export const definition: RecordToolDefinition = {
 			title: L('Korrektur', 'Correction'),
 			fields: [
 				{
+					id: 'sofort',
+					type: 'textarea',
+					label: L('Sofortmaßnahme (Korrektur)', 'Immediate correction'),
+					help: L(
+						'Was den Fehler selbst behebt und die Folgen begrenzt, etwa Konten sperren. Beseitigt nicht die Ursache.',
+						'What fixes the error itself and limits its consequences, e.g. locking accounts. It does not remove the cause.'
+					),
+					cite: { law: 'ISO 27001', ref: 'Kap. 10.2 lit. a' }
+				},
+				{
 					id: 'ursache',
 					type: 'textarea',
 					label: L('Ursache', 'Root cause'),
-					cite: { law: 'ISO 27001', ref: 'Kap. 10.2' }
+					help: L(
+						'Warum es passiert ist, nicht wer. Methoden wie „5 Warum“ oder ein Ursache-Wirkungs-Diagramm helfen, über das Symptom hinauszukommen.',
+						'Why it happened, not who. Methods such as “5 whys” or a cause-and-effect diagram help to get past the symptom.'
+					),
+					cite: { law: 'ISO 27001', ref: 'Kap. 10.2 lit. b' }
 				},
-				{ id: 'sofort', type: 'textarea', label: L('Sofortmaßnahme', 'Immediate correction') },
+				{
+					id: 'aehnliche',
+					type: 'textarea',
+					label: L('Ähnliche Fälle', 'Similar cases'),
+					help: L(
+						'Ob die gleiche Abweichung an anderer Stelle besteht oder auftreten könnte, etwa in anderen Abteilungen, Standorten oder Systemen, und was dort geprüft wurde.',
+						'Whether the same nonconformity exists or could occur elsewhere, e.g. in other departments, sites or systems, and what was checked there.'
+					),
+					cite: { law: 'ISO 27001', ref: 'Kap. 10.2 lit. b' }
+				},
 				{ id: 'massnahme', type: 'textarea', label: L('Korrekturmaßnahme', 'Corrective action') },
 				{
 					id: 'verantwortlich',
@@ -95,7 +165,22 @@ export const definition: RecordToolDefinition = {
 				{
 					id: 'wirksamkeit',
 					type: 'textarea',
-					label: L('Ergebnis der Wirksamkeitsprüfung', 'Result of the effectiveness check')
+					label: L('Ergebnis der Wirksamkeitsprüfung', 'Result of the effectiveness check'),
+					help: L(
+						'Woran die Wirksamkeit gemessen wurde, etwa eine neue Stichprobe ohne Befund. Die bloße Umsetzung belegt sie nicht.',
+						'What effectiveness was measured by, e.g. a new sample without findings. Implementation alone does not prove it.'
+					),
+					cite: { law: 'ISO 27001', ref: 'Kap. 10.2 lit. d' }
+				},
+				{
+					id: 'aenderungen',
+					type: 'textarea',
+					label: L('Änderungen am Managementsystem', 'Changes to the management system'),
+					help: L(
+						'Was angepasst wurde, etwa Prozessbeschreibung, Risikobeurteilung oder Schulung. „Keine“, wenn nichts nötig war.',
+						'What was adjusted, e.g. process description, risk assessment or training. “None” if nothing was needed.'
+					),
+					cite: { law: 'ISO 27001', ref: 'Kap. 10.2 lit. e' }
 				}
 			]
 		}
@@ -156,6 +241,7 @@ export const definition: RecordToolDefinition = {
 	},
 	example: {
 		titel: 'Zugriffsrechte ausgeschiedener Beschäftigter (Beispiel)',
+		quelle: 'intern',
 		kategorie: 'wesentlich',
 		anforderung: 'Art. 32 Abs. 1 lit. b DSGVO; interne Richtlinie Berechtigungen',
 		sachverhalt:
@@ -164,7 +250,10 @@ export const definition: RecordToolDefinition = {
 			'Stichprobe von zehn Austritten gegen die Benutzerliste des Kundensystems vom Audittag.',
 		ursache:
 			'Die Personalabteilung meldet Austritte an die IT, aber nicht an die Fachanwendungen mit eigener Benutzerverwaltung.',
+		anerkannt: 'ja',
 		sofort: 'Die drei Konten wurden am Audittag gesperrt.',
+		aehnliche:
+			'Abgleich aller Fachanwendungen mit eigener Benutzerverwaltung: im Ticketsystem ein weiteres verwaistes Konto, ebenfalls gesperrt.',
 		massnahme:
 			'Austrittsmeldung um alle Systeme mit eigener Benutzerverwaltung erweitern; halbjährlicher Abgleich der Benutzerlisten.',
 		verantwortlich: 'Leitung IT',

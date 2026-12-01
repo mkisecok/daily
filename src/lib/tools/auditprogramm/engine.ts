@@ -45,7 +45,11 @@ function deadlines(record: RecordView): DeadlineSpec[] {
 function assess(record: RecordView): QuestionnaireResult {
 	const reasons: Reason[] = [];
 	const notes: Localized[] = [];
-	const citations: LegalBasis[] = [{ law: 'ISO 27001', ref: 'Kap. 9.2' }];
+	const citations: LegalBasis[] = [
+		{ law: 'ISO 19011', ref: 'Kap. 5.5, 6' },
+		{ law: 'ISO 27001', ref: 'Kap. 9.2' }
+	];
+	const conducted = record.state === 'durchgefuehrt' || record.state === 'abgeschlossen';
 
 	if (isEmpty(record.data.gegenstand)) {
 		reasons.push({
@@ -78,6 +82,62 @@ function assess(record: RecordView): QuestionnaireResult {
 		);
 		citations.push({ law: 'DSGVO', ref: 'Art. 28 Abs. 3 lit. h' });
 	}
+	if (isEmpty(record.data.ziele)) {
+		notes.push(
+			L(
+				'Auditziele festlegen: Was soll das Audit klären? Ziele, Umfang und Kriterien bestimmen Auditplan und Bericht (ISO 19011 Kap. 5.5.2).',
+				'Set the audit objectives: what is the audit meant to establish? Objectives, scope and criteria determine the audit plan and the report (ISO 19011 clause 5.5.2).'
+			)
+		);
+	}
+	if (isEmpty(record.data.auditleiter)) {
+		notes.push(
+			L(
+				'Eine Auditleitung benennen, die für Plan, Durchführung und Bericht verantwortlich ist (ISO 19011 Kap. 5.5.6).',
+				'Name an audit team leader responsible for the plan, the conduct and the report (ISO 19011 clause 5.5.6).'
+			)
+		);
+	}
+	if (isEmpty(record.data.kompetenz)) {
+		notes.push(
+			L(
+				'Die Kompetenz des Auditteams belegen, etwa durch Auditorenschulung und Kenntnis der Norm (ISO 19011 Kap. 7; Kap. 7.2 der Managementsystemnorm).',
+				'Evidence the audit team’s competence, e.g. auditor training and knowledge of the standard (ISO 19011 clause 7; clause 7.2 of the management system standard).'
+			)
+		);
+	}
+	if (record.state === 'vorbereitung' && isEmpty(record.data.auditplan)) {
+		notes.push(
+			L(
+				'Den Auditplan erstellen und der geprüften Stelle vorab mitteilen: Ablauf, Bereiche, Gesprächspartner, Stichprobenansatz (ISO 19011 Kap. 6.3.2).',
+				'Prepare the audit plan and send it to the auditee beforehand: schedule, areas, interviewees, sampling approach (ISO 19011 clause 6.3.2).'
+			)
+		);
+	}
+	if (conducted && isEmpty(record.data.abschlussbesprechung)) {
+		notes.push(
+			L(
+				'Die Abschlussbesprechung festhalten: Feststellungen vorgestellt, abweichende Meinungen dokumentiert (ISO 19011 Kap. 6.4.10).',
+				'Record the closing meeting: findings presented, diverging opinions documented (ISO 19011 clause 6.4.10).'
+			)
+		);
+	}
+	if (record.data.form === 'remote' || record.data.form === 'hybrid') {
+		notes.push(
+			L(
+				'Remote-Audit: vorab Technik, Zugänge und Vertraulichkeit klären; Nachweise live am Bildschirm zeigen lassen statt nur Kopien entgegenzunehmen (ISO 19011 Anhang A.16).',
+				'Remote audit: agree technology, access and confidentiality beforehand; have evidence shown live on screen rather than only receiving copies (ISO 19011 annex A.16).'
+			)
+		);
+	}
+	if (record.data.art === 'kombiniert') {
+		notes.push(
+			L(
+				'Kombiniertes Audit: Die gemeinsamen Kapitel 4 bis 10 einmal prüfen und die normspezifischen Anforderungen je System; die Kompetenz des Teams muss alle Normen abdecken.',
+				'Combined audit: check the shared clauses 4 to 10 once and the standard-specific requirements per system; the team’s competence must cover every standard.'
+			)
+		);
+	}
 	if (isEmpty(record.data.risiko)) {
 		notes.push(
 			L(
@@ -99,8 +159,8 @@ function assess(record: RecordView): QuestionnaireResult {
 		const names = CRITERIA.filter((c) => criteria.includes(c.value)).map((c) => c.label);
 		notes.push(
 			L(
-				`Prüffragen im Prüfkatalog je Kriterium anlegen: ${names.map((n) => n.de).join(', ')}.`,
-				`Create checklist questions per criterion in the audit checklist: ${names.map((n) => n.en).join(', ')}.`
+				`Je Kriterium einen Prüfkatalog anlegen; die Vorlagen enthalten die Kernfragen der Normen: ${names.map((n) => n.de).join(', ')}.`,
+				`Create an audit checklist per criterion; the templates hold the core questions of the standards: ${names.map((n) => n.en).join(', ')}.`
 			)
 		);
 	}
@@ -119,7 +179,7 @@ function assess(record: RecordView): QuestionnaireResult {
 			citations
 		};
 	}
-	return record.state === 'abgeschlossen' || record.state === 'durchgefuehrt'
+	return conducted
 		? {
 				verdict: 'negative',
 				outcome: 'durchgefuehrt',

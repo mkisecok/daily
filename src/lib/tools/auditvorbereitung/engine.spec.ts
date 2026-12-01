@@ -25,7 +25,35 @@ describe('Audit als geprüfte Stelle vorbereiten', () => {
 		expect(ids({ umfang: ['iso27001'] })).not.toContain('i_ki_folgen');
 		expect(ids({ umfang: ['iso42001'] })).toContain('i_ki_folgen');
 		expect(ids({ umfang: ['kunde'] })).toContain('k_vertrag');
-		expect(ids({ umfang: SCOPES.map((s) => s.value) })).toHaveLength(19);
+		expect(ids({ umfang: SCOPES.map((s) => s.value) })).toHaveLength(24);
+	});
+
+	it('checks the shared clauses for any ISO certification, the statement of applicability only for 27001 and 42001', () => {
+		const other = ids({ umfang: ['iso_andere'] });
+		for (const id of ['i_kontext', 'i_politik_ziele', 'i_kompetenz', 'i_messung', 'i_korrektur']) {
+			expect(other).toContain(id);
+		}
+		expect(other).not.toContain('i_soa');
+		expect(ids({ umfang: ['kunde'] })).not.toContain('i_kontext');
+	});
+
+	it('dates the certificate’s expiry and knows the certification stages', () => {
+		const certified = { umfang: ['iso_andere'], zertifikat_bis: '2028-03-31' };
+		expect(engine.deadlines!(view(certified)).map((d) => [d.kind, d.cite?.law])).toContainEqual([
+			'zertifikat',
+			'ISO 17021-1'
+		]);
+		expect(engine.deadlines!(view({ umfang: ['kunde'], zertifikat_bis: '2028-03-31' }))).toEqual(
+			[]
+		);
+		const notes = (data: RecordData) =>
+			assess(data)
+				.notes!.map((n) => n.de)
+				.join('\n');
+		expect(notes({ umfang: ['iso27001'], stufe: 'stufe2' })).toContain('Stufe 1');
+		expect(notes({ umfang: ['iso27001'], stufe: 'rezertifizierung' })).toContain(
+			'Ablaufdatum des Zertifikats'
+		);
 	});
 
 	it('treats major nonconformities as a reason and minor ones as a note', () => {

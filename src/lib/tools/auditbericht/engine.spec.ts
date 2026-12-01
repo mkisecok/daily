@@ -59,7 +59,8 @@ describe('Auditbericht', () => {
 		});
 		expect(result.outcome).toBe('entwurf');
 		expect(result.notes!.map((n) => n.de)).toEqual([
-			'Empfehlungen für die Behebung der Abweichungen ergänzen.'
+			'Empfehlungen für die Behebung der Abweichungen ergänzen.',
+			'Folgemaßnahmen festlegen: wie und bis wann die Korrekturmaßnahmen nachgewiesen oder in einem Nachaudit geprüft werden (ISO 19011 Kap. 6.7).'
 		]);
 		const withAdvice = assess({
 			titel: 'Bericht',
@@ -67,6 +68,7 @@ describe('Auditbericht', () => {
 			zusammenfassung: 's',
 			gesamturteil: 'abweichungen',
 			empfehlungen: 'Schulung',
+			folgemassnahmen: 'Nachweise bis 31.01.2027, Prüfung im nächsten Audit',
 			verteiler: 'Geschäftsführung',
 			freigegeben_am: '2026-12-01'
 		});

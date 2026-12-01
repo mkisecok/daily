@@ -473,6 +473,9 @@ test('print: an audit report prints in the order of ISO 19011 with its audit, fi
 	await page.goto('werkzeuge/pruefkatalog/eintraege/?neu=1', { waitUntil: 'networkidle' });
 	await page.locator('#field-titel').fill('Löschung in der Personalakte');
 	await choose(page.locator('#field-audit'), { label: audit });
+	await choose(page.locator('#field-vorlage'), 'dsgvo');
+	await page.locator('input[name="field-q_dsgvo_1"][value="ja"]').check();
+	await page.locator('input[name="field-q_dsgvo_5"][value="nein"]').check();
 	await choose(page.locator('#field-ergebnis'), 'teilweise');
 	await page.getByRole('button', { name: 'Speichern' }).click();
 	await expect(page).toHaveURL(/eintrag=/);
@@ -500,8 +503,15 @@ test('print: an audit report prints in the order of ISO 19011 with its audit, fi
 		'3. Gesamturteil',
 		'4. Feststellungen',
 		'5. Prüfkataloge',
-		/^6\. Stärken/
+		/^6\. Stärken/,
+		/^7\. Meinungsverschiedenheiten/
 	]);
+	// ISO 19011 6.5.1: objectives, the lead auditor and the note on sampling
+	await expect(report).toContainText('Feststellen, ob die Verarbeitung von Beschäftigtendaten');
+	await expect(report).toContainText('Auditleitung');
+	await expect(report).toContainText('beruht auf Stichproben');
+	await expect(report).toContainText('Prüffragen: 1 ja, 1 nein, 4 offen');
+	await expect(report).toContainText('Löschkonzept');
 	await expect(report).toContainText('1 × Wesentliche Abweichung');
 	await expect(report).toContainText('Zugriffsrechte ausgeschiedener Beschäftigter');
 	await expect(report).toContainText('Ergebnis: Teilweise erfüllt');
