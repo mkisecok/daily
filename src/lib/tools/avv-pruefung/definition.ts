@@ -90,20 +90,89 @@ export const CLAUSES: (FieldDef & { type: 'check' })[] = [
 	)
 ];
 
+/**
+ * one Art. 26 point. Only the contact point is optional in the law ("may"),
+ * so only it can be "not applicable".
+ */
+function jointClause(
+	id: string,
+	ref: string,
+	label: Localized,
+	na = false
+): FieldDef & { type: 'check' } {
+	return { id, type: 'check', label, cite: { law: 'DSGVO', ref }, na };
+}
+
+/** what Art. 26 requires of the arrangement between joint controllers */
+export const JOINT_CLAUSES: (FieldDef & { type: 'check' })[] = [
+	jointClause(
+		'gv_pflichten',
+		'Art. 26 Abs. 1 Satz 2',
+		L(
+			'Eine Vereinbarung legt transparent fest, wer welche Pflichten erfüllt, insbesondere die Rechte betroffener Personen und die Informationen nach Art. 13 und 14',
+			'An arrangement sets out transparently who meets which obligations, in particular data subject rights and the information under Art. 13 and 14'
+		)
+	),
+	jointClause(
+		'gv_anlaufstelle',
+		'Art. 26 Abs. 1 Satz 3',
+		L(
+			'Eine Anlaufstelle für betroffene Personen ist angegeben',
+			'A contact point for data subjects is designated'
+		),
+		true
+	),
+	jointClause(
+		'gv_rollen',
+		'Art. 26 Abs. 2 Satz 1',
+		L(
+			'Die Vereinbarung gibt die tatsächlichen Funktionen und Beziehungen gegenüber betroffenen Personen wieder',
+			'The arrangement reflects the actual roles and relationships towards data subjects'
+		)
+	),
+	jointClause(
+		'gv_wesentliches',
+		'Art. 26 Abs. 2 Satz 2',
+		L(
+			'Das Wesentliche der Vereinbarung wird betroffenen Personen zur Verfügung gestellt',
+			'The essence of the arrangement is made available to data subjects'
+		)
+	),
+	jointClause(
+		'gv_rechte',
+		'Art. 26 Abs. 3',
+		L(
+			'Die Vereinbarung hindert betroffene Personen nicht, ihre Rechte gegenüber jedem Verantwortlichen geltend zu machen',
+			'The arrangement does not stop data subjects from exercising their rights against each controller'
+		)
+	)
+];
+
+/** the counterparty is a joint controller under Art. 26, not a processor */
+export const isJoint = (data: RecordData) => data.beziehung === 'gemeinsam';
+const processor = (data: RecordData) => !isJoint(data);
+
 /** sub-processors are allowed, with either kind of authorisation */
-const subProcessors = (data: RecordData) =>
-	data.genehmigung === 'einzeln' || data.genehmigung === 'allgemein';
+export const subProcessors = (data: RecordData) =>
+	processor(data) && (data.genehmigung === 'einzeln' || data.genehmigung === 'allgemein');
+
+const said = (value: unknown) => typeof value === 'string' && value.trim() !== '';
+
+/** the processor announced a new or changed sub-processor */
+export const changeAnnounced = (data: RecordData) =>
+	subProcessors(data) && (said(data.aenderung_am) || said(data.aenderung));
 
 /** a processor contract: one record per processor and service */
 export const definition: RecordToolDefinition = {
 	slug: 'avv-pruefung',
-	version: 3,
+	version: 4,
 	intro: L(
-		'Ein Eintrag je Auftragsverarbeiter und Leistung. Die Prüfliste folgt Art. 28 Abs. 3 DSGVO; nicht erfüllte Punkte erscheinen mit ihrem Buchstaben im Ergebnis. Mit Wiedervorlage wird der Vertrag zur Frist. Steuerberater, Rechtsanwälte, Banken und Postdienste entscheiden in der Regel selbst über die Daten und sind keine Auftragsverarbeiter; für sie ist kein AVV nötig (DSK-Kurzpapier Nr. 13).',
-		'One entry per processor and service. The checklist follows Art. 28(3) GDPR; clauses not met appear with their letter in the result. A review date turns the contract into a deadline. Tax advisers, lawyers, banks and postal services usually decide on the data themselves and are not processors; they need no processor contract (DSK Kurzpapier Nr. 13).'
+		'Ein Eintrag je Auftragsverarbeiter und Leistung. Die Prüfliste folgt Art. 28 Abs. 3 DSGVO; nicht erfüllte Punkte erscheinen mit ihrem Buchstaben im Ergebnis. Mit Wiedervorlage wird der Vertrag zur Frist. Wer Zwecke und Mittel gemeinsam mit Ihnen festlegt, ist gemeinsam Verantwortlicher: dann prüft der Eintrag die Vereinbarung nach Art. 26. Steuerberater, Rechtsanwälte, Banken und Postdienste entscheiden in der Regel selbst über die Daten und sind keine Auftragsverarbeiter; für sie ist kein AVV nötig (DSK-Kurzpapier Nr. 13).',
+		'One entry per processor and service. The checklist follows Art. 28(3) GDPR; clauses not met appear with their letter in the result. A review date turns the contract into a deadline. Whoever decides purposes and means together with you is a joint controller: the entry then checks the arrangement under Art. 26. Tax advisers, lawyers, banks and postal services usually decide on the data themselves and are not processors; they need no processor contract (DSK Kurzpapier Nr. 13).'
 	),
 	sources: [
 		{ law: 'DSGVO', ref: 'Art. 28' },
+		{ law: 'DSGVO', ref: 'Art. 26' },
 		{ law: 'EDPB', ref: 'Leitlinien 07/2020' },
 		{ law: 'EDPB', ref: 'Stellungnahme 22/2024' },
 		{ law: 'DSK', ref: 'Kurzpapier Nr. 13' }
@@ -112,12 +181,32 @@ export const definition: RecordToolDefinition = {
 	sections: [
 		{
 			id: 'vertrag',
-			title: L('Auftragsverarbeiter und Leistung', 'Processor and service'),
+			title: L('Vertragspartner und Leistung', 'Counterparty and service'),
 			fields: [
+				{
+					id: 'beziehung',
+					type: 'select',
+					label: L('Rolle des Vertragspartners', 'Role of the counterparty'),
+					options: [
+						{
+							value: 'auftragsverarbeitung',
+							label: L('Auftragsverarbeiter (Art. 28)', 'Processor (Art. 28)')
+						},
+						{
+							value: 'gemeinsam',
+							label: L('Gemeinsam Verantwortlicher (Art. 26)', 'Joint controller (Art. 26)')
+						}
+					],
+					help: L(
+						'Gemeinsam verantwortlich ist, wer Zwecke und Mittel der Verarbeitung mit Ihnen gemeinsam festlegt, etwa bei einer gemeinsamen Fanpage, einem Konzern-Bewerberportal oder einer Kooperation mit gemeinsamer Kundendatei.',
+						'A joint controller decides the purposes and means of the processing together with you, for example a shared fan page, a group applicant portal or a partnership with a shared customer file.'
+					),
+					cite: { law: 'EDPB', ref: 'Leitlinien 07/2020' }
+				},
 				{
 					id: 'dienstleister',
 					type: 'text',
-					label: L('Auftragsverarbeiter', 'Processor'),
+					label: L('Vertragspartner', 'Counterparty'),
 					required: true,
 					listColumn: true
 				},
@@ -163,7 +252,8 @@ export const definition: RecordToolDefinition = {
 							)
 						}
 					],
-					cite: { law: 'DSGVO', ref: 'Art. 28 Abs. 3, 7' }
+					cite: { law: 'DSGVO', ref: 'Art. 28 Abs. 3, 7' },
+					when: processor
 				},
 				{ id: 'vertragsdatum', type: 'date', label: L('Vertrag vom', 'Contract dated') },
 				{
@@ -207,6 +297,7 @@ export const definition: RecordToolDefinition = {
 		{
 			id: 'pruefliste',
 			title: L('Prüfliste Art. 28 Abs. 3', 'Checklist Art. 28(3)'),
+			when: processor,
 			intro: L(
 				'„Ja“, wenn der Vertrag die Pflicht ausdrücklich regelt; offen lassen, solange nicht geprüft.',
 				'"Yes" if the contract covers the obligation expressly; leave open while not yet checked.'
@@ -227,8 +318,38 @@ export const definition: RecordToolDefinition = {
 			]
 		},
 		{
+			id: 'gemeinsam',
+			title: L('Vereinbarung nach Art. 26', 'Arrangement under Art. 26'),
+			intro: L(
+				'„Ja“, wenn die Vereinbarung den Punkt regelt; offen lassen, solange nicht geprüft. Beide Verantwortliche haften gegenüber betroffenen Personen, auch für den Teil des anderen (Art. 82 Abs. 4).',
+				'"Yes" if the arrangement covers the point; leave open while not yet checked. Both controllers are liable towards data subjects, also for the other’s part (Art. 82(4)).'
+			),
+			when: isJoint,
+			fields: [
+				...JOINT_CLAUSES.flatMap((c) =>
+					checkFields({ id: c.id, label: c.label, cite: c.cite, na: c.na })
+				),
+				{
+					id: 'gv_weitere',
+					type: 'boolean',
+					label: L(
+						'Auch Rechtsgrundlage, Sicherheit (Art. 32), Meldung von Datenpannen und Datenschutz-Folgenabschätzung sind verteilt',
+						'Legal basis, security (Art. 32), breach notification and data protection impact assessment are allocated as well'
+					),
+					cite: { law: 'EDPB', ref: 'Leitlinien 07/2020' }
+				},
+				{
+					id: 'gv_anlaufstelle_name',
+					type: 'text',
+					label: L('Anlaufstelle', 'Contact point'),
+					when: (data) => data.gv_anlaufstelle === 'ja'
+				}
+			]
+		},
+		{
 			id: 'unterauftrag',
 			title: L('Unterauftragsverarbeiter', 'Sub-processors'),
+			when: processor,
 			fields: [
 				{
 					id: 'genehmigung',
@@ -271,6 +392,50 @@ export const definition: RecordToolDefinition = {
 					),
 					cite: { law: 'EDPB', ref: 'Stellungnahme 22/2024' },
 					when: subProcessors
+				},
+				{
+					id: 'aenderung_am',
+					type: 'date',
+					label: L('Änderung angekündigt am', 'Change announced on'),
+					help: L(
+						'Kündigt der Auftragsverarbeiter einen neuen oder anderen Unterauftragsverarbeiter an, hier eintragen. Bei der nächsten Ankündigung überschreiben; die Historie des Eintrags behält die früheren.',
+						'When the processor announces a new or different sub-processor, enter it here. Overwrite it at the next announcement; the entry’s history keeps the earlier ones.'
+					),
+					cite: { law: 'DSGVO', ref: 'Art. 28 Abs. 2' },
+					when: subProcessors
+				},
+				{
+					id: 'aenderung',
+					type: 'textarea',
+					label: L('Angekündigte Änderung', 'Announced change'),
+					help: L(
+						'Wer kommt hinzu oder wird ersetzt, mit Sitz und Leistung.',
+						'Who is added or replaced, with location and service.'
+					),
+					when: subProcessors
+				},
+				{
+					id: 'aenderung_frist',
+					type: 'date',
+					label: L('Frist für Einspruch oder Zustimmung', 'Deadline to object or approve'),
+					help: L(
+						'Aus dem Vertrag, oft 14 oder 30 Tage ab der Ankündigung. Das Datum wird zur Frist, bis entschieden ist.',
+						'From the contract, often 14 or 30 days from the announcement. The date becomes a deadline until a decision is entered.'
+					),
+					when: changeAnnounced
+				},
+				{
+					id: 'aenderung_entscheidung',
+					type: 'select',
+					label: L('Entscheidung', 'Decision'),
+					options: [
+						{
+							value: 'zugestimmt',
+							label: L('Zugestimmt, kein Einspruch', 'Approved, no objection')
+						},
+						{ value: 'einspruch', label: L('Einspruch erhoben', 'Objection raised') }
+					],
+					when: changeAnnounced
 				}
 			]
 		},
@@ -301,7 +466,8 @@ export const definition: RecordToolDefinition = {
 						{ value: 'selbstauskunft', label: L('Selbstauskunft', 'Self-assessment') },
 						{ value: 'keiner', label: L('Kein Nachweis', 'No evidence') }
 					],
-					cite: { law: 'DSGVO', ref: 'Art. 28 Abs. 1, 5' }
+					cite: { law: 'DSGVO', ref: 'Art. 28 Abs. 1, 5' },
+					when: processor
 				},
 				{
 					id: 'nachweis_bis',
@@ -311,7 +477,8 @@ export const definition: RecordToolDefinition = {
 						'Zertifikate und Prüfberichte laufen ab; das Datum wird zur Frist.',
 						'Certificates and audit reports expire; the date becomes a deadline.'
 					),
-					when: (data) => data.garantien === 'zertifikat' || data.garantien === 'testat'
+					when: (data) =>
+						processor(data) && (data.garantien === 'zertifikat' || data.garantien === 'testat')
 				},
 				{
 					id: 'status',
@@ -337,7 +504,7 @@ export const definition: RecordToolDefinition = {
 						'Deletion or return of the data confirmed'
 					),
 					cite: { law: 'DSGVO', ref: 'Art. 28 Abs. 3 lit. g' },
-					when: (data) => data.status === 'beendet'
+					when: (data) => processor(data) && data.status === 'beendet'
 				},
 				{ id: 'geprueft_am', type: 'date', label: L('Zuletzt geprüft', 'Last reviewed') },
 				{
@@ -351,6 +518,7 @@ export const definition: RecordToolDefinition = {
 		}
 	],
 	example: {
+		beziehung: 'auftragsverarbeitung',
 		dienstleister: 'Lohnbüro Muster GmbH (Beispiel)',
 		leistung:
 			'Lohn- und Gehaltsabrechnung für alle Beschäftigten, Meldungen an Finanzamt und Sozialversicherung.',
@@ -372,6 +540,11 @@ export const definition: RecordToolDefinition = {
 		genehmigung: 'allgemein',
 		einspruch: false,
 		gleiche_pflichten: true,
+		unterauftragnehmer: 'Rechenzentrum Nord GmbH, Hamburg: Hosting der Abrechnungssoftware.',
+		aenderung_am: '2026-11-20',
+		aenderung:
+			'Druck und Versand der Lohnabrechnungen künftig durch Druckhaus Beispiel GmbH, Leipzig.',
+		aenderung_frist: '2026-12-20',
 		garantien: 'selbstauskunft',
 		status: 'nachbesserung',
 		geprueft_am: '2026-09-01',

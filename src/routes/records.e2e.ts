@@ -205,7 +205,7 @@ test('AVV-Prüfung reports a missing clause; a training refresher appears on Fri
 	await signIn(page, '/werkzeuge/avv-pruefung/eintraege?neu=1');
 	await expect(page).toHaveURL(/\/werkzeuge\/avv-pruefung\/eintraege\?neu=1$/);
 
-	await page.getByLabel('Auftragsverarbeiter', { exact: true }).fill(processor);
+	await page.getByLabel('Vertragspartner', { exact: true }).fill(processor);
 	await page.getByLabel('Leistung und Gegenstand der Verarbeitung').fill('Hosting der Website');
 	await choose(page.locator('#field-status'), 'pruefung');
 	for (const id of ['grundlagen', 'lit_a', 'lit_b', 'lit_c', 'lit_d', 'lit_e', 'lit_f', 'lit_h']) {

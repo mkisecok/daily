@@ -22,7 +22,7 @@
 	import { documentReadings } from '../readings.js';
 	import type { Suggestion } from './reading.js';
 
-	let { definition, apply }: AssistProps = $props();
+	let { definition, apply, data }: AssistProps = $props();
 
 	const reading = $derived(documentReadings[definition.slug]!);
 	const ki = $derived(definition.slug === 'ki-register');
@@ -135,81 +135,83 @@
 	}
 </script>
 
-<section class="assist card" aria-labelledby="assist-title">
-	<h2 id="assist-title"><Icon name="sparkles" size={18} /> {T.title()}</h2>
-	<p class="measure">{T.intro()}</p>
+{#if !reading.when || reading.when(data)}
+	<section class="assist card" aria-labelledby="assist-title">
+		<h2 id="assist-title"><Icon name="sparkles" size={18} /> {T.title()}</h2>
+		<p class="measure">{T.intro()}</p>
 
-	{#if phase.kind === 'review'}
-		<p class="status" role="status">
-			{m.doc_ai_found({ count: phase.suggestions.length, name: phase.name })}
-			{#if phase.replaced > 0}{m.doc_ai_pseudonymised({ count: phase.replaced })}{/if}
-		</p>
-		<ul class="suggestions">
-			{#each phase.suggestions as s (s.field)}
-				<li data-backed={s.backed}>
-					<label>
-						<input type="checkbox" bind:checked={chosen[s.field]} disabled={!s.backed} />
-						<span class="what">
-							<span class="field">{label(s.field)}</span>
-							<span class="value">{shown(s)}</span>
-						</span>
-					</label>
-					{#if s.quote}
-						<blockquote>
-							{#if s.where}<span class="where">{s.where}</span>{/if}
-							„{s.quote}“
-						</blockquote>
-					{/if}
-					{#if !s.backed}
-						<p class="unbacked"><Icon name="alert-triangle" size={14} /> {T.unbacked()}</p>
-					{/if}
-				</li>
-			{/each}
-		</ul>
-		<div class="toolbar">
-			<button type="button" onclick={take} disabled={count === 0}>
-				{m.doc_ai_apply({ count })}
-			</button>
-			<button type="button" class="quiet" onclick={() => (phase = { kind: 'idle' })}>
-				{m.doc_ai_discard()}
-			</button>
-		</div>
-	{:else}
-		{#if phase.kind === 'busy'}
-			<p class="status" role="status" aria-live="polite">{phase.text}</p>
-		{:else if phase.kind === 'error'}
-			<p class="status error" role="alert">{phase.text}</p>
-		{:else if phase.kind === 'applied'}
-			<p class="status" role="status">{m.doc_ai_applied({ count: phase.count })}</p>
-		{/if}
-		<div class="toolbar">
-			<label class="button quiet file" aria-disabled={phase.kind === 'busy'}>
-				<Icon name="file-text" size={16} />
-				{T.choose()}
-				<input
-					type="file"
-					accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-					onchange={readFile}
-					disabled={phase.kind === 'busy'}
-				/>
-			</label>
-		</div>
-		{#if reading.paste}
-			<label class="daily-label" for="assist-paste">{m.ki_ai_paste()}</label>
-			<textarea id="assist-paste" rows="4" bind:value={pasted}></textarea>
+		{#if phase.kind === 'review'}
+			<p class="status" role="status">
+				{m.doc_ai_found({ count: phase.suggestions.length, name: phase.name })}
+				{#if phase.replaced > 0}{m.doc_ai_pseudonymised({ count: phase.replaced })}{/if}
+			</p>
+			<ul class="suggestions">
+				{#each phase.suggestions as s (s.field)}
+					<li data-backed={s.backed}>
+						<label>
+							<input type="checkbox" bind:checked={chosen[s.field]} disabled={!s.backed} />
+							<span class="what">
+								<span class="field">{label(s.field)}</span>
+								<span class="value">{shown(s)}</span>
+							</span>
+						</label>
+						{#if s.quote}
+							<blockquote>
+								{#if s.where}<span class="where">{s.where}</span>{/if}
+								„{s.quote}“
+							</blockquote>
+						{/if}
+						{#if !s.backed}
+							<p class="unbacked"><Icon name="alert-triangle" size={14} /> {T.unbacked()}</p>
+						{/if}
+					</li>
+				{/each}
+			</ul>
 			<div class="toolbar">
-				<button
-					type="button"
-					class="button quiet"
-					onclick={() => ask(pasted, m.ki_ai_pasted_name())}
-					disabled={phase.kind === 'busy' || pasted.trim() === ''}
-				>
-					{m.ki_ai_read_paste()}
+				<button type="button" onclick={take} disabled={count === 0}>
+					{m.doc_ai_apply({ count })}
+				</button>
+				<button type="button" class="quiet" onclick={() => (phase = { kind: 'idle' })}>
+					{m.doc_ai_discard()}
 				</button>
 			</div>
+		{:else}
+			{#if phase.kind === 'busy'}
+				<p class="status" role="status" aria-live="polite">{phase.text}</p>
+			{:else if phase.kind === 'error'}
+				<p class="status error" role="alert">{phase.text}</p>
+			{:else if phase.kind === 'applied'}
+				<p class="status" role="status">{m.doc_ai_applied({ count: phase.count })}</p>
+			{/if}
+			<div class="toolbar">
+				<label class="button quiet file" aria-disabled={phase.kind === 'busy'}>
+					<Icon name="file-text" size={16} />
+					{T.choose()}
+					<input
+						type="file"
+						accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+						onchange={readFile}
+						disabled={phase.kind === 'busy'}
+					/>
+				</label>
+			</div>
+			{#if reading.paste}
+				<label class="daily-label" for="assist-paste">{m.ki_ai_paste()}</label>
+				<textarea id="assist-paste" rows="4" bind:value={pasted}></textarea>
+				<div class="toolbar">
+					<button
+						type="button"
+						class="button quiet"
+						onclick={() => ask(pasted, m.ki_ai_pasted_name())}
+						disabled={phase.kind === 'busy' || pasted.trim() === ''}
+					>
+						{m.ki_ai_read_paste()}
+					</button>
+				</div>
+			{/if}
 		{/if}
-	{/if}
-</section>
+	</section>
+{/if}
 
 <style>
 	.assist {
