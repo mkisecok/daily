@@ -779,6 +779,9 @@
 	"account_sessions": "Angemeldete Sitzungen",
 	"account_session_line": "Seit {from}, endet am {until}",
 	"account_sessions_note": "Eine Sitzung endet nach 30 Tagen oder beim Abmelden; abgelaufene Sitzungen werden täglich gelöscht.",
+	"account_signin_title": "Anmeldung",
+	"account_signin_body": "Jede Anmeldung braucht neben dem Passwort einen Code aus einer Authenticator-App, etwa FreeOTP, Google Authenticator oder Microsoft Authenticator. Passwort und Authenticator verwalten Sie im Anmeldedienst, auch wenn Sie das Telefon wechseln.",
+	"account_signin_manage": "Anmeldung verwalten",
 	"account_orgs": "Organisationen",
 	"account_role_owner": "Inhaber",
 	"account_role_member": "Mitglied",
@@ -1165,5 +1168,9 @@
 	"flow_legend_sensitive": "Besondere Kategorien",
 	"flow_legend_warn": "Offen oder fehlend",
 	"flow_legend_transfer": "Übermittlung ins Drittland",
-	"flow_to": "weiter an {targets}"
+	"flow_to": "weiter an {targets}",
+	"auth_two_factor_title": "Anmeldung ohne zweiten Faktor",
+	"auth_two_factor_body": "Daily verlangt bei jeder Anmeldung neben dem Passwort einen Code aus einer Authenticator-App. Der Anmeldedienst hat die Anmeldung ohne diesen Code bestätigt, deshalb wurde keine Sitzung eröffnet.",
+	"auth_two_factor_admin": "Erscheint diese Seite nach erneuter Anmeldung wieder, ist der Anmeldedienst noch nicht für den zweiten Faktor eingerichtet. Bitte wenden Sie sich an die Verwaltung von Daily.",
+	"auth_two_factor_again": "Erneut anmelden"
 }

@@ -1,4 +1,42 @@
+import { createHmac } from 'node:crypto';
 import type { Locator, Page } from '@playwright/test';
+
+/** the seeded test user in infra/keycloak/realm-daily.json, with its authenticator secret */
+export const E2E_USER = process.env.E2E_USER ?? 'test@dai-ly.de';
+const E2E_PASSWORD = process.env.E2E_PASSWORD ?? 'test-dev-password';
+const E2E_OTP_SECRET = process.env.E2E_OTP_SECRET ?? 'daily-e2e-totp-secret-12';
+
+/** the six-digit code an authenticator app shows for `key` now (RFC 6238, SHA-1, 30 s) */
+export function totp(key: Buffer, now = Date.now()): string {
+	const counter = Buffer.alloc(8);
+	counter.writeBigUInt64BE(BigInt(Math.floor(now / 30_000)));
+	const hash = createHmac('sha1', key).update(counter).digest();
+	const offset = hash[hash.length - 1]! & 0xf;
+	return String((hash.readUInt32BE(offset) & 0x7fffffff) % 1_000_000).padStart(6, '0');
+}
+
+/** the bytes of a Base32 key as Keycloak shows it for typing into an app */
+export function base32(text: string): Buffer {
+	const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+	let bits = '';
+	for (const char of text.replace(/[\s=]/g, '').toUpperCase()) {
+		bits += alphabet.indexOf(char).toString(2).padStart(5, '0');
+	}
+	const bytes = bits.match(/.{8}/g) ?? [];
+	return Buffer.from(bytes.map((byte) => parseInt(byte, 2)));
+}
+
+/**
+ * signs in on the Keycloak page the browser is on: password, then the
+ * one-time code from the test user's authenticator
+ */
+export async function keycloakSignIn(page: Page) {
+	await page.locator('#username').fill(E2E_USER);
+	await page.locator('#password').fill(E2E_PASSWORD);
+	await page.locator('#kc-login').click();
+	await page.locator('#otp').fill(totp(Buffer.from(E2E_OTP_SECRET, 'utf8')));
+	await page.locator('#kc-login').click();
+}
 
 /**
  * picks an option in a Daily dropdown. Dropdowns take the stored value like

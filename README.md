@@ -100,6 +100,12 @@ run as the owner (`MIGRATION_DATABASE_URL`). An existing `.env` needs the three 
 The imported realm contains a local test user; see `infra/keycloak/realm-daily.json`.
 Those credentials only exist on your machine.
 
+Every sign-in needs a one-time code as well as the password. `docker compose up` runs
+`keycloak-two-factor` once, which sets this up in the realm (`scripts/keycloak-two-factor.ts`;
+`pnpm keycloak:two-factor` runs it again). The test user has an authenticator already: add the key
+`MRQWS3DZFVSTEZJNORXXI4BNONSWG4TFOQWTCMQ` to an authenticator app, or let the e2e tests compute the
+code. A second user, `ohne-faktor@dai-ly.de`, has none and is asked to set one up.
+
 To browse the database, open Adminer at http://localhost:8081 (only reachable from this machine).
 Sign in with system "PostgreSQL", server `postgres`, and the user, password and database from
 `compose.yaml`. Users and logins are managed in the Keycloak admin console at

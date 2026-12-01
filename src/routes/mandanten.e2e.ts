@@ -1,9 +1,7 @@
 import { expect, test } from '@playwright/test';
-import { choose } from './e2e-helpers.js';
+import { choose, keycloakSignIn } from './e2e-helpers.js';
 
 /** requires the local stack from compose.yaml; see auth.e2e.ts */
-const username = process.env.E2E_USER ?? 'test@dai-ly.de';
-const password = process.env.E2E_PASSWORD ?? 'test-dev-password';
 
 test('client organisations keep records apart and the sidebar names the workspace', async ({
 	page
@@ -12,9 +10,7 @@ test('client organisations keep records apart and the sidebar names the workspac
 	const system = `E2E-Mandantensystem ${Date.now()}`;
 
 	await page.goto('/mandanten');
-	await page.locator('#username').fill(username);
-	await page.locator('#password').fill(password);
-	await page.locator('#kc-login').click();
+	await keycloakSignIn(page);
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Mandanten');
 	const own = page.locator('.orgs li', { hasText: 'Eigene Organisation' });
 

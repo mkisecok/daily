@@ -1,16 +1,12 @@
 import { expect, test, type Page } from '@playwright/test';
-import { answerAll, choose, pickDate, chip } from './e2e-helpers.js';
+import { answerAll, choose, pickDate, chip, keycloakSignIn } from './e2e-helpers.js';
 
 /** requires the local stack from compose.yaml; see auth.e2e.ts */
-const username = process.env.E2E_USER ?? 'test@dai-ly.de';
-const password = process.env.E2E_PASSWORD ?? 'test-dev-password';
 
 async function signIn(page: Page, path: string) {
 	await page.goto(path);
 	await expect(page).toHaveURL(/\/realms\/daily\/protocol\/openid-connect\/auth/);
-	await page.locator('#username').fill(username);
-	await page.locator('#password').fill(password);
-	await page.locator('#kc-login').click();
+	await keycloakSignIn(page);
 }
 
 /** clicks a workflow step and confirms it in the dialog */

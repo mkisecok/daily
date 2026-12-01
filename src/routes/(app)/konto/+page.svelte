@@ -71,6 +71,17 @@
 	</section>
 
 	<section class="card">
+		<h2>{m.account_signin_title()}</h2>
+		<p class="measure">{m.account_signin_body()}</p>
+		<p class="toolbar">
+			<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- Keycloak's account page, another origin -->
+			<a class="button quiet" href={data.signInSettings} target="_blank" rel="noopener noreferrer">
+				<Icon name="external-link" size={16} />{m.account_signin_manage()}
+			</a>
+		</p>
+	</section>
+
+	<section class="card">
 		<h2>{m.account_orgs()}</h2>
 		<ul class="plain orgs">
 			{#each account.organisations as org (org.id)}

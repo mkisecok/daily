@@ -1,5 +1,6 @@
 import { error, redirect } from '@sveltejs/kit';
 import * as client from 'openid-client';
+import { secondFactorUsed } from '#lib/server/auth/factor.js';
 import { getOidcConfiguration } from '#lib/server/auth/oidc.js';
 import { REDIRECT_URI, takeLoginState } from '#lib/server/auth/login.js';
 import { createSession } from '#lib/server/auth/session.js';
@@ -26,6 +27,12 @@ export const GET: RequestHandler = async ({ url, cookies }) => {
 	} catch (cause) {
 		console.error('OIDC code exchange failed', cause);
 		error(400, 'Login could not be completed.');
+	}
+
+	if (!secondFactorUsed(tokens.claims())) {
+		// the realm let a password through alone: no session, and say why
+		console.error('Sign-in refused: the ID token does not show a second factor');
+		redirect(303, '/auth/zweiter-faktor');
 	}
 
 	await createSession(cookies, tokens);

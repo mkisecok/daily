@@ -81,6 +81,18 @@ Other changes:
 - Decide on sign-up: open registration with e-mail verification, or invitation only (an admin
   creates users). For a paid or closed beta, choose invitation only:
   `registrationAllowed: false`.
+- Two-factor sign-in is mandatory. `infra/deploy.sh` runs `scripts/keycloak-two-factor.ts` (in the
+  image as `build-worker/keycloak-two-factor.js`) before starting the app:
+  - It sets the browser flow `browser-2fa`: password at level `pwd`, then a one-time code from an
+    authenticator app at level `2fa`. A user without an authenticator sets one up while signing in.
+  - The client `daily-web` asks for `2fa` and gets the `acr` claim; the app refuses any sign-in
+    whose ID token does not say `2fa` (`src/lib/server/auth/factor.ts`).
+  - It needs admin access to the realm: `KC_SETUP_CLIENT_ID` and `KC_SETUP_CLIENT_SECRET` of a
+    service account in `master` with the `daily-realm` roles `manage-realm` and `manage-clients`
+    (see `infra/env.prod.example`), or the bootstrap admin while it exists.
+  - A failed run stops the deploy before the app is replaced.
+  - Lost phone: an admin removes the user's OTP credential in Keycloak (Users → Credentials); the
+    user sets up a new one at the next sign-in.
 - The bootstrap admin (`KC_BOOTSTRAP_ADMIN_*`) is temporary:
   - Create a personal admin user in the `master` realm with OTP.
   - Delete the bootstrap admin.

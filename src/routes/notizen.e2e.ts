@@ -1,15 +1,12 @@
 import { expect, test } from '@playwright/test';
+import { keycloakSignIn } from './e2e-helpers.js';
 
 /** requires the local stack from compose.yaml; see auth.e2e.ts */
-const username = process.env.E2E_USER ?? 'test@dai-ly.de';
-const password = process.env.E2E_PASSWORD ?? 'test-dev-password';
 
 test('notes: today, Markdown with citations, a note from a provision, search', async ({ page }) => {
 	const stamp = Date.now();
 	await page.goto('/notizen');
-	await page.locator('#username').fill(username);
-	await page.locator('#password').fill(password);
-	await page.locator('#kc-login').click();
+	await keycloakSignIn(page);
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Notizen');
 
 	await page.getByRole('button', { name: 'Heutige Notiz' }).click();
