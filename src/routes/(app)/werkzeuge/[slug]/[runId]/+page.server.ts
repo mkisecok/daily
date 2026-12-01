@@ -1,6 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { and, eq } from 'drizzle-orm';
 import { db } from '#lib/server/db/index.js';
+import { asTenant } from '#lib/server/db/tenant.js';
 import { toolRuns } from '#lib/server/db/schema.js';
 import { getQuestionnaire, getTool } from '#lib/tools/registry.js';
 import type { Answers, QuestionnaireResult } from '#lib/tools/types.js';
@@ -17,12 +18,13 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	const organisationId = locals.organisation?.id;
 	if (!organisationId) error(403, 'Keine Organisation');
 
-	const run = await db
-		.select()
-		.from(toolRuns)
-		.where(and(eq(toolRuns.id, params.runId), eq(toolRuns.organisationId, organisationId)))
-		.limit(1)
-		.then((rows) => rows[0]);
+	const run = await asTenant(db, [organisationId], (tx) =>
+		tx
+			.select()
+			.from(toolRuns)
+			.where(and(eq(toolRuns.id, params.runId), eq(toolRuns.organisationId, organisationId)))
+			.limit(1)
+	).then((rows) => rows[0]);
 	if (!run) error(404, 'Durchlauf nicht gefunden');
 
 	return {

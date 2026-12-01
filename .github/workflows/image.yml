@@ -52,14 +52,16 @@ jobs:
             docker exec postgres pg_isready -U daily -d daily && break
             sleep 2
           done
+          # migrations run as the owner and let daily_app log in
           docker run --rm --network ci \
-            -e DATABASE_URL=postgres://daily:ci@postgres:5432/daily \
+            -e MIGRATION_DATABASE_URL=postgres://daily:ci@postgres:5432/daily \
+            -e APP_DB_PASSWORD=ci-app \
             daily:ci node build-worker/migrate.js
 
       - name: Start the app
         run: |
           docker run -d --name app --network ci -p 3000:3000 \
-            -e DATABASE_URL=postgres://daily:ci@postgres:5432/daily \
+            -e DATABASE_URL=postgres://daily_app:ci-app@postgres:5432/daily \
             -e KEYCLOAK_ISSUER=https://auth.example.invalid/realms/daily \
             -e KEYCLOAK_CLIENT_ID=daily-web \
             -e KEYCLOAK_CLIENT_SECRET=ci \
@@ -90,9 +92,30 @@ jobs:
       - name: Check the worker starts and purges sessions
         run: |
           docker run --rm --network ci \
-            -e DATABASE_URL=postgres://daily:ci@postgres:5432/daily \
+            -e DATABASE_URL=postgres://daily_app:ci-app@postgres:5432/daily \
             daily:ci node build-worker/index.js --once | tee worker.log || true
           grep -q 'expired sessions deleted: 0' worker.log
+
+      # tenant isolation cannot be switched off by connecting as the owner
+      - name: Check app and worker refuse the owner role
+        run: |
+          docker run -d --name app-owner --network ci \
+            -e DATABASE_URL=postgres://daily:ci@postgres:5432/daily \
+            -e KEYCLOAK_ISSUER=https://auth.example.invalid/realms/daily \
+            -e KEYCLOAK_CLIENT_ID=daily-web \
+            -e KEYCLOAK_CLIENT_SECRET=ci \
+            -e APP_ORIGIN=http://localhost:3000 \
+            -e ORIGIN=http://localhost:3000 \
+            daily:ci
+          for i in $(seq 1 30); do
+            docker logs app-owner 2>&1 | grep -q 'Daily does not start' && break
+            sleep 2
+          done
+          docker logs app-owner 2>&1 | grep 'Daily does not start'
+          docker run --rm --network ci \
+            -e DATABASE_URL=postgres://daily:ci@postgres:5432/daily \
+            daily:ci node build-worker/index.js --once > worker-owner.log 2>&1 && exit 1
+          grep 'worker does not start' worker-owner.log
 
       - name: App logs
         if: always()

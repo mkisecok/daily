@@ -57,6 +57,13 @@
       "when": 1796074660173,
       "tag": "0007_weekly_digest",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796112878886,
+      "tag": "0008_tenant_isolation",
+      "breakpoints": true
     }
   ]
 }

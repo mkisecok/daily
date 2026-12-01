@@ -15,7 +15,10 @@ function fakeDb(aiEnabled: boolean | undefined) {
 			values: async (row: Record<string, unknown>) => {
 				logged.push(row);
 			}
-		})
+		}),
+		// the log row is written where only its organisation is visible
+		execute: async () => [],
+		transaction: async (work: (tx: unknown) => unknown) => work(db)
 	} as unknown as Database;
 	return { db, logged };
 }

@@ -1,6 +1,7 @@
 import { error } from '@sveltejs/kit';
 import { and, desc, eq, sql } from 'drizzle-orm';
 import { db } from '#lib/server/db/index.js';
+import { asTenant } from '#lib/server/db/tenant.js';
 import { toolRuns } from '#lib/server/db/schema.js';
 import { getTool } from '#lib/tools/registry.js';
 import type { Localized, VerdictLevel } from '#lib/tools/types.js';
@@ -22,18 +23,20 @@ export const load: PageServerLoad = async ({ params, locals }) => {
 	if (locals.user) {
 		const organisationId = locals.organisation?.id;
 		if (organisationId) {
-			runs = await db
-				.select({
-					id: toolRuns.id,
-					createdAt: toolRuns.createdAt,
-					verdict: sql<VerdictLevel | null>`${toolRuns.verdict}`,
-					// each tool words its own result; show that, not a generic label
-					headline: sql<Localized | null>`${toolRuns.result} -> 'headline'`
-				})
-				.from(toolRuns)
-				.where(and(eq(toolRuns.organisationId, organisationId), eq(toolRuns.toolSlug, tool.slug)))
-				.orderBy(desc(toolRuns.createdAt))
-				.limit(20);
+			runs = await asTenant(db, [organisationId], (tx) =>
+				tx
+					.select({
+						id: toolRuns.id,
+						createdAt: toolRuns.createdAt,
+						verdict: sql<VerdictLevel | null>`${toolRuns.verdict}`,
+						// each tool words its own result; show that, not a generic label
+						headline: sql<Localized | null>`${toolRuns.result} -> 'headline'`
+					})
+					.from(toolRuns)
+					.where(and(eq(toolRuns.organisationId, organisationId), eq(toolRuns.toolSlug, tool.slug)))
+					.orderBy(desc(toolRuns.createdAt))
+					.limit(20)
+			);
 		}
 	}
 

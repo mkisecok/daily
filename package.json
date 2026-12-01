@@ -21,7 +21,7 @@
 		"db:start": "docker compose up",
 		"db:push": "drizzle-kit push",
 		"db:generate": "drizzle-kit generate",
-		"db:migrate": "drizzle-kit migrate",
+		"db:migrate": "tsx --env-file-if-exists=.env scripts/migrate.ts",
 		"db:studio": "drizzle-kit studio",
 		"worker": "tsx worker/index.ts",
 		"worker:once": "tsx worker/index.ts --once",

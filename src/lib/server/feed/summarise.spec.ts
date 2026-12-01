@@ -62,7 +62,9 @@ function fakeDb(
 					updates.push(values);
 				}
 			})
-		})
+		}),
+		execute: async () => [],
+		transaction: async (work: (tx: unknown) => unknown) => work(db)
 	} as unknown as Database;
 	return { db, updates };
 }

@@ -8,12 +8,13 @@
  * - public text (news items, legal provisions) needs no organisation;
  * - every call is logged with counts only, never with its text.
  */
-import { eq, lt } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { ask } from '#lib/tools/guardrail-test/endpoint.js';
 import { buildRun, detect } from '#lib/tools/pseudonymisierer/detect.js';
 import { restoreFrom } from '#lib/tools/pseudonymisierer/restore.js';
 import { DEFAULT_OFF, RULE_KEYS } from '#lib/tools/pseudonymisierer/rules.js';
 import type { Database } from '../db/client.js';
+import { asTenant } from '../db/tenant.js';
 import { aiCalls, organisations } from '../db/schema.js';
 
 export type AiConfig = {
@@ -94,6 +95,8 @@ export async function complete(
 	const timed: typeof fetch = (input, init) =>
 		fetchFn(input, { ...init, signal: AbortSignal.timeout(TIMEOUT_MS) });
 
+	// the log row of a call on public text belongs to no organisation
+	const tenants = request.organisationId ? [request.organisationId] : [];
 	const log = {
 		organisationId: request.organisationId ?? null,
 		userId: request.userId ?? null,
@@ -113,16 +116,20 @@ export async function complete(
 				: error instanceof Error
 					? error.message.slice(0, 80)
 					: 'error';
-		await db.insert(aiCalls).values({ ...log, ok: false, error: reason });
+		await asTenant(db, tenants, (tx) =>
+			tx.insert(aiCalls).values({ ...log, ok: false, error: reason })
+		);
 		throw error;
 	}
 
 	const restored = run ? restoreFrom(reply, run.mapping) : null;
 	const text = restored?.text ?? reply;
 	const leftover = restored?.leftover ?? [];
-	await db
-		.insert(aiCalls)
-		.values({ ...log, outputChars: reply.length, leftover: leftover.length, ok: true });
+	await asTenant(db, tenants, (tx) =>
+		tx
+			.insert(aiCalls)
+			.values({ ...log, outputChars: reply.length, leftover: leftover.length, ok: true })
+	);
 	return { text, pseudonymised: log.pseudonymised, leftover };
 }
 
@@ -131,9 +138,9 @@ export const AI_LOG_DAYS = 90;
 /** deletes log rows older than {@link AI_LOG_DAYS}; returns how many */
 export async function purgeAiCalls(db: Database, now = new Date()): Promise<number> {
 	const cutoff = new Date(now.getTime() - AI_LOG_DAYS * 24 * 60 * 60 * 1000);
-	const deleted = await db
-		.delete(aiCalls)
-		.where(lt(aiCalls.createdAt, cutoff))
-		.returning({ id: aiCalls.id });
-	return deleted.length;
+	// across all organisations, so through the owner's function (drizzle/0008_tenant_isolation.sql)
+	const [row] = await db.execute<{ deleted: number }>(
+		sql`select purge_ai_calls(${cutoff.toISOString()}::timestamptz) as deleted`
+	);
+	return row?.deleted ?? 0;
 }

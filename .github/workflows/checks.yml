@@ -86,3 +86,50 @@ jobs:
             playwright-report
             test-results
           retention-days: 7
+
+  database:
+    name: Database and tenant isolation tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: daily
+          POSTGRES_PASSWORD: daily-ci-password
+          POSTGRES_DB: daily
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U daily -d daily"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      # the tests run as daily_app, which row-level security binds; the owner only migrates
+      MIGRATION_DATABASE_URL: postgres://daily:daily-ci-password@localhost:5432/daily
+      APP_DB_PASSWORD: daily-app-ci-password
+      DATABASE_URL: postgres://daily_app:daily-app-ci-password@localhost:5432/daily
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Compile messages
+        run: pnpm i18n:compile
+
+      - name: Migrate
+        run: pnpm db:migrate
+
+      - name: Database tests
+        run: pnpm test:db

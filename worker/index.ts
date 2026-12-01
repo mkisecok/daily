@@ -16,6 +16,7 @@
  */
 import cron from 'node-cron';
 import { createDb } from '#lib/server/db/client.js';
+import { roleBypassesTenants } from '#lib/server/db/tenant.js';
 import { aiConfig, purgeAiCalls } from '#lib/server/ai/gateway.js';
 import { purgeExpiredSessions } from '#lib/server/auth/purge.js';
 import { runIngest, syncSources } from '#lib/server/feed/ingest.js';
@@ -29,6 +30,12 @@ if (!url) {
 	process.exit(1);
 }
 const db = createDb(url);
+// the worker reads client data too, so the same rule as the app: never as the owner
+const bypass = await roleBypassesTenants(db);
+if (bypass) {
+	console.error(`worker does not start: ${bypass}. Connect as daily_app in DATABASE_URL.`);
+	process.exit(1);
+}
 /** null without AI_URL and AI_MODEL: the feed then runs without summaries */
 const ai = aiConfig(process.env);
 /** null without SMTP: no weekly email then */

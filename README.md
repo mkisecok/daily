@@ -85,10 +85,16 @@ Requires Node 22+, pnpm and Docker.
 pnpm install
 cp .env.example .env
 docker compose up -d        # Postgres on 5433, Keycloak on 8080 with the "daily" realm, Adminer on 8081
-pnpm db:migrate
+pnpm db:migrate            # as the owner; also lets daily_app log in
 pnpm worker:once            # fetch the news sources once
 pnpm dev                    # http://localhost:5174
 ```
+
+The app and the worker connect as `daily_app`, a role that row-level security binds: each query
+sees only the organisations named for its transaction (`src/lib/server/db/tenant.ts`,
+`drizzle/0008_tenant_isolation.sql`). They refuse to start as the owner or a superuser. Migrations
+run as the owner (`MIGRATION_DATABASE_URL`). An existing `.env` needs the three database lines from
+`.env.example`, then `pnpm db:migrate`.
 
 The imported realm contains a local test user; see `infra/keycloak/realm-daily.json`.
 Those credentials only exist on your machine.
@@ -104,7 +110,7 @@ http://localhost:8080/admin/.
 pnpm check                  # svelte-check
 pnpm lint                   # prettier + eslint
 pnpm vitest run --project server
-pnpm test:db                # repository against the compose Postgres
+pnpm test:db                # repository and tenant isolation against the compose Postgres
 pnpm test:e2e               # needs the compose stack running
 pnpm test:e2e:preview       # static preview under /daily, records in the browser
 ```

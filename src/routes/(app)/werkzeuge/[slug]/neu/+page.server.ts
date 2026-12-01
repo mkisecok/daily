@@ -1,5 +1,6 @@
 import { error, fail, redirect } from '@sveltejs/kit';
 import { db } from '#lib/server/db/index.js';
+import { asTenant } from '#lib/server/db/tenant.js';
 import { toolRuns } from '#lib/server/db/schema.js';
 import { localizeHref } from '#lib/paraglide/runtime.js';
 import { readAnswers } from '#lib/tools/answers.js';
@@ -23,6 +24,7 @@ export const actions: Actions = {
 		const questionnaire = getQuestionnaire(params.slug);
 		if (!tool || !questionnaire || !locals.user) error(404, 'Werkzeug nicht gefunden');
 
+		const userId = locals.user.id;
 		const organisationId = locals.organisation?.id;
 		if (!organisationId) error(403, 'Keine Organisation');
 
@@ -34,19 +36,21 @@ export const actions: Actions = {
 			...questionnaire.engine(questionnaire.catalog, answers),
 			lawAsOf: lawAsOf(tool)
 		};
-		const [run] = await db
-			.insert(toolRuns)
-			.values({
-				organisationId,
-				userId: locals.user.id,
-				toolSlug: tool.slug,
-				shape: 'questionnaire',
-				catalogVersion: questionnaire.catalog.version,
-				input: answers,
-				result,
-				verdict: result.verdict
-			})
-			.returning({ id: toolRuns.id });
+		const [run] = await asTenant(db, [organisationId], (tx) =>
+			tx
+				.insert(toolRuns)
+				.values({
+					organisationId,
+					userId,
+					toolSlug: tool.slug,
+					shape: 'questionnaire',
+					catalogVersion: questionnaire.catalog.version,
+					input: answers,
+					result,
+					verdict: result.verdict
+				})
+				.returning({ id: toolRuns.id })
+		);
 
 		redirect(303, localizeHref(`/werkzeuge/${tool.slug}/${run.id}`));
 	}
