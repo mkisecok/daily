@@ -1,5 +1,6 @@
 import { and, asc, count, eq, inArray, ne } from 'drizzle-orm';
 import type { Database } from './db/client.js';
+import { asTenant, enterTenants } from './db/tenant.js';
 import {
 	bookmarks,
 	deadlines,
@@ -36,11 +37,13 @@ export type AccountOverview = {
 
 async function recordCounts(db: Database, ids: string[]) {
 	if (ids.length === 0) return new Map<string, number>();
-	const rows = await db
-		.select({ id: records.organisationId, n: count() })
-		.from(records)
-		.where(inArray(records.organisationId, ids))
-		.groupBy(records.organisationId);
+	const rows = await asTenant(db, ids, (tx) =>
+		tx
+			.select({ id: records.organisationId, n: count() })
+			.from(records)
+			.where(inArray(records.organisationId, ids))
+			.groupBy(records.organisationId)
+	);
 	return new Map(rows.map((row) => [row.id, row.n]));
 }
 
@@ -101,24 +104,29 @@ export async function buildAccountExport(db: Database, userId: string, now: Date
 	const overview = await accountOverview(db, userId);
 	const owned = overview.organisations.filter((org) => org.role === 'owner').map((org) => org.id);
 
-	const [ownedRecords, ownedDeadlines, runs, saved] = await Promise.all([
-		owned.length === 0
-			? []
-			: db.select().from(records).where(inArray(records.organisationId, owned)),
-		owned.length === 0
-			? []
-			: db.select().from(deadlines).where(inArray(deadlines.organisationId, owned)),
-		db.select().from(toolRuns).where(eq(toolRuns.userId, userId)),
-		db
-			.select({ itemId: bookmarks.itemId, createdAt: bookmarks.createdAt })
-			.from(bookmarks)
-			.where(eq(bookmarks.userId, userId))
-	]);
-	const recordIds = ownedRecords.map((record) => record.id);
-	const events =
-		recordIds.length === 0
-			? []
-			: await db.select().from(recordEvents).where(inArray(recordEvents.recordId, recordIds));
+	// the user's runs lie in every organisation they belong to; content only in those they own
+	const member = overview.organisations.map((org) => org.id);
+	const { ownedRecords, ownedDeadlines, runs, events } = await asTenant(db, member, async (tx) => {
+		const [ownedRecords, ownedDeadlines, runs] = await Promise.all([
+			owned.length === 0
+				? []
+				: tx.select().from(records).where(inArray(records.organisationId, owned)),
+			owned.length === 0
+				? []
+				: tx.select().from(deadlines).where(inArray(deadlines.organisationId, owned)),
+			tx.select().from(toolRuns).where(eq(toolRuns.userId, userId))
+		]);
+		const recordIds = ownedRecords.map((record) => record.id);
+		const events =
+			recordIds.length === 0
+				? []
+				: await tx.select().from(recordEvents).where(inArray(recordEvents.recordId, recordIds));
+		return { ownedRecords, ownedDeadlines, runs, events };
+	});
+	const saved = await db
+		.select({ itemId: bookmarks.itemId, createdAt: bookmarks.createdAt })
+		.from(bookmarks)
+		.where(eq(bookmarks.userId, userId));
 
 	return {
 		format: 'daily-account-export',
@@ -188,6 +196,15 @@ export async function deleteAccount(db: Database, userId: string): Promise<Delet
 			} as const;
 		}
 
+		// the user's own runs lie in every organisation they belong to
+		const member = await tx
+			.select({ id: memberships.organisationId })
+			.from(memberships)
+			.where(eq(memberships.userId, userId));
+		await enterTenants(
+			tx,
+			member.map((row) => row.id)
+		);
 		if (ids.length > 0) await tx.delete(organisations).where(inArray(organisations.id, ids));
 		// runs in organisations of others: user_id is NOT NULL, so they cannot be anonymised
 		await tx.delete(toolRuns).where(eq(toolRuns.userId, userId));

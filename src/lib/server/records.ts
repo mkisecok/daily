@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, isNotNull, isNull } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm';
 import { planRestore } from '../records/backup.js';
 import { computeDeadlines } from '../records/deadlines.js';
 import {
@@ -22,9 +22,9 @@ import type {
 } from '../records/types.js';
 import { isTerminal } from '../records/workflow.js';
 import type { Database } from './db/client.js';
+import { asTenant, type Tx } from './db/tenant.js';
 import { deadlines, recordEvents, records, users, type RecordRow } from './db/schema.js';
 
-type Tx = Parameters<Parameters<Database['transaction']>[0]>[0];
 type EventKind = RecordEvent['kind'];
 
 function toStored(row: RecordRow): StoredRecord {
@@ -57,6 +57,9 @@ export function createRecordRepository(
 ) {
 	return {
 		forOrganisation(organisationId: string, userId: string | null): RecordStore {
+			/** every query of this store runs where only this organisation's rows exist */
+			const scoped = <T>(work: (tx: Tx) => Promise<T>) => asTenant(db, [organisationId], work);
+
 			async function lock(tx: Tx, id: string) {
 				if (!UUID.test(id)) return undefined;
 				const [row] = await tx
@@ -125,7 +128,7 @@ export function createRecordRepository(
 				kind: EventKind,
 				plan: (tool: RecordTool, current: StoredRecord) => Planned | StoreError
 			): Promise<StoreResult<StoredRecord>> {
-				return db.transaction(async (tx) => {
+				return scoped(async (tx) => {
 					const row = await lock(tx, id);
 					if (!row) return { ok: false, error: 'not-found' } as const;
 					const tool = getTool(row.toolSlug);
@@ -160,49 +163,53 @@ export function createRecordRepository(
 
 			return {
 				async list(toolSlug, options) {
-					const rows = await db
-						.select()
-						.from(records)
-						.where(
-							and(
-								eq(records.organisationId, organisationId),
-								eq(records.toolSlug, toolSlug),
-								options?.archived ? isNotNull(records.archivedAt) : isNull(records.archivedAt)
+					return scoped(async (tx) => {
+						const rows = await tx
+							.select()
+							.from(records)
+							.where(
+								and(
+									eq(records.organisationId, organisationId),
+									eq(records.toolSlug, toolSlug),
+									options?.archived ? isNotNull(records.archivedAt) : isNull(records.archivedAt)
+								)
 							)
-						)
-						.orderBy(desc(records.updatedAt));
-					return rows.map(toStored);
+							.orderBy(desc(records.updatedAt));
+						return rows.map(toStored);
+					});
 				},
 
 				async get(id) {
-					if (!UUID.test(id)) return null;
-					const [row] = await db
-						.select()
-						.from(records)
-						.where(and(eq(records.id, id), eq(records.organisationId, organisationId)));
-					if (!row) return null;
-					const record = toStored(row);
-					const events = await db
-						.select({ event: recordEvents, author: users.displayName })
-						.from(recordEvents)
-						.leftJoin(users, eq(users.id, recordEvents.userId))
-						.where(eq(recordEvents.recordId, id))
-						.orderBy(asc(recordEvents.createdAt));
-					const tool = getTool(record.toolSlug);
-					return {
-						record,
-						events: events.map(({ event, author }) => ({
-							id: event.id,
-							recordId: event.recordId,
-							kind: event.kind,
-							changes: event.changes as FieldChanges,
-							fromState: event.fromState,
-							toState: event.toState,
-							at: event.createdAt.toISOString(),
-							author
-						})),
-						deadlines: tool ? computeDeadlines(tool, record) : []
-					};
+					return scoped(async (tx) => {
+						if (!UUID.test(id)) return null;
+						const [row] = await tx
+							.select()
+							.from(records)
+							.where(and(eq(records.id, id), eq(records.organisationId, organisationId)));
+						if (!row) return null;
+						const record = toStored(row);
+						const events = await tx
+							.select({ event: recordEvents, author: users.displayName })
+							.from(recordEvents)
+							.leftJoin(users, eq(users.id, recordEvents.userId))
+							.where(eq(recordEvents.recordId, id))
+							.orderBy(asc(recordEvents.createdAt));
+						const tool = getTool(record.toolSlug);
+						return {
+							record,
+							events: events.map(({ event, author }) => ({
+								id: event.id,
+								recordId: event.recordId,
+								kind: event.kind,
+								changes: event.changes as FieldChanges,
+								fromState: event.fromState,
+								toState: event.toState,
+								at: event.createdAt.toISOString(),
+								author
+							})),
+							deadlines: tool ? computeDeadlines(tool, record) : []
+						};
+					});
 				},
 
 				async create(toolSlug, input) {
@@ -210,7 +217,7 @@ export function createRecordRepository(
 					if (!tool) return { ok: false, error: 'unknown-tool' };
 					const planned = planCreate(tool.definition, input);
 					if (isError(planned)) return planned;
-					return db.transaction(async (tx) => {
+					return scoped(async (tx) => {
 						const broken = await referenceCheck(tx, tool, planned.data);
 						if (broken) return broken;
 						const [row] = await tx
@@ -260,7 +267,7 @@ export function createRecordRepository(
 				},
 
 				async archive(id) {
-					return db.transaction(async (tx) => {
+					return scoped(async (tx) => {
 						const row = await lock(tx, id);
 						if (!row) return { ok: false, error: 'not-found' } as const;
 						const tool = getTool(row.toolSlug);
@@ -284,7 +291,7 @@ export function createRecordRepository(
 				},
 
 				async unarchive(id) {
-					return db.transaction(async (tx) => {
+					return scoped(async (tx) => {
 						const row = await lock(tx, id);
 						if (!row) return { ok: false, error: 'not-found' } as const;
 						const tool = getTool(row.toolSlug);
@@ -308,58 +315,62 @@ export function createRecordRepository(
 				},
 
 				async deadlines() {
-					const ids = await db
-						.selectDistinct({ id: deadlines.recordId })
-						.from(deadlines)
-						.where(and(eq(deadlines.organisationId, organisationId), isNull(deadlines.doneAt)));
-					if (ids.length === 0) return [];
-					const rows = await db
-						.select()
-						.from(records)
-						.where(
-							and(
-								inArray(
-									records.id,
-									ids.map((r) => r.id)
-								),
-								isNull(records.archivedAt)
-							)
-						);
-					return rows
-						.flatMap((row) => {
-							const tool = getTool(row.toolSlug);
-							return tool ? computeDeadlines(tool, toStored(row)) : [];
-						})
-						.sort((a, b) => a.dueAt.localeCompare(b.dueAt));
+					return scoped(async (tx) => {
+						const ids = await tx
+							.selectDistinct({ id: deadlines.recordId })
+							.from(deadlines)
+							.where(and(eq(deadlines.organisationId, organisationId), isNull(deadlines.doneAt)));
+						if (ids.length === 0) return [];
+						const rows = await tx
+							.select()
+							.from(records)
+							.where(
+								and(
+									inArray(
+										records.id,
+										ids.map((r) => r.id)
+									),
+									isNull(records.archivedAt)
+								)
+							);
+						return rows
+							.flatMap((row) => {
+								const tool = getTool(row.toolSlug);
+								return tool ? computeDeadlines(tool, toStored(row)) : [];
+							})
+							.sort((a, b) => a.dueAt.localeCompare(b.dueAt));
+					});
 				},
 
 				async backup() {
-					const rows = await db
-						.select()
-						.from(records)
-						.where(eq(records.organisationId, organisationId))
-						.orderBy(asc(records.createdAt));
-					const ids = rows.map((row) => row.id);
-					const events =
-						ids.length === 0
-							? []
-							: await db
-									.select()
-									.from(recordEvents)
-									.where(inArray(recordEvents.recordId, ids))
-									.orderBy(asc(recordEvents.createdAt));
-					return {
-						records: rows.map(toStored),
-						events: events.map((event): RecordEvent => ({
-							id: event.id,
-							recordId: event.recordId,
-							kind: event.kind,
-							changes: event.changes as FieldChanges,
-							fromState: event.fromState,
-							toState: event.toState,
-							at: event.createdAt.toISOString()
-						}))
-					};
+					return scoped(async (tx) => {
+						const rows = await tx
+							.select()
+							.from(records)
+							.where(eq(records.organisationId, organisationId))
+							.orderBy(asc(records.createdAt));
+						const ids = rows.map((row) => row.id);
+						const events =
+							ids.length === 0
+								? []
+								: await tx
+										.select()
+										.from(recordEvents)
+										.where(inArray(recordEvents.recordId, ids))
+										.orderBy(asc(recordEvents.createdAt));
+						return {
+							records: rows.map(toStored),
+							events: events.map((event): RecordEvent => ({
+								id: event.id,
+								recordId: event.recordId,
+								kind: event.kind,
+								changes: event.changes as FieldChanges,
+								fromState: event.fromState,
+								toState: event.toState,
+								at: event.createdAt.toISOString()
+							}))
+						};
+					});
 				},
 
 				/**
@@ -367,21 +378,25 @@ export function createRecordRepository(
 				 * organisation holds is never touched, the entry gets a new one
 				 */
 				async restore(backup) {
-					return db.transaction(async (tx) => {
+					return scoped(async (tx) => {
 						const ids = backup.records
 							.map((record) => record?.id)
 							.filter((id): id is string => typeof id === 'string' && UUID.test(id));
-						const found =
+						// ours are visible here; whether another organisation holds an id, only the database knows
+						const [ours, taken] =
 							ids.length === 0
-								? []
-								: await tx
-										.select({ id: records.id, organisationId: records.organisationId })
-										.from(records)
-										.where(inArray(records.id, ids));
-						const owner = new Map(found.map((row) => [row.id, row.organisationId]));
+								? [[], []]
+								: await Promise.all([
+										tx.select({ id: records.id }).from(records).where(inArray(records.id, ids)),
+										tx.execute<{ id: string }>(
+											sql`select taken_record_ids(${`{${ids.join(',')}}`}::uuid[]) as id`
+										)
+									]);
+						const here = new Set(ours.map((row) => row.id));
+						const used = new Set([...taken].map((row) => row.id));
 						const plan = planRestore(backup, {
-							here: (id) => owner.get(id) === organisationId,
-							free: (id) => UUID.test(id) && !owner.has(id),
+							here: (id) => here.has(id),
+							free: (id) => UUID.test(id) && !used.has(id),
 							getTool,
 							newId: () => crypto.randomUUID()
 						});

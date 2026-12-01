@@ -11,10 +11,13 @@ const config = { url: 'https://model.test', model: 'm', key: '' };
 const scope = { organisationId: 'org', userId: 'u' };
 
 function fakeDb(aiEnabled: boolean) {
-	return {
+	const db = {
 		select: () => ({ from: () => ({ where: async () => [{ aiEnabled }] }) }),
-		insert: () => ({ values: async () => {} })
+		insert: () => ({ values: async () => {} }),
+		execute: async () => [],
+		transaction: async (work: (tx: unknown) => unknown) => work(db)
 	} as unknown as Database;
+	return db;
 }
 
 const CONTRACT =

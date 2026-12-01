@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { getTestQuestionnaire, linkedTool, testTool } from '../records/fixtures.js';
 import type { RecordStore } from '../records/store/types.js';
 import { createDb } from './db/client.js';
+import { asTenant } from './db/tenant.js';
 import { deadlines, memberships, organisations, users } from './db/schema.js';
 import { createRecordRepository } from './records.js';
 import { makeBackup } from '../records/backup.js';
@@ -113,7 +114,9 @@ describe.skipIf(!url)('record repository (Postgres)', () => {
 		const done = await store.transition(id, 'done', 2);
 		expect(done).toMatchObject({ ok: true, value: { state: 'done' } });
 		expect((await store.deadlines()).some((d) => d.recordId === id)).toBe(false);
-		const rows = await db.select().from(deadlines).where(eq(deadlines.recordId, id));
+		const rows = await asTenant(db, [organisationId], (tx) =>
+			tx.select().from(deadlines).where(eq(deadlines.recordId, id))
+		);
 		expect(rows).toHaveLength(1);
 		expect(rows[0].doneAt).not.toBeNull();
 	});

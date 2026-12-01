@@ -4,6 +4,7 @@ import { loadEnv } from 'vite';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { buildAccountExport, deleteAccount } from './account.js';
 import { createDb } from './db/client.js';
+import { asTenant } from './db/tenant.js';
 import { memberships, organisations, records, sessions, toolRuns, users } from './db/schema.js';
 
 /** runs against the compose Postgres through `pnpm test:db`, skipped otherwise */
@@ -40,15 +41,17 @@ describe.skipIf(!url)('account export and deletion (Postgres)', () => {
 			{ userId: otherId, organisationId: sharedId, role: 'owner' },
 			{ userId, organisationId: sharedId, role: 'member' }
 		]);
-		await db.insert(records).values({
-			organisationId: ownId,
-			toolSlug: 'vvt',
-			definitionVersion: 1,
-			title: 'Newsletter',
-			data: { bezeichnung: 'Newsletter' },
-			createdBy: userId,
-			updatedBy: userId
-		});
+		await asTenant(db, [ownId], (tx) =>
+			tx.insert(records).values({
+				organisationId: ownId,
+				toolSlug: 'vvt',
+				definitionVersion: 1,
+				title: 'Newsletter',
+				data: { bezeichnung: 'Newsletter' },
+				createdBy: userId,
+				updatedBy: userId
+			})
+		);
 		await db.insert(sessions).values({
 			id: `s-${userId}`,
 			userId,
@@ -57,15 +60,17 @@ describe.skipIf(!url)('account export and deletion (Postgres)', () => {
 			accessExpiresAt: new Date(Date.now() + 60_000),
 			expiresAt: new Date(Date.now() + 86_400_000)
 		});
-		await db.insert(toolRuns).values({
-			organisationId: sharedId,
-			userId,
-			toolSlug: 'dsfa-schwellwert',
-			shape: 'questionnaire',
-			catalogVersion: 1,
-			input: {},
-			result: {}
-		});
+		await asTenant(db, [sharedId], (tx) =>
+			tx.insert(toolRuns).values({
+				organisationId: sharedId,
+				userId,
+				toolSlug: 'dsfa-schwellwert',
+				shape: 'questionnaire',
+				catalogVersion: 1,
+				input: {},
+				result: {}
+			})
+		);
 	});
 
 	afterAll(async () => {
@@ -103,9 +108,11 @@ describe.skipIf(!url)('account export and deletion (Postgres)', () => {
 		expect(await db.select().from(users).where(eq(users.id, userId))).toEqual([]);
 		expect(await db.select().from(organisations).where(eq(organisations.id, ownId))).toEqual([]);
 		expect(await db.select().from(sessions).where(eq(sessions.userId, userId))).toEqual([]);
-		expect(await db.select().from(toolRuns).where(eq(toolRuns.organisationId, sharedId))).toEqual(
-			[]
-		);
+		expect(
+			await asTenant(db, [sharedId], (tx) =>
+				tx.select().from(toolRuns).where(eq(toolRuns.organisationId, sharedId))
+			)
+		).toEqual([]);
 		expect(
 			await db.select().from(organisations).where(eq(organisations.id, sharedId))
 		).toHaveLength(1);
