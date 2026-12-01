@@ -330,8 +330,8 @@ html[data-stil='neu'] {
 		margin-bottom: 1.25rem;
 
 		& button {
-			--kind: #1e40af;
-			--kind-soft: rgba(30, 64, 175, 0.1);
+			--kind: #27303d;
+			--kind-soft: rgba(39, 48, 61, 0.1);
 
 			display: flex;
 			gap: 0.75rem;

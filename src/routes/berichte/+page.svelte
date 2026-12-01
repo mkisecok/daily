@@ -97,8 +97,8 @@
 		title={m.nav_reports()}
 		intro="Tätigkeitsberichte und Auswertungen für einen Zeitraum, bereit zum Drucken als PDF."
 		icon="report"
-		from="#1e3a8a"
-		to="#3b82f6"
+		from="#27303d"
+		to="#475569"
 		eyebrow="Berichte"
 		figures={[
 			{
