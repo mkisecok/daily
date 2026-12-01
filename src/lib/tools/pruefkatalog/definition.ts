@@ -393,5 +393,28 @@ export const definition: RecordToolDefinition = {
 				}
 			]
 		}
-	]
+	],
+	example: {
+		titel: 'Personalakte und Löschung (Beispiel)',
+		vorlage: 'dsgvo',
+		bereich: 'Personalabteilung',
+		q_dsgvo_1: 'ja',
+		q_dsgvo_2: 'ja',
+		q_dsgvo_3: 'ja',
+		q_dsgvo_4: 'ja',
+		q_dsgvo_5: 'nein',
+		q_dsgvo_5_notiz: 'Bewerbungsunterlagen abgelehnter Bewerber seit 2025 nicht gelöscht',
+		q_dsgvo_5_frist: '2027-01-31',
+		q_dsgvo_6: 'ja',
+		stichprobe_art: 'urteil',
+		stichprobe_umfang: '10 von 85 Personalakten, 5 abgelehnte Bewerbungen',
+		stichproben:
+			'Personalakten Nr. 12, 17, 23, 31, 40, 44, 52, 61, 70, 78; Bewerbungen März bis Mai 2025.',
+		interviews: 'Leitung Personal und Sachbearbeitung Recruiting am Audittag.',
+		nachweise:
+			'Löschkonzept v2 vom 01.02.2025; Ordnerliste des Bewerbermanagementsystems vom Audittag.',
+		ergebnis: 'teilweise',
+		bewertung:
+			'Die Personalakten werden nach dem Löschkonzept geführt. Unterlagen abgelehnter Bewerber bleiben aber über die Frist von sechs Monaten hinaus gespeichert.'
+	}
 };
