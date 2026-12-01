@@ -1,4 +1,6 @@
+import type { RecordData } from '../records/types.js';
 import type { Point, Suggestion } from './_shared/reading.js';
+import { isJoint } from './avv-pruefung/definition.js';
 import * as avv from './avv-pruefung/contract.js';
 import * as kiRegister from './ki-register/reading.js';
 
@@ -15,6 +17,8 @@ export type Reading = {
 	paste: boolean;
 	/** the note written into a checklist point that was taken over */
 	noteFor?: (suggestion: Suggestion, locale: string) => string;
+	/** whether the reading fits the entry as entered so far; offered always when absent */
+	when?: (data: RecordData) => boolean;
 };
 
 /** documents the AI reads into a record form, by tool slug */
@@ -27,7 +31,9 @@ export const documentReadings: Partial<Record<string, Reading>> = {
 		minChars: 200,
 		maxChars: avv.MAX_CONTRACT_CHARS,
 		paste: false,
-		noteFor: avv.noteFor
+		noteFor: avv.noteFor,
+		// the contract reading asks for Art. 28 clauses, which an Art. 26 arrangement has none of
+		when: (data) => !isJoint(data)
 	},
 	'ki-register': {
 		purpose: 'ai-system-description',

@@ -71,6 +71,23 @@ describe('gaps between registers', () => {
 		expect(ids({ vvt: [own] })).toEqual([]);
 	});
 
+	it('asks for an Art. 26 check of joint control, which no processor contract closes', () => {
+		const shared = record('vvt', { rolle: 'gemeinsam', tom: 'x' });
+		const contract = record('avv-pruefung', { vvt: shared.id });
+		expect(registerGaps({ vvt: [shared], 'avv-pruefung': [contract] })).toMatchObject([
+			{ id: `art26:${shared.id}`, cite: { ref: 'Art. 26 Abs. 1' }, fix: { tool: 'avv-pruefung' } }
+		]);
+		const arrangement = record('avv-pruefung', { vvt: shared.id, beziehung: 'gemeinsam' });
+		expect(ids({ vvt: [shared], 'avv-pruefung': [arrangement] })).toEqual([]);
+		// an arrangement is no processor contract
+		expect(
+			ids({
+				vvt: [payroll],
+				'avv-pruefung': [{ ...arrangement, data: { vvt: payroll.id, beziehung: 'gemeinsam' } }]
+			})
+		).toContain('avv');
+	});
+
 	it('names a DPIA marked as done but not linked', () => {
 		const done = record('vvt', { dsfa: 'durchgefuehrt', tom: 'x' });
 		expect(registerGaps({ vvt: [done] })[0]!.text.de).toContain('als durchgeführt vermerkt');

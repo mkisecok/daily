@@ -47,7 +47,16 @@ const linked = (records: StoredRecord[], field: string) =>
 
 export function registerGaps(lists: Lists): Gap[] {
 	const vvt = live(lists.vvt);
-	const avv = linked(live(lists['avv-pruefung']), 'vvt');
+	const contracts = live(lists['avv-pruefung']);
+	// one register holds both: processor contracts and joint controller arrangements
+	const avv = linked(
+		contracts.filter((r) => r.data.beziehung !== 'gemeinsam'),
+		'vvt'
+	);
+	const joint = linked(
+		contracts.filter((r) => r.data.beziehung === 'gemeinsam'),
+		'vvt'
+	);
 	const dsfa = linked(live(lists.dsfa), 'vvt');
 	const tom = linked(live(lists['tom-katalog']), 'vvt');
 	const gaps: Gap[] = [];
@@ -70,6 +79,19 @@ export function registerGaps(lists: Lists): Gap[] {
 					'Processors among the recipients, but no processor contract check linked: the contract under Art. 28(3) is not evidenced.'
 				),
 				cite: { law: 'DSGVO', ref: 'Art. 28 Abs. 3' },
+				fix: { tool: 'avv-pruefung', field: 'vvt' }
+			});
+		}
+		if (record.data.rolle === 'gemeinsam' && !joint.has(record.id)) {
+			gaps.push({
+				id: `art26:${record.id}`,
+				area: 'datenschutz',
+				record: ref,
+				text: L(
+					'Gemeinsame Verantwortung vermerkt, aber keine Vereinbarung nach Art. 26 geprüft: in der AVV-Prüfung als „Gemeinsam Verantwortlicher“ anlegen.',
+					'Joint control noted, but no arrangement under Art. 26 checked: add it in the processor contract check as a “joint controller”.'
+				),
+				cite: { law: 'DSGVO', ref: 'Art. 26 Abs. 1' },
 				fix: { tool: 'avv-pruefung', field: 'vvt' }
 			});
 		}

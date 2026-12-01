@@ -249,21 +249,21 @@
 
 `avv-pruefung` · Register · beta · **✅ Keep**
 
-**Business need.** Every processor needs a contract that meets Art. 28(3); DPOs check dozens of them.
+**Business need.** Every processor needs a contract that meets Art. 28(3); DPOs check dozens of them. Every SaaS vendor also announces new sub-processors, and the objection period is easy to miss. Joint controllers need an arrangement under Art. 26.
 
-**What it does.** Register of processors with a checklist for Art. 28(3) first sentence and points (a) to (h), sub-processors, evidence of sufficient guarantees and review dates.
+**What it does.** Register of processors with a checklist for Art. 28(3) first sentence and points (a) to (h), sub-processors, evidence of sufficient guarantees and review dates. An announced change of sub-processors is entered with its date, what changes and the deadline to object or approve; until a decision is entered the deadline shows under Fristen, and the result says what silence means (deemed approved with a general authorisation, not allowed without approval under a specific one). An entry can instead be a joint controller: then a checklist for Art. 26(1) to (3) replaces the Art. 28 points, guarantees and sub-processors, and the contract reader is not offered. A VVT activity marked as joint control without such an entry shows as a gap.
 
-**What you fill in.** Sections: Processor and service; Checklist Art. 28(3); Sub-processors; Guarantees and status.
+**What you fill in.** Sections: Counterparty and service (with its role); Checklist Art. 28(3) or Arrangement under Art. 26; Sub-processors, with an announced change; Guarantees and status.
 
 **What you get.** A saved entry with history, its own rating, deadlines, print; AI help: AI reads the contract (PDF/DOCX); only points backed by a verbatim quote can be taken over.; reachable from the start page as “A service provider joins”.
 
 **Technology.**
 
-- Frontend: generic record UI (`RecordForm`, record view, list) built from `src/lib/tools/avv-pruefung/definition.ts` (52 fields in 4 sections); an example entry (“Beispiel laden”); print view.
+- Frontend: generic record UI (`RecordForm`, record view, list) built from `src/lib/tools/avv-pruefung/definition.ts` (74 fields in 5 sections, shown by role); an example entry (“Beispiel laden”); print view.
 - Backend: records via `/api/records` in Postgres (Drizzle), per organisation, with history; in the static preview in browser storage; deadlines via `/api/deadlines`, shown under Fristen and in reports; AI via the gateway `src/lib/server/ai/` (pseudonymised, per-client switch, call log).
 - Business rules: `engine.ts` rates each entry (verdict, reasons, citations); `engine.ts` derives the deadlines.
 
-**Legal basis.** DSGVO Art. 28, EDPB Leitlinien 07/2020.
+**Legal basis.** DSGVO Art. 28, Art. 26, EDPB Leitlinien 07/2020.
 
 **Review.** Frequent; AI contract reading saves hours.
 

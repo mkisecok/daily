@@ -1,7 +1,14 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import type { RecordData } from '../../records/types.js';
 import { validateRecord } from '../../records/validate.js';
-import { CLAUSES, definition, engine, evidenceExpired, reviewOutdated } from './engine.js';
+import {
+	CLAUSES,
+	definition,
+	engine,
+	evidenceExpired,
+	JOINT_CLAUSES,
+	reviewOutdated
+} from './engine.js';
 
 function view(data: RecordData) {
 	return { state: null, data: validateRecord(definition, data).data };
@@ -146,5 +153,100 @@ describe('AVV-Prüfung: sub-processor chain and lifecycle', () => {
 			}
 		};
 		expect(notes(checked)).toContain('Drittlandprüfung: Übermittlung zulässig.');
+	});
+});
+
+describe('AVV-Prüfung: announced change of sub-processors', () => {
+	const general = {
+		...allYes,
+		status: 'freigegeben',
+		genehmigung: 'allgemein',
+		einspruch: true,
+		gleiche_pflichten: true,
+		unterauftragnehmer: 'Rechenzentrum, Frankfurt'
+	};
+	const announced = {
+		...general,
+		aenderung_am: '2026-11-20',
+		aenderung: 'Druckhaus Beispiel GmbH, Leipzig',
+		aenderung_frist: '2026-12-20'
+	};
+
+	it('dates the answer while no decision is entered', () => {
+		const kinds = (data: RecordData) => engine.deadlines!(view(data)).map((d) => [d.kind, d.dueAt]);
+		expect(kinds(announced)).toEqual([['unterauftrag', '2026-12-20T08:00:00.000Z']]);
+		expect(kinds({ ...announced, aenderung_entscheidung: 'zugestimmt' })).toEqual([]);
+		expect(kinds({ ...announced, aenderung_entscheidung: 'einspruch' })).toEqual([]);
+		expect(kinds(general)).toEqual([]);
+	});
+
+	it('says what silence means and asks for a missing deadline', () => {
+		expect(notes(announced)).toContain('gilt er in der Regel als genehmigt');
+		expect(notes({ ...announced, genehmigung: 'einzeln' })).toContain(
+			'erst nach Ihrer schriftlichen Zustimmung'
+		);
+		expect(notes({ ...announced, aenderung_frist: '' })).toContain('nicht eingetragen');
+		expect(notes({ ...announced, aenderung_entscheidung: 'einspruch' })).toContain(
+			'Kündigungsrecht'
+		);
+		expect(notes({ ...announced, aenderung_entscheidung: 'zugestimmt' })).toBe('');
+	});
+
+	it('asks nothing about changes without sub-processors', () => {
+		expect(
+			engine.deadlines!(view({ ...announced, genehmigung: 'keine' })).map((d) => d.kind)
+		).toEqual([]);
+	});
+});
+
+describe('AVV-Prüfung: joint controllers under Art. 26', () => {
+	const allJoint = Object.fromEntries(JOINT_CLAUSES.map((c) => [c.id, 'ja']));
+	const joint = { beziehung: 'gemeinsam' };
+
+	it('checks the arrangement against Art. 26 instead of Art. 28', () => {
+		expect(JOINT_CLAUSES.map((c) => c.cite?.ref)).toEqual([
+			'Art. 26 Abs. 1 Satz 2',
+			'Art. 26 Abs. 1 Satz 3',
+			'Art. 26 Abs. 2 Satz 1',
+			'Art. 26 Abs. 2 Satz 2',
+			'Art. 26 Abs. 3'
+		]);
+		expect(assess(joint).headline.de).toBe('Prüfung offen: 5 von 5 Punkten.');
+		const result = assess({ ...joint, ...allJoint, gv_wesentliches: 'nein' });
+		expect(result).toMatchObject({ outcome: 'maengel' });
+		expect(result.reasons.map((r) => r.cite?.ref)).toEqual(['Art. 26 Abs. 2 Satz 2']);
+		expect(assess({ ...joint, ...allJoint, gv_weitere: true })).toMatchObject({
+			outcome: 'erfuellt',
+			headline: { de: 'Vereinbarung entspricht Art. 26.' }
+		});
+	});
+
+	it('settles the optional contact point with "not applicable"', () => {
+		expect(assess({ ...joint, ...allJoint, gv_anlaufstelle: 'entfaellt' }).outcome).toBe(
+			'erfuellt'
+		);
+	});
+
+	it('asks for the further duties to be allocated and ignores processor points', () => {
+		const result = assess({ ...joint, ...allJoint, lit_a: 'nein', garantien: 'keiner' });
+		expect(result.outcome).toBe('erfuellt');
+		expect(notes({ ...joint, ...allJoint })).toContain('EDPB-Leitlinien 07/2020');
+		expect(notes({ ...joint, ...allJoint, gv_weitere: true })).not.toContain('Art. 28');
+	});
+
+	it('names the review after the arrangement and drops gaps of the other role', () => {
+		const deadlines = engine.deadlines!(
+			view({
+				...joint,
+				wiedervorlage: '2027-03-01',
+				nachweis_bis: '2027-01-31',
+				lit_c: 'nein',
+				lit_c_frist: '2026-12-15',
+				gv_rollen: 'nein',
+				gv_rollen_frist: '2026-12-31'
+			})
+		);
+		expect(deadlines.map((d) => d.kind)).toEqual(['wiedervorlage', 'luecke-gv_rollen']);
+		expect(deadlines[0]!.label.de).toContain('gemeinsam Verantwortlicher');
 	});
 });
