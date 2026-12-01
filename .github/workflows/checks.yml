@@ -2,9 +2,9 @@ name: Checks
 
 # Runs on every pull request what the Pages workflow runs before a deploy:
 # messages, types, lint and unit tests, then the preview end-to-end tests
-# against the static build. Also the database tests, and signing in through
-# a real Keycloak with the one-time code. The jobs report separately, so a
-# branch rule can require each.
+# against the static build. Also the database tests, signing in through a
+# real Keycloak with the one-time code, and an encrypted backup restored into
+# an empty server. The jobs report separately, so a branch rule can require each.
 
 on:
   pull_request:
@@ -217,3 +217,97 @@ jobs:
             playwright-report
             test-results
           retention-days: 7
+
+  backup:
+    name: Backup and restore
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: daily
+          POSTGRES_PASSWORD: daily-ci-password
+          POSTGRES_DB: daily
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U daily -d daily"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+      # an empty server, as after losing the first one
+      fresh:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: daily
+          POSTGRES_PASSWORD: fresh-ci-password
+          POSTGRES_DB: postgres
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U daily"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 20
+    env:
+      MIGRATION_DATABASE_URL: postgres://daily:daily-ci-password@localhost:5432/daily
+      APP_DB_PASSWORD: daily-app-ci-password
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Build the backup image
+        run: docker build -t daily-backup:ci infra/backup
+
+      - name: A database with the real schema and some data
+        run: |
+          pnpm db:migrate
+          sql() { docker run --rm --network host -e PGPASSWORD=daily-ci-password --entrypoint psql daily-backup:ci -h localhost -p "$1" -U daily -v ON_ERROR_STOP=1 -d "$2" -c "$3"; }
+          sql 5432 daily "CREATE DATABASE keycloak OWNER daily"
+          sql 5432 daily "INSERT INTO organisations (name, kind) VALUES ('Backup-Probe', 'eigene')"
+          sql 5432 keycloak "CREATE TABLE realm (name text); INSERT INTO realm VALUES ('daily')"
+
+      - name: Back up, encrypted, and drop what is older than 30 days
+        run: |
+          mkdir -p /tmp/keys /tmp/backups
+          docker run --rm -v /tmp/keys:/keys --entrypoint age-keygen daily-backup:ci -o /keys/backup.key
+          sudo chmod -R a+r /tmp/keys
+          recipient="$(grep -o 'age1[0-9a-z]*' /tmp/keys/backup.key)"
+          touch /tmp/backups/daily-backup-2020-01-01T0230.tar.age
+          docker run --rm --network host -v /tmp/backups:/backups \
+            -e PGHOST=localhost -e PGUSER=daily -e PGPASSWORD=daily-ci-password \
+            -e BACKUP_TARGET=/backups -e BACKUP_AGE_RECIPIENT="$recipient" \
+            daily-backup:ci now
+          ls -l /tmp/backups
+          test ! -e /tmp/backups/daily-backup-2020-01-01T0230.tar.age
+          test "$(ls /tmp/backups | wc -l)" -eq 1
+          # encrypted: an age header, and no table data readable in the file
+          head -c 21 /tmp/backups/daily-backup-*.tar.age | grep -q 'age-encryption.org'
+          ! grep -q 'Backup-Probe' /tmp/backups/daily-backup-*.tar.age
+
+      - name: Restore into an empty server
+        run: |
+          docker run --rm --network host -v /tmp/backups:/backups -v /tmp/keys:/keys \
+            -e PGHOST=localhost -e PGPORT=5433 -e PGUSER=daily -e PGPASSWORD=fresh-ci-password \
+            --entrypoint restore.sh daily-backup:ci /backups/"$(ls /tmp/backups)" /keys/backup.key
+          sql() { docker run --rm --network host -e PGPASSWORD=fresh-ci-password --entrypoint psql daily-backup:ci -h localhost -p 5433 -U daily -tA -d "$1" -c "$2"; }
+          test "$(sql daily "SELECT count(*) FROM organisations WHERE name = 'Backup-Probe'")" = 1
+          test "$(sql keycloak "SELECT name FROM realm")" = daily
+          # the restricted app role and row-level security come back with it
+          test "$(sql daily "SELECT rolbypassrls FROM pg_roles WHERE rolname = 'daily_app'")" = f
+          # the new server's owner keeps its own password
+          docker run --rm --network host -e PGPASSWORD=fresh-ci-password --entrypoint psql daily-backup:ci \
+            -h localhost -p 5433 -U daily -d postgres -c "SELECT 1"
+          test "$(sql daily "SELECT relrowsecurity FROM pg_class WHERE relname = 'records'")" = t

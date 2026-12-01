@@ -76,7 +76,8 @@
 	<p>
 		Daily runs on our own servers at Hetzner Online GmbH, Industriestr. 25, 91710 Gunzenhausen,
 		Germany, in data centres in Germany. Hetzner processes the data on our behalf (Art. 28 GDPR); a
-		data processing agreement is in place.
+		data processing agreement is in place. Nightly backups are encrypted before they leave the
+		server and kept for 30 days in a Hetzner Storage Box in Germany.
 	</p>
 	<p>
 		For each request our web server logs: date and time, the shortened IP address (for IPv4 only the
