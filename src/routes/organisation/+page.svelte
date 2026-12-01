@@ -87,9 +87,19 @@
 	/>
 {/key}
 
+{#if !data.preview}
+	<p class="intake-link">
+		<a class="button quiet" href={resolve(localized('/meldelinks'))}>{m.links_menu()} →</a>
+	</p>
+{/if}
+
 <Backup workspace={data.organisation?.name} preview={data.preview} />
 
 <style>
+	.intake-link {
+		margin-top: 2rem;
+	}
+
 	.local {
 		display: flex;
 		gap: 0.75rem;

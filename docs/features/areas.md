@@ -121,6 +121,26 @@ fill the placeholders in letters, lessons and prints. Backup and restore of all 
 
 **Review.** ✅ Keep. The third screenshot of the reports row shows it.
 
+## Meldelinks (report links for client staff)
+
+**Business need.** A breach or a data subject's request reaches the officer late when staff do not know
+whom to tell, and the 72 hours run from the moment the controller knows.
+
+**What it does.** An owner creates a link per client and place it is published (intranet, notice
+board). Behind `/melden/<token>` the client's staff, without an account, report a data breach, a request
+of a data subject or a question, in plain words. Each report becomes an entry of that client: a
+Datenpanne with its 72-hour deadline running from when it was noticed, a Betroffenenanfrage with its
+month, or a Vorgang with the next number; the reporter, contact and link are named in the text. The
+owners get an email that names client, kind and deadline but nothing of the report, with a link that
+switches to the client and opens the entry. The page shows nothing of Daily but the client's name; a
+switched-off link stops taking reports.
+
+**Technology.** `src/routes/melden/[token]` (no app navigation, `noindex`, `no-referrer`),
+`src/routes/(app)/meldelinks`, `src/lib/intake` (reading the form, the entry it becomes, the email),
+`src/lib/server/intake`. Links sit in `intake_links` under row-level security; the public page finds a
+token only through the database function `intake_link_for`, which returns the organisation and the
+names it shows. Reports are limited per sender and link in memory, and a hidden field catches scripts.
+
 ## Mandanten (clients) and Konto (account)
 
 **Business need.** An external DPO works for many clients and must keep their data strictly apart.

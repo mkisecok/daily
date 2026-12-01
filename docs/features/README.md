@@ -6,7 +6,7 @@ every feature: what business need it answers, what you put in, what you get out,
 which technology carries it. Each tool has three screenshots from the public preview.
 
 - [Areas](areas.md): start page, catalogue, news, norms, notes, deadlines, reports, organisation,
-  clients, account
+  report links for client staff, clients, account
 - [Data protection tools](datenschutz.md) (26)
 - [AI governance tools](ki.md) (11)
 - [Audit tools](audit.md) (5)

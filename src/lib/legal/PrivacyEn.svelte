@@ -214,7 +214,10 @@
 	<p>
 		If you enter personal data of third parties, such as employees or customers of your clients, we
 		process them on your behalf. You or your client remain the controller; we conclude a data
-		processing agreement with you under Art. 28 GDPR.
+		processing agreement with you under Art. 28 GDPR. The same applies to reports your clients'
+		staff send through a report link: name, contact and content go only into the organisation the
+		link belongs to. Their IP address is held briefly in memory to slow down mass submissions and is
+		not stored.
 	</p>
 	{#if operator.aiProvider}
 		<p>

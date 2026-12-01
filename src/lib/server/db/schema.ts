@@ -168,6 +168,29 @@ export const recordEvents = pgTable(
 	(table) => [index('record_events_record_idx').on(table.recordId, table.createdAt)]
 );
 
+/**
+ * a link a client's staff report through without an account: a breach, a
+ * request of a data subject, a question for the officer. The token only
+ * lets them submit into the organisation; it never shows anything back.
+ */
+export const intakeLinks = pgTable(
+	'intake_links',
+	{
+		id: uuid('id').primaryKey().defaultRandom(),
+		organisationId: uuid('organisation_id')
+			.notNull()
+			.references(() => organisations.id, { onDelete: 'cascade' }),
+		/** random, URL-safe; the address is `/melden/<token>` */
+		token: text('token').notNull().unique(),
+		/** where the link is published, e.g. "Intranet" or "Aushang Lager" */
+		label: text('label').notNull(),
+		createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+		revokedAt: timestamp('revoked_at', { withTimezone: true })
+	},
+	(table) => [index('intake_links_org_idx').on(table.organisationId)]
+);
+
 /** raw bytes, as Postgres stores them */
 const bytea = customType<{ data: Buffer }>({ dataType: () => 'bytea' });
 

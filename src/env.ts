@@ -44,6 +44,30 @@ export const variables = defineEnvVars({
 		description: 'Sender address Keycloak uses; the weekly email falls back to it.',
 		schema: (value) => value || undefined
 	},
+	SMTP_PORT: {
+		description: "SMTP port for Daily's mails; empty: KC_SMTP_PORT, or 587.",
+		schema: (value) => value || undefined
+	},
+	SMTP_USER: {
+		description: 'SMTP user; empty: KC_SMTP_USER.',
+		schema: (value) => value || undefined
+	},
+	SMTP_PASSWORD: {
+		description: 'SMTP password; empty: KC_SMTP_PASSWORD.',
+		schema: (value) => value || undefined
+	},
+	KC_SMTP_PORT: {
+		description: 'SMTP port Keycloak uses; Daily falls back to it.',
+		schema: (value) => value || undefined
+	},
+	KC_SMTP_USER: {
+		description: 'SMTP user Keycloak uses; Daily falls back to it.',
+		schema: (value) => value || undefined
+	},
+	KC_SMTP_PASSWORD: {
+		description: 'SMTP password Keycloak uses; Daily falls back to it.',
+		schema: (value) => value || undefined
+	},
 	PUBLIC_PREVIEW: {
 		public: true,
 		static: true,

@@ -17,10 +17,17 @@ import type { Actions, PageServerLoad, RequestEvent } from './$types';
 /** needs a signed-in user and the database; never part of a static build */
 export const prerender = false;
 
-export const load: PageServerLoad = async ({ locals }) => {
+export const load: PageServerLoad = async (event) => {
+	const { locals, url } = event;
 	if (!locals.user) error(401, 'Not signed in');
 	const user = locals.user;
 	const organisations = await listOrganisations(db, user.id);
+	// `?zu=<id>&ziel=<path>`: a link from an email opens an entry of that client, switching first
+	const target = organisations.find((o) => o.id === url.searchParams.get('zu'));
+	if (target) {
+		remember(event, target.id);
+		redirect(303, safeTarget(url.searchParams.get('ziel')));
+	}
 	return {
 		organisations,
 		/** what is due in every organisation; only worth showing with more than one */

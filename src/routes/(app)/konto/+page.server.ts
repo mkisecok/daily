@@ -1,7 +1,6 @@
 import { error, fail, redirect } from '@sveltejs/kit';
-import { KC_SMTP_FROM, KC_SMTP_HOST, SMTP_FROM, SMTP_HOST } from '$app/env/private';
 import { accountOverview, deleteAccount, setWeeklyDigest } from '#lib/server/account.js';
-import { mailConfig } from '#lib/server/mail.js';
+import { appMailConfig } from '#lib/server/mail-app.js';
 import { buildDeleteAccountUrl } from '#lib/server/auth/login.js';
 import { destroySession } from '#lib/server/auth/session.js';
 import { db } from '#lib/server/db/index.js';
@@ -15,7 +14,7 @@ export const load: PageServerLoad = async ({ locals }) => {
 	return {
 		account: await accountOverview(db, locals.user.id),
 		/** the deployment can send email; without SMTP the weekly email is not offered */
-		mailAvailable: mailConfig({ SMTP_HOST, SMTP_FROM, KC_SMTP_HOST, KC_SMTP_FROM }) !== null
+		mailAvailable: appMailConfig !== null
 	};
 };
 
