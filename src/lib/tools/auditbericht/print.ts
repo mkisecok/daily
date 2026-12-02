@@ -9,6 +9,7 @@ import { fieldById } from '../../records/validate.js';
 import { text } from '../i18n.js';
 import { questionId, TEMPLATES } from '../pruefkatalog/definition.js';
 import { rate, sum, tally, type Tally } from '../pruefkatalog/tally.js';
+import { signed, type AuditPoint } from '../auditprogramm/trend.js';
 import type { Localized } from '../types.js';
 import { isRepeat } from '../feststellungen/definition.js';
 import { definition } from './definition.js';
@@ -61,7 +62,9 @@ export function auditHead(
 export function auditParts(
 	record: StoredRecord,
 	composed: Composed[],
-	locale: string
+	locale: string,
+	/** the previous audit of the same area, for the comparison of the fulfilment rate */
+	previous: AuditPoint | null = null
 ): PrintPart[] {
 	const t = (value: Localized) => text(value, locale);
 	const valueOf = (def: RecordToolDefinition, data: RecordData, id: string) => {
@@ -207,9 +210,26 @@ export function auditParts(
 					);
 				})
 			: [row(L('Prüfkataloge', 'Checklists'), t(L('Keine angefügt.', 'None attached.')))];
-	// across all checklists, once there is more than one: the audit's own fulfilment rate
-	if (checklists && checklists.records.length > 1) {
-		const overall = fulfilment(sum(checklists.records.map((item) => tally(item.data))));
+	// across all checklists, once there is more than one or a previous audit to compare with
+	const total = sum((checklists?.records ?? []).map((item) => tally(item.data)));
+	const now = rate(total);
+	const comparison = previous?.rate != null && now !== null ? previous : null;
+	if (comparison) {
+		const when = day(comparison.date, locale);
+		checklistRows.unshift(
+			row(
+				L('Vergleich mit dem vorherigen Audit', 'Compared with the previous audit'),
+				t(
+					L(
+						`${signed(now! - comparison.rate!)} Prozentpunkte; ${comparison.rate} % in „${comparison.title}“${when ? ` (${when})` : ''}`,
+						`${signed(now! - comparison.rate!)} percentage points; ${comparison.rate} % in “${comparison.title}”${when ? ` (${when})` : ''}`
+					)
+				)
+			)
+		);
+	}
+	if (checklists && (checklists.records.length > 1 || comparison)) {
+		const overall = fulfilment(total);
 		if (overall)
 			checklistRows.unshift(row(L('Erfüllungsgrad gesamt', 'Overall fulfilment'), overall));
 	}

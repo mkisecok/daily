@@ -56,6 +56,41 @@ describe('Auditbericht: Prüfkataloge', () => {
 		expect(rows).toHaveLength(3);
 	});
 
+	it('compares the rate with the previous audit of the same area', () => {
+		const audit = stored('auditprogramm', 'Audit', { titel: 'Audit' });
+		const parts = auditParts(
+			stored('auditbericht', 'Bericht', { audit: 'Audit' }),
+			[
+				{
+					tool: auditprogramm,
+					record: audit,
+					backlinks: [
+						{
+							tool: pruefkatalog,
+							records: [
+								stored('pruefkatalog', 'K', {
+									vorlage: 'tom',
+									q_tom_1: 'ja',
+									q_tom_2: 'ja',
+									q_tom_3: 'ja',
+									q_tom_4: 'nein'
+								})
+							]
+						}
+					]
+				}
+			],
+			'de',
+			{ id: 'v', title: 'Audit 2025', date: '2025-11-20', rate: 60 }
+		);
+		const rows = parts.find((part) => part.id === 'pruefkatalog')!.rows;
+		expect(rows[0]).toMatchObject({ label: 'Erfüllungsgrad gesamt' });
+		expect(rows[1]).toMatchObject({
+			label: 'Vergleich mit dem vorherigen Audit',
+			value: '+15 Prozentpunkte; 60 % in „Audit 2025“ (20.11.2025)'
+		});
+	});
+
 	it('gives no overall rate for a single checklist', () => {
 		const rows = checklistRows([{ vorlage: 'tom', q_tom_1: 'ja' }]);
 		expect(rows).toHaveLength(1);

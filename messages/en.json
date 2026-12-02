@@ -1202,5 +1202,9 @@
 	"notes_start_feed": "Choose “Note” under any news item; title and source come along.",
 	"deadlines_eyebrow": "Deadline control",
 	"deadlines_intro": "Every deadline from registers and workflows, the most urgent first.",
-	"reports_eyebrow": "Reporting"
+	"reports_eyebrow": "Reporting",
+	"audit_trend_title": "Fulfilment over time",
+	"audit_trend_change": "{points} percentage points against the previous audit",
+	"audit_trend_open": "still open",
+	"audit_trend_link": "Link the previous audit of the same area under “Previous audit” to see the comparison here."
 }
