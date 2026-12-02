@@ -43,7 +43,7 @@ reproduced. Screenshots come from the public preview with each tool’s example;
 
 **Business need.** Audits must be planned and tracked with criteria and independence (ISO 27001 9.2).
 
-**What it does.** Plan and track audits following ISO 19011: kind (internal data protection, ISMS or AIMS audit, audit at a processor, AI system review), objectives, subject and scope, criteria (GDPR, BDSG, AI Act, ISO 27001, ISO 42001, TISAX, internal policies), risk-based reason, audit team leader, other auditors, team competence and independence, methods, on site or remote, audit plan, dates and the closing meeting. Preparation cannot start while the team is not independent. Checklists, findings and the report link to the audit.
+**What it does.** Plan and track audits following ISO 19011: kind (internal data protection, ISMS or AIMS audit, audit at a processor, AI system review), objectives, subject and scope, criteria (GDPR, BDSG, AI Act, ISO 27001, ISO 42001, TISAX, internal policies), risk-based reason, audit team leader, other auditors, team competence and independence, methods, on site or remote, audit plan, dates and the closing meeting. Each audit can link the previous audit of the same area: the entry then shows the fulfilment rate of its checklists over up to five audits and the change in percentage points. Preparation cannot start while the team is not independent. Checklists, findings and the report link to the audit.
 
 **What you fill in.** Sections: Audit; People; Conduct.
 
@@ -51,7 +51,7 @@ reproduced. Screenshots come from the public preview with each tool’s example;
 
 **Technology.**
 
-- Frontend: generic record UI (`RecordForm`, record view, list) built from `src/lib/tools/auditprogramm/definition.ts` (21 fields in 3 sections); an example entry (“Beispiel laden”); print view.
+- Frontend: generic record UI (`RecordForm`, record view, list) built from `src/lib/tools/auditprogramm/definition.ts` (22 fields in 3 sections); an example entry (“Beispiel laden”); print view.
 - Backend: records via `/api/records` in Postgres (Drizzle), per organisation, with history; in the static preview in browser storage; deadlines via `/api/deadlines`, shown under Fristen and in reports.
 - Business rules: workflow Planned → In preparation → Conducted → Closed with checked transitions; `engine.ts` rates each entry (verdict, reasons, citations); `engine.ts` derives the deadlines.
 
@@ -115,7 +115,7 @@ reproduced. Screenshots come from the public preview with each tool’s example;
 
 **Business need.** Each audit ends with a report and an overall verdict.
 
-**What it does.** Report per audit in the order of ISO 19011 6.5.1: objectives, scope and criteria, form (on site or remote), audit team and closing meeting, conclusion with the note that an audit rests on samples, limitations and obstacles, findings (most serious first, with the auditee's position, repeats marked and counted), checklists with their answer counts, fulfilment rate and the questions not met, an overall rate when an audit has several checklists, strengths and recommendations, disputed findings and unresolved diverging opinions, follow-up (6.7) and the next audit.
+**What it does.** Report per audit in the order of ISO 19011 6.5.1: objectives, scope and criteria, form (on site or remote), audit team and closing meeting, conclusion with the note that an audit rests on samples, limitations and obstacles, findings (most serious first, with the auditee's position, repeats marked and counted), checklists with their answer counts, fulfilment rate and the questions not met, an overall rate when an audit has several checklists and the comparison with the previous audit of the same area, strengths and recommendations, disputed findings and unresolved diverging opinions, follow-up (6.7) and the next audit.
 
 **What you fill in.** Sections: Report; Distribution and approval.
 

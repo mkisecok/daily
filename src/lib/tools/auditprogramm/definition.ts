@@ -98,6 +98,17 @@ export const definition: RecordToolDefinition = {
 						'Warum dieses Audit jetzt: neue Verfahren, frühere Abweichungen, Vorfälle, Beschwerden oder hohe Risiken für Betroffene. ISO 19011 empfiehlt ein risikobasiertes Programm.',
 						'Why this audit now: new procedures, earlier nonconformities, incidents, complaints or high risks to data subjects. ISO 19011 recommends a risk-based programme.'
 					)
+				},
+				{
+					id: 'vorheriges_audit',
+					type: 'reference',
+					tool: 'auditprogramm',
+					label: L('Vorheriges Audit', 'Previous audit'),
+					help: L(
+						'Das letzte Audit desselben Bereichs. Daily vergleicht dann den Erfüllungsgrad der Prüfkataloge mit dem damaligen, hier und im Auditbericht.',
+						'The last audit of the same area. Daily then compares the fulfilment rate of the checklists with the earlier one, here and in the audit report.'
+					),
+					cite: GUIDE('Kap. 5.7')
 				}
 			]
 		},
