@@ -67,7 +67,7 @@ reproduced. Screenshots come from the public preview with each tool’s example;
 
 **Business need.** Reusable question sets per audit topic.
 
-**What it does.** Topics per audit with question sets for GDPR, TOMs, data subject rights, processing on behalf, breaches, AI Act, ISO 27001 (ISMS) and ISO 42001 (AIMS). Each question of the chosen set is rated on its own (yes, no, not applicable) with a note and a due date; a "no" with a due date becomes a deadline, and the result lists every question not met. Sampling records how the sample was drawn (judgement or statistical, ISO 19011 annex A.6) and its size.
+**What it does.** Topics per audit with question sets for GDPR, TOMs, data subject rights, processing on behalf, breaches, AI Act, ISO 27001 (ISMS) and ISO 42001 (AIMS). Each question of the chosen set is rated on its own (yes, no, not applicable) with a note and a due date; a "no" with a due date becomes a deadline, and the result lists every question not met with the fulfilment rate (questions met out of those rated; not applicable and open ones left out). Sampling records how the sample was drawn (judgement or statistical, ISO 19011 annex A.6) and its size.
 
 **What you fill in.** Sections: Topic; Template questions; Review.
 
@@ -115,7 +115,7 @@ reproduced. Screenshots come from the public preview with each tool’s example;
 
 **Business need.** Each audit ends with a report and an overall verdict.
 
-**What it does.** Report per audit in the order of ISO 19011 6.5.1: objectives, scope and criteria, form (on site or remote), audit team and closing meeting, conclusion with the note that an audit rests on samples, limitations and obstacles, findings (most serious first, with the auditee's position), checklists with their answer counts and the questions not met, strengths and recommendations, disputed findings and unresolved diverging opinions, follow-up (6.7) and the next audit.
+**What it does.** Report per audit in the order of ISO 19011 6.5.1: objectives, scope and criteria, form (on site or remote), audit team and closing meeting, conclusion with the note that an audit rests on samples, limitations and obstacles, findings (most serious first, with the auditee's position), checklists with their answer counts, fulfilment rate and the questions not met, an overall rate when an audit has several checklists, strengths and recommendations, disputed findings and unresolved diverging opinions, follow-up (6.7) and the next audit.
 
 **What you fill in.** Sections: Report; Distribution and approval.
 
