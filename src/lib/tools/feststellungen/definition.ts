@@ -6,6 +6,12 @@ const L = (de: string, en: string) => ({ de, en });
 export const isNonconformity = (record: RecordView) =>
 	record.data.kategorie === 'wesentlich' || record.data.kategorie === 'gering';
 
+/** the same nonconformity was found before: the earlier corrective action did not work */
+export const isRepeat = (record: RecordView) =>
+	isNonconformity(record) &&
+	typeof record.data.wiederholung === 'string' &&
+	record.data.wiederholung !== '';
+
 /** an audit finding with its corrective action, from recording to verified effectiveness */
 export const definition: RecordToolDefinition = {
 	slug: 'feststellungen',
@@ -76,6 +82,18 @@ export const definition: RecordToolDefinition = {
 					],
 					required: true,
 					listColumn: true
+				},
+				{
+					id: 'wiederholung',
+					type: 'reference',
+					tool: 'feststellungen',
+					label: L('Wiederholung von', 'Repeat of'),
+					help: L(
+						'Die frühere Feststellung, wenn dieselbe Abweichung schon einmal festgestellt wurde. Dann hat die frühere Korrekturmaßnahme nicht gewirkt; die frühere Feststellung zeigt diese als verknüpften Eintrag.',
+						'The earlier finding, if the same nonconformity was found before. The earlier corrective action then did not work; the earlier finding shows this one as a linked entry.'
+					),
+					cite: { law: 'ISO 27001', ref: 'Kap. 10.2 lit. d' },
+					when: (data) => data.kategorie === 'wesentlich' || data.kategorie === 'gering'
 				},
 				{
 					id: 'anforderung',

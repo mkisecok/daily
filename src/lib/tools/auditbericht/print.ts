@@ -10,6 +10,7 @@ import { text } from '../i18n.js';
 import { questionId, TEMPLATES } from '../pruefkatalog/definition.js';
 import { rate, sum, tally, type Tally } from '../pruefkatalog/tally.js';
 import type { Localized } from '../types.js';
+import { isRepeat } from '../feststellungen/definition.js';
 import { definition } from './definition.js';
 
 const L = (de: string, en: string): Localized => ({ de, en });
@@ -136,6 +137,7 @@ export function auditParts(
 			n: sorted.filter((f) => f.data.kategorie === category).length
 		})).filter(({ n }) => n > 0);
 		const option = fieldById(def, 'kategorie');
+		const repeats = sorted.filter((f) => isRepeat(f)).length;
 		findingRows.push(
 			row(
 				L('Übersicht', 'Overview'),
@@ -144,7 +146,15 @@ export function auditParts(
 						({ category, n }) =>
 							`${n} × ${option ? formatValue(option, category, locale) : category}`
 					)
-					.join(', ')
+					.join(', ') +
+					(repeats
+						? t(
+								L(
+									`; davon ${repeats} ${repeats === 1 ? 'Wiederholung' : 'Wiederholungen'}`,
+									`; ${repeats} of them ${repeats === 1 ? 'a repeat' : 'repeats'}`
+								)
+							)
+						: '')
 			)
 		);
 		sorted.forEach((finding, index) => {
@@ -153,7 +163,10 @@ export function auditParts(
 				row(
 					`${index + 1}. ${finding.title}`,
 					lines(
-						[L('Einstufung', 'Classification'), v('kategorie')],
+						[
+							L('Einstufung', 'Classification'),
+							v('kategorie') + (isRepeat(finding) ? t(L(' (Wiederholung)', ' (repeat)')) : '')
+						],
 						[L('Anforderung', 'Requirement'), v('anforderung')],
 						[L('Sachverhalt', 'Facts'), v('sachverhalt')],
 						[L('Nachweis', 'Evidence'), v('nachweis')],
