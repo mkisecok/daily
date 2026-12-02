@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { visibleQuestions } from '../answers.js';
 import type { Answers, QuestionnaireCatalog } from '../types.js';
 import catalogJson from './catalog.json' with { type: 'json' };
@@ -27,6 +27,8 @@ describe('Transparenzpflichten engine', () => {
 	});
 
 	it('dates the marking duty by market entry', () => {
+		// a day between the two dates, so the test reads "since" and "from" whenever it runs
+		vi.useFakeTimers({ now: new Date('2026-09-01T12:00:00Z') });
 		const newer = evaluate(catalog, answers({ r_provider: 'yes', a_synthetic: 'yes' }));
 		expect(newer.notes?.[0].en).toContain('since 2 August 2026');
 		const older = evaluate(
@@ -35,6 +37,8 @@ describe('Transparenzpflichten engine', () => {
 		);
 		expect(older.notes?.[0].en).toContain('from 2 December 2026');
 	});
+
+	afterEach(() => vi.useRealTimers());
 
 	it('exempts assistive editing functions from marking', () => {
 		const result = evaluate(
