@@ -69,6 +69,15 @@ describe('record links', () => {
 		]);
 	});
 
+	it('never offers the record being edited as its own reference', async () => {
+		const { store, links } = setup();
+		const a = await store.create('test-register', { name: 'Audit A' });
+		await store.create('test-register', { name: 'Audit B' });
+		if (!a.ok) throw new Error('create failed');
+		const choices = await links.choices(noteTool.definition, a.value.id);
+		expect(choices.target.map((o) => o.label.de)).toEqual(['Audit B']);
+	});
+
 	it('finds the records that point to a record', async () => {
 		const { store, links } = setup();
 		const a = await store.create('test-register', { name: 'Audit A' });

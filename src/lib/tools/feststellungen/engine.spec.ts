@@ -98,4 +98,19 @@ describe('Feststellungen', () => {
 		expect(certified.notes!.map((n) => n.de).join()).toContain('90 Tage');
 		expect(certified.citations).toContainEqual({ law: 'ISO 17021-1', ref: 'Kap. 9.4.9, 9.4.10' });
 	});
+
+	it('flags a repeat nonconformity and asks to analyse the cause afresh', () => {
+		const major = assess({ ...finding, wiederholung: 'frueher-1' });
+		expect(major.headline.de).toBe('Wiederholte wesentliche Abweichung offen.');
+		expect(major.notes!.map((n) => n.de).join()).toContain('Ursache neu analysieren');
+
+		const minor = assess({ ...finding, kategorie: 'gering', wiederholung: 'frueher-1' });
+		expect(minor.headline.de).toBe('Wiederholte geringfügige Abweichung offen.');
+		expect(minor.notes!.map((n) => n.de).join()).toContain('als wesentlich einzustufen');
+
+		// only nonconformities repeat; the field is hidden for the other gradings
+		const hint = assess({ ...finding, kategorie: 'hinweis', wiederholung: 'frueher-1' });
+		expect(hint.notes!.map((n) => n.de).join()).not.toContain('Wiederholte');
+		expect(assess(finding).headline.de).toBe('Wesentliche Abweichung offen.');
+	});
 });

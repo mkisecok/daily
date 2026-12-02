@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { RecordData, StoredRecord } from '../../records/types.js';
 import { auditprogramm } from '../auditprogramm/tool.js';
+import { feststellungen } from '../feststellungen/tool.js';
 import { pruefkatalog } from '../pruefkatalog/tool.js';
 import { auditParts } from './print.js';
 
@@ -58,5 +59,34 @@ describe('Auditbericht: Prüfkataloge', () => {
 	it('gives no overall rate for a single checklist', () => {
 		const rows = checklistRows([{ vorlage: 'tom', q_tom_1: 'ja' }]);
 		expect(rows).toHaveLength(1);
+	});
+
+	it('marks repeat nonconformities and counts them in the overview', () => {
+		const audit = stored('auditprogramm', 'Audit', { titel: 'Audit' });
+		const finding = (title: string, data: RecordData) =>
+			stored('feststellungen', title, { titel: title, sachverhalt: 's', ...data });
+		const parts = auditParts(
+			stored('auditbericht', 'Bericht', { audit: 'Audit' }),
+			[
+				{
+					tool: auditprogramm,
+					record: audit,
+					backlinks: [
+						{
+							tool: feststellungen,
+							records: [
+								finding('Konten', { kategorie: 'gering', wiederholung: 'frueher' }),
+								finding('Backup', { kategorie: 'wesentlich' })
+							]
+						}
+					]
+				}
+			],
+			'de'
+		);
+		const rows = parts.find((part) => part.id === 'feststellungen')!.rows;
+		expect(rows[0]!.value).toContain('; davon 1 Wiederholung');
+		expect(rows[2]!.value).toContain('Einstufung: Geringfügige Abweichung (Wiederholung)');
+		expect(rows[1]!.value).not.toContain('Wiederholung');
 	});
 });

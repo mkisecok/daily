@@ -75,7 +75,7 @@ export const load: PageLoad = async ({ params, data, url, depends }) => {
 		if (!detail) return { ...base, view: 'detail' as const, detail };
 		const [titles, choices, backlinks, organisation] = await Promise.all([
 			links.titles(definition),
-			links.choices(definition),
+			links.choices(definition, id),
 			links.backlinks(tool.slug, id),
 			loadDetails()
 		]);

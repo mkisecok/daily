@@ -40,14 +40,22 @@ export function createLinks(store: RecordStore, tools: RecordTool[]) {
 			return Object.fromEntries(lists.flat().map((r) => [r.id, r.title]));
 		},
 
-		/** options for each reference field of `definition`, by field id */
-		async choices(definition: RecordToolDefinition): Promise<Record<string, Option[]>> {
+		/**
+		 * options for each reference field of `definition`, by field id. `self`
+		 * is the record being edited: a field pointing to its own tool never offers it.
+		 */
+		async choices(
+			definition: RecordToolDefinition,
+			self?: string
+		): Promise<Record<string, Option[]>> {
 			const fields = referenceFields(definition);
 			const lists = await Promise.all(fields.map((f) => list(f.tool)));
 			return Object.fromEntries(
 				fields.map((f, i) => [
 					f.id,
-					lists[i].map((r) => ({ value: r.id, label: { de: r.title, en: r.title } }))
+					lists[i]
+						.filter((r) => r.id !== self)
+						.map((r) => ({ value: r.id, label: { de: r.title, en: r.title } }))
 				])
 			);
 		},

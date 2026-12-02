@@ -2,7 +2,7 @@ import { dayAt } from '../../records/deadlines.js';
 import type { DeadlineSpec, RecordEngine, RecordView } from '../../records/types.js';
 import { isEmpty } from '../../records/validate.js';
 import type { LegalBasis, Localized, QuestionnaireResult } from '../types.js';
-import { definition, isNonconformity } from './definition.js';
+import { definition, isNonconformity, isRepeat } from './definition.js';
 
 const L = (de: string, en: string): Localized => ({ de, en });
 
@@ -34,6 +34,24 @@ function assess(record: RecordView): QuestionnaireResult {
 	const notes: Localized[] = [];
 	const citations: LegalBasis[] = [{ law: 'ISO 27001', ref: 'Kap. 10.2' }];
 	const nonconformity = isNonconformity(record);
+	const repeat = isRepeat(record);
+
+	if (repeat) {
+		notes.push(
+			L(
+				'Wiederholte Abweichung: Die frühere Korrekturmaßnahme hat nicht gewirkt. Die Ursache neu analysieren, statt die alte Maßnahme zu wiederholen, und festhalten, warum sie nicht gewirkt hat (Kap. 10.2 lit. b, d).',
+				'Repeat nonconformity: the earlier corrective action did not work. Analyse the cause afresh rather than repeating the old action, and record why it did not work (clause 10.2(b), (d)).'
+			)
+		);
+	}
+	if (repeat && record.data.kategorie === 'gering') {
+		notes.push(
+			L(
+				'Eine wiederkehrende geringfügige Abweichung kann auf ein systematisches Versagen hindeuten; prüfen, ob sie als wesentlich einzustufen ist. Auch Zertifizierungsstellen können sie so einstufen.',
+				'A recurring minor nonconformity may point to a systematic failure; check whether it should be graded as major. Certification bodies may grade it so as well.'
+			)
+		);
+	}
 
 	if (isEmpty(record.data.nachweis)) {
 		notes.push(
@@ -149,7 +167,9 @@ function assess(record: RecordView): QuestionnaireResult {
 		? {
 				verdict: 'positive',
 				outcome: 'wesentlich',
-				headline: L('Wesentliche Abweichung offen.', 'Major nonconformity open.'),
+				headline: repeat
+					? L('Wiederholte wesentliche Abweichung offen.', 'Repeat major nonconformity open.')
+					: L('Wesentliche Abweichung offen.', 'Major nonconformity open.'),
 				explanation: L(
 					'Eine Anforderung ist nicht oder systematisch nicht erfüllt. Korrekturmaßnahme mit Vorrang umsetzen und ihre Wirksamkeit belegen.',
 					'A requirement is not met, or not met systematically. Implement the corrective action with priority and evidence its effectiveness.'
@@ -161,7 +181,9 @@ function assess(record: RecordView): QuestionnaireResult {
 		: {
 				verdict: 'conditional',
 				outcome: 'gering',
-				headline: L('Geringfügige Abweichung offen.', 'Minor nonconformity open.'),
+				headline: repeat
+					? L('Wiederholte geringfügige Abweichung offen.', 'Repeat minor nonconformity open.')
+					: L('Geringfügige Abweichung offen.', 'Minor nonconformity open.'),
 				explanation: L(
 					'Eine Anforderung ist im Einzelfall nicht erfüllt. Korrekturmaßnahme fristgerecht umsetzen.',
 					'A requirement is not met in an individual case. Implement the corrective action in time.'

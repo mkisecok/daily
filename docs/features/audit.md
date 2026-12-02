@@ -91,7 +91,7 @@ reproduced. Screenshots come from the public preview with each tool’s example;
 
 **Business need.** Findings need cause, action, owner, deadline and effectiveness check (ISO 10.2).
 
-**What it does.** Major and minor nonconformities, opportunities for improvement and positive findings from internal, certification, customer or supplier audits, the management review or incidents. Each step of clause 10.2: correction (a), root cause and similar cases elsewhere (b), corrective action with owner and deadline (c), effectiveness (d) and changes to the management system (e). Whether the auditee accepts or disputes the finding (ISO 19011 6.4.10); a nonconformity from a certification audit notes the certification body's deadline (ISO/IEC 17021-1 9.4.9, 9.4.10).
+**What it does.** Major and minor nonconformities, opportunities for improvement and positive findings from internal, certification, customer or supplier audits, the management review or incidents. Each step of clause 10.2: correction (a), root cause and similar cases elsewhere (b), corrective action with owner and deadline (c), effectiveness (d) and changes to the management system (e). A repeat nonconformity links the earlier finding: the result asks for a fresh root cause analysis, a recurring minor one for a check of the grading, and the earlier finding shows the repeat as a linked entry. Whether the auditee accepts or disputes the finding (ISO 19011 6.4.10); a nonconformity from a certification audit notes the certification body's deadline (ISO/IEC 17021-1 9.4.9, 9.4.10).
 
 **What you fill in.** Sections: Finding; Correction; Effectiveness.
 
@@ -99,7 +99,7 @@ reproduced. Screenshots come from the public preview with each tool’s example;
 
 **Technology.**
 
-- Frontend: generic record UI (`RecordForm`, record view, list) built from `src/lib/tools/feststellungen/definition.ts` (19 fields in 3 sections); an example entry (“Beispiel laden”); print view.
+- Frontend: generic record UI (`RecordForm`, record view, list) built from `src/lib/tools/feststellungen/definition.ts` (20 fields in 3 sections); an example entry (“Beispiel laden”); print view.
 - Backend: records via `/api/records` in Postgres (Drizzle), per organisation, with history; in the static preview in browser storage; deadlines via `/api/deadlines`, shown under Fristen and in reports; AI via the gateway `src/lib/server/ai/` (pseudonymised, per-client switch, call log).
 - Business rules: workflow Open → Action set → Implemented → Effective → Closed with checked transitions; `engine.ts` rates each entry (verdict, reasons, citations); `engine.ts` derives the deadlines.
 
@@ -115,7 +115,7 @@ reproduced. Screenshots come from the public preview with each tool’s example;
 
 **Business need.** Each audit ends with a report and an overall verdict.
 
-**What it does.** Report per audit in the order of ISO 19011 6.5.1: objectives, scope and criteria, form (on site or remote), audit team and closing meeting, conclusion with the note that an audit rests on samples, limitations and obstacles, findings (most serious first, with the auditee's position), checklists with their answer counts, fulfilment rate and the questions not met, an overall rate when an audit has several checklists, strengths and recommendations, disputed findings and unresolved diverging opinions, follow-up (6.7) and the next audit.
+**What it does.** Report per audit in the order of ISO 19011 6.5.1: objectives, scope and criteria, form (on site or remote), audit team and closing meeting, conclusion with the note that an audit rests on samples, limitations and obstacles, findings (most serious first, with the auditee's position, repeats marked and counted), checklists with their answer counts, fulfilment rate and the questions not met, an overall rate when an audit has several checklists, strengths and recommendations, disputed findings and unresolved diverging opinions, follow-up (6.7) and the next audit.
 
 **What you fill in.** Sections: Report; Distribution and approval.
 
