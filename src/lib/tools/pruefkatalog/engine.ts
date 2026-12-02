@@ -3,6 +3,7 @@ import type { DeadlineSpec, RecordEngine, RecordView } from '../../records/types
 import { isEmpty } from '../../records/validate.js';
 import type { LegalBasis, Localized, QuestionnaireResult, Reason } from '../types.js';
 import { definition, questionId, TEMPLATES } from './definition.js';
+import { rate, tally } from './tally.js';
 
 const L = (de: string, en: string): Localized => ({ de, en });
 
@@ -48,6 +49,17 @@ function assess(record: RecordView): QuestionnaireResult {
 	];
 	const evidence = !isEmpty(record.data.nachweise) || !isEmpty(record.data.stichproben);
 
+	const count = tally(record.data);
+	const percent = rate(count);
+	if (percent !== null) {
+		const rated = count.ja + count.nein;
+		notes.push(
+			L(
+				`Erfüllungsgrad ${percent} %: ${count.ja} von ${rated} bewerteten Prüffragen erfüllt${count.entfaellt ? `, ${count.entfaellt} entfallen` : ''}.`,
+				`Fulfilment ${percent} %: ${count.ja} of ${rated} rated questions met${count.entfaellt ? `, ${count.entfaellt} not applicable` : ''}.`
+			)
+		);
+	}
 	if (asked.length > 0 && open > 0) {
 		notes.push(
 			L(

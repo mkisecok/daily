@@ -8,6 +8,7 @@ import { checkStatus } from '../../records/checks.js';
 import { fieldById } from '../../records/validate.js';
 import { text } from '../i18n.js';
 import { questionId, TEMPLATES } from '../pruefkatalog/definition.js';
+import { rate, sum, tally, type Tally } from '../pruefkatalog/tally.js';
 import type { Localized } from '../types.js';
 import { definition } from './definition.js';
 
@@ -193,6 +194,12 @@ export function auditParts(
 					);
 				})
 			: [row(L('Prüfkataloge', 'Checklists'), t(L('Keine angefügt.', 'None attached.')))];
+	// across all checklists, once there is more than one: the audit's own fulfilment rate
+	if (checklists && checklists.records.length > 1) {
+		const overall = fulfilment(sum(checklists.records.map((item) => tally(item.data))));
+		if (overall)
+			checklistRows.unshift(row(L('Erfüllungsgrad gesamt', 'Overall fulfilment'), overall));
+	}
 
 	const next = audit ? valueOf(audit.tool.definition, audit.record.data, 'naechstes_audit') : '';
 	const disputed = (findings?.records ?? [])
@@ -250,19 +257,32 @@ export function auditParts(
 		}
 	];
 
-	/** "12 ja, 1 nein, 1 entfällt, 2 offen" for the checklist's template questions */
+	/** "12 ja, 1 nein, 1 entfällt, 2 offen · 92 % erfüllt" for the checklist's template questions */
 	function answers(data: RecordData): string {
-		const keys = templateKeys(data);
-		if (keys.length === 0) return '';
-		const count = { ja: 0, nein: 0, entfaellt: 0, offen: 0 };
-		for (const id of keys) count[checkStatus(data[id]) ?? 'offen']++;
+		const count = tally(data);
+		if (count.ja + count.nein + count.entfaellt + count.offen === 0) return '';
 		const label = (de: string, en: string) => t(L(de, en));
-		return [
+		const counts = [
 			`${count.ja} ${label('ja', 'yes')}`,
 			`${count.nein} ${label('nein', 'no')}`,
 			...(count.entfaellt ? [`${count.entfaellt} ${label('entfällt', 'not applicable')}`] : []),
 			...(count.offen ? [`${count.offen} ${label('offen', 'open')}`] : [])
 		].join(', ');
+		const percent = rate(count);
+		return percent === null ? counts : `${counts} · ${percent} % ${label('erfüllt', 'met')}`;
+	}
+
+	/** "88 % (22 von 25 bewerteten Prüffragen erfüllt)" */
+	function fulfilment(count: Tally): string {
+		const percent = rate(count);
+		if (percent === null) return '';
+		const rated = count.ja + count.nein;
+		return t(
+			L(
+				`${percent} % (${count.ja} von ${rated} bewerteten Prüffragen erfüllt)`,
+				`${percent} % (${count.ja} of ${rated} rated questions met)`
+			)
+		);
 	}
 
 	/** the questions answered "no", each on its own line with its note */
@@ -278,11 +298,4 @@ export function auditParts(
 			})
 			.join('\n');
 	}
-}
-
-/** the field ids of the checklist's template questions */
-function templateKeys(data: RecordData): string[] {
-	const key = typeof data.vorlage === 'string' ? data.vorlage : '';
-	const template = TEMPLATES[key];
-	return template ? template.questions.map((_, index) => questionId(key, index)) : [];
 }
