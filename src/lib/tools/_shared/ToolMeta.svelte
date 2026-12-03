@@ -16,8 +16,7 @@
 		datenschutz: m.category_datenschutz,
 		ki: m.category_ki,
 		audit: m.category_audit,
-		schulung: m.category_schulung,
-		entwickler: m.category_entwickler
+		schulung: m.category_schulung
 	};
 	const categoryLabel = $derived(CATEGORY_LABEL[tool.category]());
 </script>
@@ -58,10 +57,6 @@
 
 		&[data-area='schulung'] {
 			--spine: var(--area-schulung);
-		}
-
-		&[data-area='entwickler'] {
-			--spine: var(--area-entwickler);
 		}
 
 		/* the area, marked with a dot in its spine colour as on the index cards */

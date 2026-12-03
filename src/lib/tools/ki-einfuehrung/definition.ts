@@ -385,7 +385,12 @@ export const BLOCKS: Block[] = [
 					'Gegen Missbrauch geprüft: eingeschleuste Anweisungen, Abfluss interner Daten',
 					'Checked against misuse: injected instructions, leaking internal data'
 				),
-				cite: { law: 'DSGVO', ref: 'Art. 32 Abs. 1' }
+				cite: { law: 'DSGVO', ref: 'Art. 32 Abs. 1' },
+				help: L(
+					'Mit dem Guardrail-Test prüfen und den Lauf als Nachweis im Prüfkatalog festhalten.',
+					'Check it with the guardrail test and record the run as evidence in an audit checklist.'
+				),
+				opens: 'guardrail-test'
 			}
 		]
 	},

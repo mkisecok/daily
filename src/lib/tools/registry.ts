@@ -115,13 +115,7 @@ export const tools: readonly ToolManifest[] = [
 	...planned
 ];
 
-export const categories: readonly ToolCategory[] = [
-	'datenschutz',
-	'ki',
-	'audit',
-	'schulung',
-	'entwickler'
-];
+export const categories: readonly ToolCategory[] = ['datenschutz', 'ki', 'audit', 'schulung'];
 
 /** the tools offered in the catalogue and in search: neither planned nor retired */
 export const listedTools: readonly ToolManifest[] = tools.filter(

@@ -2,7 +2,7 @@ import type { ToolManifest } from '../types.js';
 
 export const manifest: ToolManifest = {
 	slug: 'guardrail-test',
-	category: 'entwickler',
+	category: 'ki',
 	status: 'beta',
 	shape: 'utility',
 	version: 1,
