@@ -55,8 +55,8 @@ entries stay in your browser).
   and an audit report that composes the audit with its checklists and findings for print.
   Records can refer to each other; a record shows the entries that point to it.
 
-  Developer tools run in the browser: a repository check for secrets, personal data, AI service
-  calls and trackers, and a guardrail test with refusal, leak and over-refusal rates.
+  A guardrail test runs in the browser against a chatbot and reports refusal, leak and
+  over-refusal rates; the run can be recorded as an audit checklist.
 
 - **Fristen** – open deadlines from all registers in one list, with a calendar file (`.ics`).
 - **Mandanten** – external officers add client organisations and switch between them; every

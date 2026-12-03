@@ -1,5 +1,5 @@
 // ported from mkisecok/dataGuard (MIT)
-import { validIban } from '../repo-check/scan.js';
+import { validIban } from '../_shared/scan.js';
 import { FIRST_NAMES } from './names.js';
 import type { Rule, RuleKey, Tier, TokenType } from './types.js';
 

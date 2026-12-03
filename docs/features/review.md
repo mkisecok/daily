@@ -3,7 +3,8 @@
 Reviewed on 30 November 2026 against one question: does a data protection or AI officer, working for
 small and mid-sized clients, need this tool often enough, or for a legal duty, to justify keeping it?
 The owner decided on 30 November 2026 to delete the retired tools, to merge the SDM-Würfel into the TOM
-catalogue and the Beratungsvermerke into Vorgänge; the niche tools stay as they are for now.
+catalogue and the Beratungsvermerke into Vorgänge; the niche tools stay as they are for now. On
+3 December 2026 the owner had the Repo-Check page deleted and the Guardrail test tied to the audit suite.
 
 ## Summary
 
@@ -15,8 +16,11 @@ catalogue and the Beratungsvermerke into Vorgänge; the niche tools stay as they
   first are now part of each TOM entry.
 - **Beratungsvermerke: merged into Vorgänge.** Question, recommendation and whether it was followed
   are now a section of each matter; further conversations go into notes on the matter.
-- **8 tools: niche, your call.** Legally correct but for a narrow audience: high-risk AI providers,
-  ISO 42001, M&A, site closures, model training, developers. Keep them if your clients include that
+- **Repo-Check: deleted.** DPOs rarely have access to source code, and developers run their own
+  scanners. Its pattern scanner stays in `src/lib/tools/_shared/scan.ts` for the Guardrail test and
+  the Pseudonymiser.
+- **7 tools: niche, your call.** Legally correct but for a narrow audience: high-risk AI providers,
+  ISO 42001, M&A, site closures, model training. Keep them if your clients include that
   audience; otherwise they add maintenance and catalogue noise.
 - **40 tools: keep.** Core duties or frequent occasions.
 
@@ -37,60 +41,60 @@ needs to change for it now.
 | KI-Kompetenz (`ki-kompetenz`)                                        | Deleted; replaced by Schulungsnachweis and the AI lesson.                            |
 | KI im Personalbereich (`ki-personal`)                                | Deleted; covered by KI einführen, Risikoklassifizierung and Betreiberpflichten.      |
 | Chatbot auf der Website (`chatbot`)                                  | Deleted; covered by KI einführen and Transparenzpflichten.                           |
+| Repo-Check (`repo-check`)                                            | Deleted; its scanner lives on in the Guardrail test and the Pseudonymiser.           |
 | KI und DSGVO (`ki-dsgvo-schnittstelle`)                              | **Kept**: KI einführen attaches it as a check. Remove only together with that field. |
 
 ## Active tools
 
-| Tool                                                             | Area            | Proposal            | Reason                                                                                                              |
-| ---------------------------------------------------------------- | --------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Unternehmenskauf und Betriebsübergang (`unternehmenskauf`)       | Data protection | 🟡 Niche, your call | Rare for SME clients; keep only if consultants handle deals.                                                        |
-| Standort: Umzug oder Schließung (`schliessung`)                  | Data protection | 🟡 Niche, your call | Rare occasion with 147 fields; keep only if clients ask for it.                                                     |
-| Eigenes Modell trainieren (`modelltraining`)                     | AI governance   | 🟡 Niche, your call | Few SME clients train models; keep for AI-heavy clients only.                                                       |
-| Technische Dokumentation (`technische-dokumentation`)            | AI governance   | 🟡 Niche, your call | Only for providers of high-risk AI; most clients are deployers.                                                     |
-| AIMS-Gap-Analyse (`aims-gap`)                                    | AI governance   | 🟡 Niche, your call | Only for clients aiming at ISO 42001; overlaps Auditvorbereitung partly.                                            |
-| Vorfallmeldung (`vorfallmeldung`)                                | AI governance   | 🟡 Niche, your call | Only for high-risk AI; duties apply from 2 December 2027.                                                           |
-| Grundrechte-Folgenabschätzung (`grundrechte-folgenabschaetzung`) | AI governance   | 🟡 Niche, your call | Narrow audience; keep for those clients.                                                                            |
-| Repo-Check (`repo-check`)                                        | Developers      | 🟡 Niche, your call | Few DPOs use it; generic scanners exist. Its scanner is also used by the Guardrail test, so only the page could go. |
-| Verzeichnis von Verarbeitungstätigkeiten (`vvt`)                 | Data protection | ✅ Keep             | Core duty for every client; other tools (DSFA, TOM, AVV) link to it.                                                |
-| Datenschutz-Folgenabschätzung (`dsfa`)                           | Data protection | ✅ Keep             | Core duty; risk matrix, TOM comparison, sign-off, print and Excel export make it a complete deliverable.            |
-| DSFA-Schwellwertanalyse (`dsfa-schwellwert`)                     | Data protection | ✅ Keep             | Asked for every new processing; short and decisive.                                                                 |
-| Risikoklassifizierung (`risikoklassifizierung`)                  | AI governance   | ✅ Keep             | Core; results flow into the AI register.                                                                            |
-| Transparenzpflichten (`transparenzpflichten`)                    | AI governance   | ✅ Keep             | In force now; frequent.                                                                                             |
-| Betreiberpflichten (`betreiberpflichten`)                        | AI governance   | ✅ Keep             | Needed for any high-risk use, e.g. HR screening.                                                                    |
-| Interessenabwägung (`interessenabwaegung`)                       | Data protection | ✅ Keep             | Frequent question in daily advice.                                                                                  |
-| Cookie- und Einwilligungs-Check (`einwilligung-check`)           | Data protection | ✅ Keep             | Common, enforcement-relevant; complements Website starten.                                                          |
-| Drittland-Transfer (`drittland-transfer`)                        | Data protection | ✅ Keep             | Asked with almost every new software.                                                                               |
-| Datenpanne (`datenpanne`)                                        | Data protection | ✅ Keep             | Deadline-critical; print of the notification and AI letter draft.                                                   |
-| Betroffenenanfrage (`betroffenenanfrage`)                        | Data protection | ✅ Keep             | Frequent and deadline-driven; prints the Art. 15 access letter, AI replies.                                         |
-| Pseudonymisierer (`pseudonymisierer`)                            | Data protection | ✅ Keep             | Daily use; also the engine behind AI pseudonymisation on the server.                                                |
-| AVV-Prüfung (`avv-pruefung`)                                     | Data protection | ✅ Keep             | Frequent; AI contract reading saves hours.                                                                          |
-| TOM-Katalog (`tom-katalog`)                                      | Data protection | ✅ Keep             | Core documentation; DSFA compares its risks against it. Took over the SDM cube (merged 30 November 2026).           |
-| Datenschutz-Grundlagen (`schulung-grundlagen`)                   | Training        | ✅ Keep             | Training is a recurring billable service.                                                                           |
-| Datenpannen erkennen und melden (`schulung-datenpanne`)          | Training        | ✅ Keep             | Short, high-value lesson.                                                                                           |
-| KI im Arbeitsalltag (`schulung-ki`)                              | Training        | ✅ Keep             | Legal duty; many clients still lack evidence.                                                                       |
-| Anfragen Betroffener erkennen (`schulung-anfragen`)              | Training        | ✅ Keep             | Cheap to keep; supports the request workflow.                                                                       |
-| Neue Software einführen (`software-einfuehrung`)                 | Data protection | ✅ Keep             | Most frequent project-type occasion.                                                                                |
-| Videoüberwachung einrichten (`videoueberwachung`)                | Data protection | ✅ Keep             | Frequent for SMEs, shops and clubs.                                                                                 |
-| Website oder Shop starten (`website-start`)                      | Data protection | ✅ Keep             | Frequent; complements the consent check.                                                                            |
-| Anfrage der Aufsichtsbehörde (`aufsichtsanfrage`)                | Data protection | ✅ Keep             | Rare but high-stakes; worth having ready.                                                                           |
-| Homeoffice und mobiles Arbeiten (`mobiles-arbeiten`)             | Data protection | ✅ Keep             | Common policy topic.                                                                                                |
-| Newsletter oder Werbekampagne (`werbekampagne`)                  | Data protection | ✅ Keep             | Frequent in SME marketing.                                                                                          |
-| Veranstaltung mit Fotos und Gästeliste (`veranstaltung`)         | Data protection | ✅ Keep             | Recurring for associations and companies; small.                                                                    |
-| Hinweisgebersystem einrichten (`hinweisgebersystem`)             | Data protection | ✅ Keep             | Legal duty for many clients.                                                                                        |
-| Audit als geprüfte Stelle vorbereiten (`auditvorbereitung`)      | Audit           | ✅ Keep             | Feeds the audit suite.                                                                                              |
-| Vorgänge (`vorgang`)                                             | Data protection | ✅ Keep             | Daily work list; links to deadlines. Took over the advice memos (merged 30 November 2026).                          |
-| Bestandsaufnahme (`bestandsaufnahme`)                            | Data protection | ✅ Keep             | Starting point of every mandate.                                                                                    |
-| Personalprozesse (`personalprozesse`)                            | Data protection | ✅ Keep             | Replaces two retired tools; common.                                                                                 |
-| Löschkonzept (`loeschkonzept`)                                   | Data protection | ✅ Keep             | Core documentation.                                                                                                 |
-| Schulungsnachweis (`schulungsnachweis`)                          | Data protection | ✅ Keep             | Small, evidence-critical.                                                                                           |
-| KI-Nutzungsrichtlinie (`ki-nutzungsrichtlinie`)                  | AI governance   | ✅ Keep             | Very frequent request; prints a policy draft.                                                                       |
-| KI-Register (`ki-register`)                                      | AI governance   | ✅ Keep             | Core AI governance; AI reads vendor descriptions.                                                                   |
-| KI-Tool einführen (`ki-einfuehrung`)                             | AI governance   | ✅ Keep             | The most frequent AI occasion.                                                                                      |
-| Auditprogramm (`auditprogramm`)                                  | Audit           | ✅ Keep             | Part of the audit suite.                                                                                            |
-| Prüfkatalog (`pruefkatalog`)                                     | Audit           | ✅ Keep             | Part of the audit suite.                                                                                            |
-| Feststellungen (`feststellungen`)                                | Audit           | ✅ Keep             | Part of the audit suite; AI wording.                                                                                |
-| Auditbericht (`auditbericht`)                                    | Audit           | ✅ Keep             | Part of the audit suite; prints the report.                                                                         |
-| Guardrail-Test (`guardrail-test`)                                | Developers      | ✅ Keep             | Unique evidence tool for AI deployments.                                                                            |
+| Tool                                                             | Area            | Proposal            | Reason                                                                                                    |
+| ---------------------------------------------------------------- | --------------- | ------------------- | --------------------------------------------------------------------------------------------------------- |
+| Unternehmenskauf und Betriebsübergang (`unternehmenskauf`)       | Data protection | 🟡 Niche, your call | Rare for SME clients; keep only if consultants handle deals.                                              |
+| Standort: Umzug oder Schließung (`schliessung`)                  | Data protection | 🟡 Niche, your call | Rare occasion with 147 fields; keep only if clients ask for it.                                           |
+| Eigenes Modell trainieren (`modelltraining`)                     | AI governance   | 🟡 Niche, your call | Few SME clients train models; keep for AI-heavy clients only.                                             |
+| Technische Dokumentation (`technische-dokumentation`)            | AI governance   | 🟡 Niche, your call | Only for providers of high-risk AI; most clients are deployers.                                           |
+| AIMS-Gap-Analyse (`aims-gap`)                                    | AI governance   | 🟡 Niche, your call | Only for clients aiming at ISO 42001; overlaps Auditvorbereitung partly.                                  |
+| Vorfallmeldung (`vorfallmeldung`)                                | AI governance   | 🟡 Niche, your call | Only for high-risk AI; duties apply from 2 December 2027.                                                 |
+| Grundrechte-Folgenabschätzung (`grundrechte-folgenabschaetzung`) | AI governance   | 🟡 Niche, your call | Narrow audience; keep for those clients.                                                                  |
+| Verzeichnis von Verarbeitungstätigkeiten (`vvt`)                 | Data protection | ✅ Keep             | Core duty for every client; other tools (DSFA, TOM, AVV) link to it.                                      |
+| Datenschutz-Folgenabschätzung (`dsfa`)                           | Data protection | ✅ Keep             | Core duty; risk matrix, TOM comparison, sign-off, print and Excel export make it a complete deliverable.  |
+| DSFA-Schwellwertanalyse (`dsfa-schwellwert`)                     | Data protection | ✅ Keep             | Asked for every new processing; short and decisive.                                                       |
+| Risikoklassifizierung (`risikoklassifizierung`)                  | AI governance   | ✅ Keep             | Core; results flow into the AI register.                                                                  |
+| Transparenzpflichten (`transparenzpflichten`)                    | AI governance   | ✅ Keep             | In force now; frequent.                                                                                   |
+| Betreiberpflichten (`betreiberpflichten`)                        | AI governance   | ✅ Keep             | Needed for any high-risk use, e.g. HR screening.                                                          |
+| Interessenabwägung (`interessenabwaegung`)                       | Data protection | ✅ Keep             | Frequent question in daily advice.                                                                        |
+| Cookie- und Einwilligungs-Check (`einwilligung-check`)           | Data protection | ✅ Keep             | Common, enforcement-relevant; complements Website starten.                                                |
+| Drittland-Transfer (`drittland-transfer`)                        | Data protection | ✅ Keep             | Asked with almost every new software.                                                                     |
+| Datenpanne (`datenpanne`)                                        | Data protection | ✅ Keep             | Deadline-critical; print of the notification and AI letter draft.                                         |
+| Betroffenenanfrage (`betroffenenanfrage`)                        | Data protection | ✅ Keep             | Frequent and deadline-driven; prints the Art. 15 access letter, AI replies.                               |
+| Pseudonymisierer (`pseudonymisierer`)                            | Data protection | ✅ Keep             | Daily use; also the engine behind AI pseudonymisation on the server.                                      |
+| AVV-Prüfung (`avv-pruefung`)                                     | Data protection | ✅ Keep             | Frequent; AI contract reading saves hours.                                                                |
+| TOM-Katalog (`tom-katalog`)                                      | Data protection | ✅ Keep             | Core documentation; DSFA compares its risks against it. Took over the SDM cube (merged 30 November 2026). |
+| Datenschutz-Grundlagen (`schulung-grundlagen`)                   | Training        | ✅ Keep             | Training is a recurring billable service.                                                                 |
+| Datenpannen erkennen und melden (`schulung-datenpanne`)          | Training        | ✅ Keep             | Short, high-value lesson.                                                                                 |
+| KI im Arbeitsalltag (`schulung-ki`)                              | Training        | ✅ Keep             | Legal duty; many clients still lack evidence.                                                             |
+| Anfragen Betroffener erkennen (`schulung-anfragen`)              | Training        | ✅ Keep             | Cheap to keep; supports the request workflow.                                                             |
+| Neue Software einführen (`software-einfuehrung`)                 | Data protection | ✅ Keep             | Most frequent project-type occasion.                                                                      |
+| Videoüberwachung einrichten (`videoueberwachung`)                | Data protection | ✅ Keep             | Frequent for SMEs, shops and clubs.                                                                       |
+| Website oder Shop starten (`website-start`)                      | Data protection | ✅ Keep             | Frequent; complements the consent check.                                                                  |
+| Anfrage der Aufsichtsbehörde (`aufsichtsanfrage`)                | Data protection | ✅ Keep             | Rare but high-stakes; worth having ready.                                                                 |
+| Homeoffice und mobiles Arbeiten (`mobiles-arbeiten`)             | Data protection | ✅ Keep             | Common policy topic.                                                                                      |
+| Newsletter oder Werbekampagne (`werbekampagne`)                  | Data protection | ✅ Keep             | Frequent in SME marketing.                                                                                |
+| Veranstaltung mit Fotos und Gästeliste (`veranstaltung`)         | Data protection | ✅ Keep             | Recurring for associations and companies; small.                                                          |
+| Hinweisgebersystem einrichten (`hinweisgebersystem`)             | Data protection | ✅ Keep             | Legal duty for many clients.                                                                              |
+| Audit als geprüfte Stelle vorbereiten (`auditvorbereitung`)      | Audit           | ✅ Keep             | Feeds the audit suite.                                                                                    |
+| Vorgänge (`vorgang`)                                             | Data protection | ✅ Keep             | Daily work list; links to deadlines. Took over the advice memos (merged 30 November 2026).                |
+| Bestandsaufnahme (`bestandsaufnahme`)                            | Data protection | ✅ Keep             | Starting point of every mandate.                                                                          |
+| Personalprozesse (`personalprozesse`)                            | Data protection | ✅ Keep             | Replaces two retired tools; common.                                                                       |
+| Löschkonzept (`loeschkonzept`)                                   | Data protection | ✅ Keep             | Core documentation.                                                                                       |
+| Schulungsnachweis (`schulungsnachweis`)                          | Data protection | ✅ Keep             | Small, evidence-critical.                                                                                 |
+| KI-Nutzungsrichtlinie (`ki-nutzungsrichtlinie`)                  | AI governance   | ✅ Keep             | Very frequent request; prints a policy draft.                                                             |
+| KI-Register (`ki-register`)                                      | AI governance   | ✅ Keep             | Core AI governance; AI reads vendor descriptions.                                                         |
+| KI-Tool einführen (`ki-einfuehrung`)                             | AI governance   | ✅ Keep             | The most frequent AI occasion.                                                                            |
+| Auditprogramm (`auditprogramm`)                                  | Audit           | ✅ Keep             | Part of the audit suite.                                                                                  |
+| Prüfkatalog (`pruefkatalog`)                                     | Audit           | ✅ Keep             | Part of the audit suite.                                                                                  |
+| Feststellungen (`feststellungen`)                                | Audit           | ✅ Keep             | Part of the audit suite; AI wording.                                                                      |
+| Auditbericht (`auditbericht`)                                    | Audit           | ✅ Keep             | Part of the audit suite; prints the report.                                                               |
+| Guardrail-Test (`guardrail-test`)                                | Developers      | ✅ Keep             | Only evidence tool for a chatbot's security; saves its run as an audit checklist.                         |
 
 ## What deleting means
 

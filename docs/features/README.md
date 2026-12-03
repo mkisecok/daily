@@ -11,7 +11,7 @@ which technology carries it. Each tool has three screenshots from the public pre
 - [AI governance tools](ki.md) (11)
 - [Audit tools](audit.md) (5)
 - [Training tools](schulung.md) (4)
-- [Developer tools](entwickler.md) (2)
+- [Developer tools](entwickler.md) (1)
 - [AI features across tools](#ai-features)
 - [Tool review: keep, merge or delete](review.md)
 - [Deployment status](#deployment-status)

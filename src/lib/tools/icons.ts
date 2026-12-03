@@ -50,7 +50,6 @@ export const TOOL_ICONS: Record<string, IconName> = {
 	pruefkatalog: 'checklist',
 	feststellungen: 'flag',
 	auditbericht: 'report',
-	'repo-check': 'git-branch',
 	'guardrail-test': 'barrier-block'
 };
 
