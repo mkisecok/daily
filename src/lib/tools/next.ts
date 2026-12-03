@@ -71,13 +71,6 @@ const RULES: Record<string, (result: QuestionnaireResult) => NextStep[]> = {
 						'betreiberpflichten',
 						L('Die Betreiberpflichten des Art. 26 prüfen.', 'Check the deployer duties of Art. 26.')
 					),
-					entry(
-						'grundrechte-folgenabschaetzung',
-						L(
-							'Prüfen, ob Art. 27 eine Grundrechte-Folgenabschätzung verlangt.',
-							'Check whether Art. 27 requires a fundamental rights impact assessment.'
-						)
-					),
 					register,
 					introduce
 				];
@@ -124,13 +117,6 @@ const RULES: Record<string, (result: QuestionnaireResult) => NextStep[]> = {
 		r.verdict === 'negative'
 			? []
 			: [
-					entry(
-						'grundrechte-folgenabschaetzung',
-						L(
-							'Prüfen, ob Art. 27 eine Grundrechte-Folgenabschätzung verlangt.',
-							'Check whether Art. 27 requires a fundamental rights impact assessment.'
-						)
-					),
 					entry(
 						'schulungsnachweis',
 						L(
@@ -198,18 +184,6 @@ const RULES: Record<string, (result: QuestionnaireResult) => NextStep[]> = {
 			)
 		)
 	],
-	'technische-dokumentation': (r) =>
-		r.verdict === 'negative'
-			? []
-			: [
-					check(
-						'aims-gap',
-						L(
-							'Das KI-Managementsystem nach ISO/IEC 42001 prüfen.',
-							'Check the AI management system against ISO/IEC 42001.'
-						)
-					)
-				],
 	'ki-nutzungsrichtlinie': () => [
 		entry(
 			'schulungsnachweis',

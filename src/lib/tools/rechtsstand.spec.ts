@@ -7,7 +7,7 @@ const laws = (slug: string) => lawsInUse(getTool(slug)!).map((law) => law.law);
 describe('Rechtsstand', () => {
 	it('lists the imported laws a tool cites, in the order of the Navigator', () => {
 		expect(laws('vvt')).toEqual(['DSGVO']);
-		expect(laws('modelltraining')).toEqual(['DSGVO', 'KI-VO']);
+		expect(laws('ki-einfuehrung')).toEqual(['DSGVO', 'KI-VO', 'TDDDG', 'BetrVG']);
 		expect(laws('einwilligung-check')).toContain('TDDDG');
 	});
 

@@ -142,12 +142,6 @@ export const SITUATIONS: Situation[] = [
 		tool: 'hinweisgebersystem'
 	},
 	{
-		id: 'modelltraining',
-		label: L('Wir trainieren ein eigenes KI-Modell', 'We train our own AI model'),
-		icon: 'brain',
-		tool: 'modelltraining'
-	},
-	{
 		id: 'auditvorbereitung',
 		label: L('Wir werden geprüft oder zertifiziert', 'We are being audited or certified'),
 		icon: 'zoom-check',

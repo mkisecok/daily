@@ -43,12 +43,7 @@ describe('next steps', () => {
 			nextSteps('risikoklassifizierung', result('positive', outcome)).map((s) => s.tool);
 		expect(tools('verboten')).toEqual([]);
 		expect(tools('kein-ki')).toEqual(['software-einfuehrung']);
-		expect(tools('hochrisiko')).toEqual([
-			'betreiberpflichten',
-			'grundrechte-folgenabschaetzung',
-			'ki-register',
-			'ki-einfuehrung'
-		]);
+		expect(tools('hochrisiko')).toEqual(['betreiberpflichten', 'ki-register', 'ki-einfuehrung']);
 		expect(tools('art50')[0]).toBe('transparenzpflichten');
 	});
 
