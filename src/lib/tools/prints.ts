@@ -16,8 +16,6 @@ import DsfaPrint from './dsfa/DsfaPrint.svelte';
 import PolicyPrint from './ki-nutzungsrichtlinie/PolicyPrint.svelte';
 import { policyHead } from './ki-nutzungsrichtlinie/print.js';
 import { dsfaHead } from './dsfa/print.js';
-import IncidentPrint from './vorfallmeldung/IncidentPrint.svelte';
-import { incidentHead } from './vorfallmeldung/print.js';
 import type { Answers, ToolManifest } from './types.js';
 import AudiencePrint from './vvt/AudiencePrint.svelte';
 import { audiences } from './vvt/audience.js';
@@ -100,11 +98,6 @@ export const entryPrints: Partial<
 		kind: m.print_kind_dsfa,
 		component: DsfaPrint,
 		letter: (record, organisation) => dsfaHead(record, organisation, getLocale())
-	},
-	vorfallmeldung: {
-		kind: m.print_kind_incident,
-		component: IncidentPrint,
-		letter: (record, organisation) => incidentHead(record, organisation, getLocale())
 	}
 };
 

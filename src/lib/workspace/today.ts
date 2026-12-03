@@ -12,7 +12,6 @@ export const CASE_TOOLS = [
 	'betroffenenanfrage',
 	'datenpanne',
 	'aufsichtsanfrage',
-	'vorfallmeldung',
 	'feststellungen'
 ] as const;
 

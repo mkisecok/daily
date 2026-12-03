@@ -430,8 +430,8 @@ export const BLOCKS: Block[] = [
 			{
 				id: 'h_grundrechte',
 				label: L(
-					'Grundrechte-Folgenabschätzung, wo Art. 27 sie verlangt (Werkzeug Grundrechte-Folgenabschätzung)',
-					'Fundamental rights impact assessment where Art. 27 requires it (FRIA tool)'
+					'Grundrechte-Folgenabschätzung, wo Art. 27 sie verlangt',
+					'Fundamental rights impact assessment where Art. 27 requires it'
 				),
 				cite: KIVO('Art. 27')
 			},

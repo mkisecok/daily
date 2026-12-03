@@ -22,7 +22,7 @@ describe('links between registers', () => {
 		}
 	});
 
-	it('links DSFA, breaches, processor checks and TOM to the VVT, the DSFA to the TOM catalogue, and the FRIA to the AI register', () => {
+	it('links DSFA, breaches, processor checks and TOM to the VVT, the DSFA to the TOM catalogue', () => {
 		const links = (slug: string) =>
 			referenceFields(getRecordTool(slug)!.definition).map((f) => [f.id, f.tool]);
 		expect(links('dsfa')).toEqual([
@@ -32,6 +32,5 @@ describe('links between registers', () => {
 		expect(links('datenpanne')).toEqual([['vvt', 'vvt']]);
 		expect(links('avv-pruefung')).toEqual([['vvt', 'vvt']]);
 		expect(links('tom-katalog')).toEqual([['vvt', 'vvt']]);
-		expect(links('grundrechte-folgenabschaetzung')).toEqual([['ki_eintrag', 'ki-register']]);
 	});
 });

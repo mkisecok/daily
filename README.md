@@ -18,7 +18,6 @@ entries stay in your browser).
     Regulation (EU) 2026/1744)
   - AI Act transparency obligations (Art. 50)
   - Deployer obligations for high-risk AI (Art. 26, 4, 27, 86)
-  - Technical documentation completeness (Art. 11, Annex IV)
   - AI and GDPR interface check (Art. 5, 6, 22, 35 DSGVO, EDPB Opinion 28/2024)
   - AI usage policy generator (Art. 4 KI-VO, DSGVO, BetrVG)
   - AIMS gap analysis (ISO/IEC 42001 clauses and Annex A, mapped to AI Act articles)
@@ -47,9 +46,6 @@ entries stay in your browser).
   - Personal data breach (Art. 33, 34 DSGVO) – 72-hour clock from awareness, risk assessment,
     status from recording to closure
   - AI literacy (Art. 4, 26(2) KI-VO) – content per role, refresher deadlines
-  - Serious incident reports (Art. 73 KI-VO) – 15, 10 or 2 days from awareness
-  - Fundamental rights impact assessment (Art. 27 KI-VO) – applicability, elements (a)–(f),
-    notification of the authority
 
   Audit: audit programme, audit checklist with question sets, findings with corrective actions,
   and an audit report that composes the audit with its checklists and findings for print.

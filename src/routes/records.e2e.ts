@@ -268,29 +268,6 @@ test('DSFA: a high residual risk blocks sign-off until the authority is consulte
 	await expect(page.locator('.state-bar')).toContainText('Art. 36 Abs. 1');
 });
 
-test('Vorfallmeldung: a death shortens the reporting period to 10 days', async ({ page }) => {
-	const title = `E2E-Vorfall ${Date.now()}`;
-	await signIn(page, '/werkzeuge/vorfallmeldung/eintraege?neu=1');
-	await expect(page).toHaveURL(/\/werkzeuge\/vorfallmeldung\/eintraege\?neu=1$/);
-
-	await page.getByLabel('Bezeichnung').fill(title);
-	await choose(page.locator('#field-rolle'), 'anbieter');
-	await pickDate(page, 'Kenntnis am', berlinInput(new Date()));
-	await page.getByLabel('Was ist geschehen?').fill('Fehlklassifikation in der Triage');
-	await chip(page, 'Tod oder schwere Schädigung der Gesundheit (lit. a)');
-	await page.locator('input[name="field-todesfall"][value="true"]').check();
-	await choose(page.locator('#field-kausalitaet'), 'wahrscheinlich');
-	await page.getByRole('button', { name: 'Speichern' }).click();
-
-	await expect(page.locator('.verdict .headline')).toHaveText(
-		'Meldepflichtig: spätestens 10 Tage ab Kenntnis.'
-	);
-	await page.getByRole('link', { name: 'Fristen' }).click();
-	await expect(page.locator('.deadlines li', { hasText: title })).toContainText(
-		'Meldung an die Marktüberwachungsbehörde (spätestens 10 Tage)'
-	);
-});
-
 test('dialogs: archiving needs the typed word, Esc cancels, citations explain themselves', async ({
 	page
 }) => {

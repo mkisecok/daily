@@ -16,7 +16,6 @@ import { drittlandTransfer } from './drittland-transfer/tool.js';
 import { datenpanne } from './datenpanne/tool.js';
 import { betroffenenanfrage } from './betroffenenanfrage/tool.js';
 import { kiDsgvoSchnittstelle } from './ki-dsgvo-schnittstelle/tool.js';
-import { technischeDokumentation } from './technische-dokumentation/tool.js';
 import { kiNutzungsrichtlinie } from './ki-nutzungsrichtlinie/tool.js';
 import { kiRegister } from './ki-register/tool.js';
 import type { RecordTool } from '../records/types.js';
@@ -37,16 +36,13 @@ import { unternehmenskauf } from './unternehmenskauf/tool.js';
 import { schliessung } from './schliessung/tool.js';
 import { veranstaltung } from './veranstaltung/tool.js';
 import { hinweisgebersystem } from './hinweisgebersystem/tool.js';
-import { modelltraining } from './modelltraining/tool.js';
 import { auditvorbereitung } from './auditvorbereitung/tool.js';
 import { vorgang } from './vorgang/tool.js';
 import { bestandsaufnahme } from './bestandsaufnahme/tool.js';
 import { personalprozesse } from './personalprozesse/tool.js';
 import { loeschkonzept } from './loeschkonzept/tool.js';
 import { schulungsnachweis } from './schulungsnachweis/tool.js';
-import { vorfallmeldung } from './vorfallmeldung/tool.js';
 import { dsfa } from './dsfa/tool.js';
-import { grundrechteFolgenabschaetzung } from './grundrechte-folgenabschaetzung/tool.js';
 import { auditprogramm } from './auditprogramm/tool.js';
 import { pruefkatalog } from './pruefkatalog/tool.js';
 import { feststellungen } from './feststellungen/tool.js';
@@ -92,7 +88,6 @@ export const tools: readonly ToolManifest[] = [
 	schliessung.manifest,
 	veranstaltung.manifest,
 	hinweisgebersystem.manifest,
-	modelltraining.manifest,
 	auditvorbereitung.manifest,
 	vorgang.manifest,
 	bestandsaufnahme.manifest,
@@ -100,13 +95,10 @@ export const tools: readonly ToolManifest[] = [
 	loeschkonzept.manifest,
 	schulungsnachweis.manifest,
 	kiDsgvoSchnittstelle.manifest,
-	technischeDokumentation.manifest,
 	kiNutzungsrichtlinie.manifest,
 	aimsGap.manifest,
 	kiRegister.manifest,
 	kiEinfuehrung.manifest,
-	vorfallmeldung.manifest,
-	grundrechteFolgenabschaetzung.manifest,
 	auditprogramm.manifest,
 	pruefkatalog.manifest,
 	feststellungen.manifest,
@@ -171,10 +163,6 @@ const questionnaires: Record<
 		catalog: kiDsgvoSchnittstelle.catalog,
 		engine: kiDsgvoSchnittstelle.engine
 	},
-	[technischeDokumentation.manifest.slug]: {
-		catalog: technischeDokumentation.catalog,
-		engine: technischeDokumentation.engine
-	},
 	[kiNutzungsrichtlinie.manifest.slug]: {
 		catalog: kiNutzungsrichtlinie.catalog,
 		engine: kiNutzungsrichtlinie.engine
@@ -197,9 +185,7 @@ const recordTools: Record<string, RecordTool> = {
 	[feststellungen.manifest.slug]: feststellungen,
 	[pruefkatalog.manifest.slug]: pruefkatalog,
 	[auditprogramm.manifest.slug]: auditprogramm,
-	[grundrechteFolgenabschaetzung.manifest.slug]: grundrechteFolgenabschaetzung,
 	[dsfa.manifest.slug]: dsfa,
-	[vorfallmeldung.manifest.slug]: vorfallmeldung,
 	[schulungsnachweis.manifest.slug]: schulungsnachweis,
 	[loeschkonzept.manifest.slug]: loeschkonzept,
 	[tomKatalog.manifest.slug]: tomKatalog,
@@ -214,7 +200,6 @@ const recordTools: Record<string, RecordTool> = {
 	[schliessung.manifest.slug]: schliessung,
 	[veranstaltung.manifest.slug]: veranstaltung,
 	[hinweisgebersystem.manifest.slug]: hinweisgebersystem,
-	[modelltraining.manifest.slug]: modelltraining,
 	[auditvorbereitung.manifest.slug]: auditvorbereitung,
 	[vorgang.manifest.slug]: vorgang,
 	[bestandsaufnahme.manifest.slug]: bestandsaufnahme,

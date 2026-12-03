@@ -36,13 +36,6 @@ const registers: Register[] = [
 		fill: async (page, title) => {
 			await page.getByLabel('Prüfthema').fill(title);
 		}
-	},
-	{
-		slug: 'grundrechte-folgenabschaetzung',
-		titleLabel: 'Bezeichnung',
-		fill: async (page, title) => {
-			await page.getByLabel('Bezeichnung').fill(title);
-		}
 	}
 ];
 

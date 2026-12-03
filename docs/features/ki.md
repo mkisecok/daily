@@ -1,21 +1,17 @@
 # AI governance tools
 
-12 tools. Screenshots come from the public preview with each tool’s example; see [the overview](README.md) for how Daily is built and how to refresh them.
+8 tools. Screenshots come from the public preview with each tool’s example; see [the overview](README.md) for how Daily is built and how to refresh them.
 
-| Tool                                                            | Kind          | Review              |
-| --------------------------------------------------------------- | ------------- | ------------------- |
-| [Risikoklassifizierung](#risikoklassifizierung)                 | Questionnaire | ✅ Keep             |
-| [Transparenzpflichten](#transparenzpflichten)                   | Questionnaire | ✅ Keep             |
-| [Betreiberpflichten](#betreiberpflichten)                       | Questionnaire | ✅ Keep             |
-| [Eigenes Modell trainieren](#eigenes-modell-trainieren)         | Workflow      | 🟡 Niche, your call |
-| [Technische Dokumentation](#technische-dokumentation)           | Questionnaire | 🟡 Niche, your call |
-| [KI-Nutzungsrichtlinie](#ki-nutzungsrichtlinie)                 | Questionnaire | ✅ Keep             |
-| [AIMS-Gap-Analyse](#aims-gap-analyse)                           | Questionnaire | 🟡 Niche, your call |
-| [KI-Register](#ki-register)                                     | Register      | ✅ Keep             |
-| [KI-Tool einführen](#ki-tool-einführen)                         | Workflow      | ✅ Keep             |
-| [Vorfallmeldung](#vorfallmeldung)                               | Workflow      | 🟡 Niche, your call |
-| [Grundrechte-Folgenabschätzung](#grundrechte-folgenabschätzung) | Workflow      | 🟡 Niche, your call |
-| [Guardrail-Test](#guardrail-test)                               | Utility       | ✅ Keep             |
+| Tool                                            | Kind          | Review              |
+| ----------------------------------------------- | ------------- | ------------------- |
+| [Risikoklassifizierung](#risikoklassifizierung) | Questionnaire | ✅ Keep             |
+| [Transparenzpflichten](#transparenzpflichten)   | Questionnaire | ✅ Keep             |
+| [Betreiberpflichten](#betreiberpflichten)       | Questionnaire | ✅ Keep             |
+| [KI-Nutzungsrichtlinie](#ki-nutzungsrichtlinie) | Questionnaire | ✅ Keep             |
+| [AIMS-Gap-Analyse](#aims-gap-analyse)           | Questionnaire | 🟡 Niche, your call |
+| [KI-Register](#ki-register)                     | Register      | ✅ Keep             |
+| [KI-Tool einführen](#ki-tool-einführen)         | Workflow      | ✅ Keep             |
+| [Guardrail-Test](#guardrail-test)               | Utility       | ✅ Keep             |
 
 ## Risikoklassifizierung
 
@@ -88,54 +84,6 @@
 **Review.** Needed for any high-risk use, e.g. HR screening.
 
 <p><img src="img/betreiberpflichten-1.jpg" width="32%" alt="Betreiberpflichten, screenshot 1"> <img src="img/betreiberpflichten-2.jpg" width="32%" alt="Betreiberpflichten, screenshot 2"> <img src="img/betreiberpflichten-3.jpg" width="32%" alt="Betreiberpflichten, screenshot 3"></p>
-
-## Eigenes Modell trainieren
-
-`modelltraining` · Workflow · beta · **🟡 Niche, your call**
-
-**Business need.** Training or fine-tuning an AI model raises legal-basis, data-origin and provider-role questions.
-
-**What it does.** Training or fine-tuning an AI model: purpose and provider role, legal basis and origin of the data, web scraping, information and objection, tests for memorised data, duties for general-purpose models and high-risk AI.
-
-**What you fill in.** Sections: The model; Checks and links; Purpose and role; Training data; Transparency and data subject rights; Model and outputs; General-purpose model; High-risk AI; Release.
-
-**What you get.** A saved entry with history, its own rating, deadlines, print; reachable from the start page as “We train our own AI model”.
-
-**Technology.**
-
-- Frontend: generic record UI (`RecordForm`, record view, list) built from `src/lib/tools/modelltraining/definition.ts` (71 fields in 9 sections); an example entry (“Beispiel laden”); print view.
-- Backend: records via `/api/records` in Postgres (Drizzle), per organisation, with history; in the static preview in browser storage; deadlines via `/api/deadlines`, shown under Fristen and in reports.
-- Business rules: workflow Concept → Training → Released with checked transitions; `engine.ts` rates each entry (verdict, reasons, citations); `engine.ts` derives the deadlines.
-
-**Legal basis.** DSGVO Art. 6 Abs. 1 lit. f, Art. 9, EDPB Stellungnahme 28/2024, KI-VO Art. 25, 53.
-
-**Review.** Few SME clients train models; keep for AI-heavy clients only.
-
-<p><img src="img/modelltraining-1.jpg" width="32%" alt="Eigenes Modell trainieren, screenshot 1"> <img src="img/modelltraining-2.jpg" width="32%" alt="Eigenes Modell trainieren, screenshot 2"> <img src="img/modelltraining-3.jpg" width="32%" alt="Eigenes Modell trainieren, screenshot 3"></p>
-
-## Technische Dokumentation
-
-`technische-dokumentation` · Questionnaire · beta · **🟡 Niche, your call**
-
-**Business need.** Providers of high-risk AI need Annex IV technical documentation (from 2 December 2027).
-
-**What it does.** Is the technical documentation of a high-risk AI system complete? The nine sections of Annex IV, ongoing updates and ten-year retention, with a remedy for every missing part and a pointer to the simplified form for SMEs.
-
-**What you fill in.** Question groups: Applicability; Contents under Annex IV; Maintenance and retention.
-
-**What you get.** A verdict with reasons, notes and linked legal citations, printable.
-
-**Technology.**
-
-- Frontend: questionnaire runner (`/werkzeuge/technische-dokumentation/pruefen`) with 13 questions in 3 sections, answers revealed step by step.
-- Backend: signed-in users save runs with date and catalogue version via `/api/runs`; results can be attached to a record.
-- Business rules: `src/lib/tools/technische-dokumentation/engine.ts` turns the answers into a verdict with reasons, notes and linked citations.
-
-**Legal basis.** KI-VO Art. 11, KI-VO Anhang IV.
-
-**Review.** Only for providers of high-risk AI; most clients are deployers.
-
-<p><img src="img/technische-dokumentation-1.jpg" width="32%" alt="Technische Dokumentation, screenshot 1"> <img src="img/technische-dokumentation-2.jpg" width="32%" alt="Technische Dokumentation, screenshot 2"> <img src="img/technische-dokumentation-3.jpg" width="32%" alt="Technische Dokumentation, screenshot 3"></p>
 
 ## KI-Nutzungsrichtlinie
 
@@ -232,54 +180,6 @@
 **Review.** The most frequent AI occasion.
 
 <p><img src="img/ki-einfuehrung-1.jpg" width="32%" alt="KI-Tool einführen, screenshot 1"> <img src="img/ki-einfuehrung-2.jpg" width="32%" alt="KI-Tool einführen, screenshot 2"> <img src="img/ki-einfuehrung-3.jpg" width="32%" alt="KI-Tool einführen, screenshot 3"></p>
-
-## Vorfallmeldung
-
-`vorfallmeldung` · Workflow · beta · **🟡 Niche, your call**
-
-**Business need.** Serious incidents with high-risk AI must be reported within 15, 10 or 2 days (Art. 73).
-
-**What it does.** Serious incidents with high-risk AI systems: classification under Art. 3(49), reporting period of 15, 10 or 2 days from awareness, deployers informing the provider, investigation and a pointer to a parallel data breach.
-
-**What you fill in.** Sections: Incident; Classification; Report; Investigation.
-
-**What you get.** A saved entry with history, its own rating, deadlines, print; a print document ready to send or file.
-
-**Technology.**
-
-- Frontend: generic record UI (`RecordForm`, record view, list) built from `src/lib/tools/vorfallmeldung/definition.ts` (17 fields in 4 sections); print view with a dedicated document layout.
-- Backend: records via `/api/records` in Postgres (Drizzle), per organisation, with history; in the static preview in browser storage; deadlines via `/api/deadlines`, shown under Fristen and in reports.
-- Business rules: workflow Recorded → Reported → Closed → Not reportable with checked transitions; `engine.ts` rates each entry (verdict, reasons, citations); `engine.ts` derives the deadlines.
-
-**Legal basis.** KI-VO Art. 73, KI-VO Art. 26 Abs. 5.
-
-**Review.** Only for high-risk AI; duties apply from 2 December 2027.
-
-<p><img src="img/vorfallmeldung-1.jpg" width="32%" alt="Vorfallmeldung, screenshot 1"> <img src="img/vorfallmeldung-2.jpg" width="32%" alt="Vorfallmeldung, screenshot 2"> <img src="img/vorfallmeldung-3.jpg" width="32%" alt="Vorfallmeldung, screenshot 3"></p>
-
-## Grundrechte-Folgenabschätzung
-
-`grundrechte-folgenabschaetzung` · Workflow · beta · **🟡 Niche, your call**
-
-**Business need.** Public bodies and credit or insurance deployers must assess fundamental-rights impacts (Art. 27).
-
-**What it does.** Assessment under Art. 27 for public bodies, private entities providing public services and credit or insurance deployers: applicability, elements (a) to (f), rights concerned, reference to the DPIA, notification of the market surveillance authority and first use as a deadline.
-
-**What you fill in.** Sections: Applicability; Assessment; Completion.
-
-**What you get.** A saved entry with history, its own rating, deadlines, print.
-
-**Technology.**
-
-- Frontend: generic record UI (`RecordForm`, record view, list) built from `src/lib/tools/grundrechte-folgenabschaetzung/definition.ts` (17 fields in 3 sections); print view.
-- Backend: records via `/api/records` in Postgres (Drizzle), per organisation, with history; in the static preview in browser storage; deadlines via `/api/deadlines`, shown under Fristen and in reports.
-- Business rules: workflow Draft → Assessed → Notified → Not required with checked transitions; `engine.ts` rates each entry (verdict, reasons, citations); `engine.ts` derives the deadlines.
-
-**Legal basis.** KI-VO Art. 27, KI-VO Anhang III Nr. 5.
-
-**Review.** Narrow audience; keep for those clients.
-
-<p><img src="img/grundrechte-folgenabschaetzung-1.jpg" width="32%" alt="Grundrechte-Folgenabschätzung, screenshot 1"> <img src="img/grundrechte-folgenabschaetzung-2.jpg" width="32%" alt="Grundrechte-Folgenabschätzung, screenshot 2"> <img src="img/grundrechte-folgenabschaetzung-3.jpg" width="32%" alt="Grundrechte-Folgenabschätzung, screenshot 3"></p>
 
 ## Guardrail-Test
 
