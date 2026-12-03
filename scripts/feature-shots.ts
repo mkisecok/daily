@@ -54,7 +54,6 @@ const TOOLS: Record<string, 'example' | 'record' | 'questionnaire' | 'lesson' | 
 	pruefkatalog: 'record',
 	feststellungen: 'example',
 	auditbericht: 'record',
-	'repo-check': 'utility',
 	'guardrail-test': 'utility'
 };
 
@@ -139,8 +138,6 @@ async function saveExample(page: Page, slug: string) {
 	await page.waitForURL(/eintrag=/, { timeout: 10_000 }).catch(() => {});
 }
 
-const run = (page: Page) => page.locator('[data-demo="run"]').first().click();
-
 test('utility pseudonymisierer', async ({ page }) => {
 	await page.goto('werkzeuge/pseudonymisierer/');
 	await page.waitForTimeout(800);
@@ -150,21 +147,6 @@ test('utility pseudonymisierer', async ({ page }) => {
 	await shot(page, 'pseudonymisierer-3');
 	await page.goto('werkzeuge/pseudonymisierer/dokument/');
 	await shot(page, 'pseudonymisierer-4');
-});
-
-test('utility repo-check', async ({ page }) => {
-	await page.goto('werkzeuge/repo-check/');
-	await page.waitForTimeout(800);
-	await page
-		.locator('#paste')
-		.fill(
-			"const API_KEY = 'sk-live-0123456789abcdef0123456789';\nconst kunde = 'max.mustermann@example.de';\nfetch('https://api.openai.com/v1/chat/completions');\n"
-		);
-	await shot(page, 'repo-check-2');
-	await run(page);
-	await page.waitForTimeout(800);
-	await page.mouse.wheel(0, 700);
-	await shot(page, 'repo-check-3');
 });
 
 test('utility guardrail-test', async ({ page }) => {

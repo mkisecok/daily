@@ -52,7 +52,6 @@ import { pruefkatalog } from './pruefkatalog/tool.js';
 import { feststellungen } from './feststellungen/tool.js';
 import { auditbericht } from './auditbericht/tool.js';
 import { aimsGap } from './aims-gap/tool.js';
-import { repoCheck } from './repo-check/tool.js';
 import { pseudonymisierer } from './pseudonymisierer/tool.js';
 import { guardrailTest } from './guardrail-test/tool.js';
 import { notes } from '../notes/tool.js';
@@ -112,7 +111,6 @@ export const tools: readonly ToolManifest[] = [
 	pruefkatalog.manifest,
 	feststellungen.manifest,
 	auditbericht.manifest,
-	repoCheck.manifest,
 	guardrailTest.manifest,
 	...planned
 ];

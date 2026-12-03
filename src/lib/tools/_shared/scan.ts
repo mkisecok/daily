@@ -2,7 +2,7 @@ import type { LegalBasis, Localized } from '../types.js';
 
 const L = (de: string, en: string): Localized => ({ de, en });
 
-export type Category = 'geheimnis' | 'personenbezug' | 'ki' | 'tracking';
+export type Category = 'geheimnis' | 'personenbezug';
 
 export type Rule = {
 	id: string;
@@ -59,8 +59,6 @@ const EXAMPLE_MAIL = /@(example\.(com|org|net)|[\w-]+\.(test|invalid|local|local
 
 const ART32: LegalBasis = { law: 'DSGVO', ref: 'Art. 32 Abs. 1' };
 const ART25: LegalBasis = { law: 'DSGVO', ref: 'Art. 25' };
-const ART28: LegalBasis = { law: 'DSGVO', ref: 'Art. 28, 44' };
-const TDDDG: LegalBasis = { law: 'TDDDG', ref: '§ 25' };
 
 export const RULES: Rule[] = [
 	{
@@ -171,75 +169,8 @@ export const RULES: Rule[] = [
 		label: L('Telefonnummer (DE)', 'Phone number (DE)'),
 		pattern: /(?:\+49|\b0049)[ -]?\(?\d{2,5}\)?[ /-]?\d{3,8}(?:[ -]?\d{1,5})?\b/g,
 		cite: ART25
-	},
-	{
-		id: 'ai-endpoint',
-		category: 'ki',
-		label: L('Aufruf eines externen KI-Dienstes', 'Call to an external AI service'),
-		pattern:
-			/\b(?:api\.openai\.com|[\w-]+\.openai\.azure\.com|api\.anthropic\.com|generativelanguage\.googleapis\.com|[\w-]*aiplatform\.googleapis\.com|api\.mistral\.ai|api\.cohere\.(?:ai|com)|api-inference\.huggingface\.co|api\.deepseek\.com|api\.groq\.com|api\.perplexity\.ai)\b/g,
-		cite: ART28
-	},
-	{
-		id: 'ai-sdk',
-		category: 'ki',
-		label: L('SDK eines KI-Dienstes', 'AI service SDK'),
-		pattern:
-			/(?:from\s+["'](?:openai|@anthropic-ai\/sdk|@google\/generative-ai|@google\/genai|@mistralai\/mistralai|cohere-ai|@langchain\/[\w-]+|langchain)["']|require\(["'](?:openai|@anthropic-ai\/sdk|@google\/generative-ai)["']\)|^\s*(?:import|from)\s+(?:openai|anthropic|google\.generativeai|mistralai|cohere|langchain)\b)/gm,
-		cite: ART28
-	},
-	{
-		id: 'tracker',
-		category: 'tracking',
-		label: L('Tracking- oder Analysedienst', 'Tracking or analytics service'),
-		pattern:
-			/\b(?:google-analytics\.com|googletagmanager\.com|connect\.facebook\.net|static\.hotjar\.com|[\w-]+\.clarity\.ms|snap\.licdn\.com|analytics\.tiktok\.com)\b/g,
-		cite: TDDDG
 	}
 ];
-
-export const CATEGORY: Record<Category, { label: Localized; remedy: Localized }> = {
-	geheimnis: {
-		label: L('Geheimnisse', 'Secrets'),
-		remedy: L(
-			'Geheimnisse aus dem Code und der Versionsgeschichte entfernen, die betroffenen Schlüssel sofort sperren und neu erzeugen, künftig über Umgebungsvariablen oder einen Secret-Store laden (Art. 32 DSGVO).',
-			'Remove secrets from the code and the version history, revoke and rotate the affected keys at once, and load them from environment variables or a secret store in future (Art. 32 GDPR).'
-		)
-	},
-	personenbezug: {
-		label: L('Personenbezogene Daten', 'Personal data'),
-		remedy: L(
-			'Echte personenbezogene Daten gehören nicht in Quellcode, Tests oder Beispieldaten; durch synthetische Werte ersetzen (Datenschutz durch Technikgestaltung, Art. 25 DSGVO).',
-			'Real personal data does not belong in source code, tests or sample data; replace it with synthetic values (data protection by design, Art. 25 GDPR).'
-		)
-	},
-	ki: {
-		label: L('Externe KI-Dienste', 'External AI services'),
-		remedy: L(
-			'Klären, welche Daten an den Dienst gehen: Auftragsverarbeitungsvertrag (Art. 28), Drittlandgrundlage (Art. 44 ff.), Ausschluss der Nutzung zum Training und Eintrag im KI-Register.',
-			'Clarify which data goes to the service: processing agreement (Art. 28), third-country basis (Art. 44 et seq.), exclusion of training use, and an entry in the AI register.'
-		)
-	},
-	tracking: {
-		label: L('Tracking', 'Tracking'),
-		remedy: L(
-			'Tracking und Analyse auf Endgeräten nur mit Einwilligung laden (§ 25 TDDDG); die Einwilligungsprüfung klärt die Anforderungen.',
-			'Load tracking and analytics on devices only with consent (§ 25 TDDDG); the consent check clarifies the requirements.'
-		)
-	}
-};
-
-const IGNORED_DIRS =
-	/(^|\/)(node_modules|\.git|dist|build|\.svelte-kit|vendor|coverage|\.next|target)\//;
-const IGNORED_FILES =
-	/(\.(png|jpe?g|gif|webp|ico|svg|pdf|zip|gz|woff2?|ttf|mp4|mp3|lock)|package-lock\.json|pnpm-lock\.yaml|yarn\.lock)$/i;
-export const MAX_BYTES = 1_000_000;
-
-/** whether a file is worth scanning: no dependencies, builds, binaries or lock files */
-export function scannable(path: string, size: number): boolean {
-	const normalised = path.replace(/\\/g, '/');
-	return size <= MAX_BYTES && !IGNORED_DIRS.test(normalised) && !IGNORED_FILES.test(normalised);
-}
 
 function maskValue(value: string): string {
 	return value.length <= 6 ? '••••' : `${value.slice(0, 4)}…${'•'.repeat(4)}`;
@@ -268,11 +199,4 @@ export function scan(files: SourceFile[]): Finding[] {
 		});
 	}
 	return findings;
-}
-
-/** counts per category, in the order of severity */
-export function summarise(findings: Finding[]): Record<Category, number> {
-	const counts: Record<Category, number> = { geheimnis: 0, personenbezug: 0, ki: 0, tracking: 0 };
-	for (const f of findings) counts[f.rule.category]++;
-	return counts;
 }

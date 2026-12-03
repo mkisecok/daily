@@ -11,30 +11,11 @@ test('catalogue links every tool and lists none as planned', async ({ page }) =>
 		'Risikoklassifizierung',
 		'Auditprogramm',
 		'AIMS-Gap-Analyse',
-		'Repo-Check',
 		'Guardrail-Test'
 	]) {
 		await expect(page.getByRole('link', { name, exact: true })).toBeVisible();
 	}
 	await expect(page.locator('.tool[data-status="planned"]')).toHaveCount(0);
-});
-
-test('Repo-Check finds and masks secrets in pasted code without uploading it', async ({ page }) => {
-	const requests: string[] = [];
-	page.on('request', (request) => requests.push(request.url()));
-	await page.goto('/werkzeuge/repo-check');
-	await page
-		.getByLabel('Oder Code einfügen')
-		.fill(
-			'const key = "AKIAABCDEFGHIJKLMNOP";\nfetch("https://api.openai.com/v1/chat/completions");'
-		);
-	const before = requests.length;
-	await page.getByRole('button', { name: 'Prüfen', exact: true }).click();
-	await expect(page.locator('.verdict .headline')).toHaveText('Geheimnisse im Code gefunden.');
-	await expect(page.locator('.findings')).toContainText('AKIA…••••');
-	await expect(page.locator('.findings')).not.toContainText('AKIAABCDEFGHIJKLMNOP');
-	await expect(page.locator('.findings')).toContainText('Aufruf eines externen KI-Dienstes');
-	expect(requests.slice(before)).toEqual([]);
 });
 
 test('Guardrail-Test evaluates pasted answers into rates', async ({ page }) => {

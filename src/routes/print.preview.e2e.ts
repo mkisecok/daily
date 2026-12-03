@@ -11,7 +11,7 @@ import { choose, pickDate } from './e2e-helpers.js';
  * documents in a later step of the print plan; until then they are listed
  * here, and the list is the progress bar.
  */
-const PENDING = new Set(['repo-check', 'guardrail-test', 'pseudonymisierer']);
+const PENDING = new Set(['guardrail-test', 'pseudonymisierer']);
 
 /**
  * at most this many pages for a Prüfbericht answered "no" throughout; an

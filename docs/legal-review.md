@@ -68,7 +68,6 @@ Phase 0 is done when no row has an open finding of severity "wrong result".
 | Prüfkatalog                                                                                            | `pruefkatalog`                   | Audit       |          |      |          |          | open   |
 | Feststellungen                                                                                         | `feststellungen`                 | Audit       |          |      |          |          | open   |
 | Auditbericht                                                                                           | `auditbericht`                   | Audit       |          |      |          |          | open   |
-| Repo-Check                                                                                             | `repo-check`                     | Entwickler  |          |      |          |          | open   |
 | Guardrail-Test                                                                                         | `guardrail-test`                 | Entwickler  |          |      |          |          | open   |
 | Vorgänge                                                                                               | `vorgang`                        | Datenschutz |          |      |          |          | open   |
 | Bestandsaufnahme                                                                                       | `bestandsaufnahme`               | Datenschutz |          |      |          |          | open   |

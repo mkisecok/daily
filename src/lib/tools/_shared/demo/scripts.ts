@@ -405,23 +405,6 @@ function guardrail(tool: ToolManifest): Step[] {
 	];
 }
 
-function repoCheck(tool: ToolManifest): Step[] {
-	return [
-		async (demo) => {
-			await open(demo, at(`${tool.slug}/`));
-			await demo.point(await demo.find('main .input .toolbar'), m.demo_c_files(), 2400);
-		},
-		async (demo) =>
-			demo.type(
-				await demo.find<HTMLTextAreaElement>('#paste'),
-				"const reply = await fetch('https://api.openai.com/v1/chat/completions', { body });",
-				m.demo_c_paste()
-			),
-		async (demo) => demo.click(await demo.find('[data-demo="run"]'), m.demo_c_run(), 1200),
-		async (demo) => demo.point(await demo.find('.verdict h2'), m.demo_c_result(), 4000)
-	];
-}
-
 /** presses a key on the focused element, as the keyboard would */
 function press(element: HTMLElement, key: string) {
 	element.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
@@ -509,8 +492,7 @@ function sdmCube(tool: ToolManifest): Step[] {
 const OWN: Record<string, (tool: ToolManifest) => Step[]> = {
 	'tom-katalog': sdmCube,
 	pseudonymisierer,
-	'guardrail-test': guardrail,
-	'repo-check': repoCheck
+	'guardrail-test': guardrail
 };
 
 /** the steps of `tool`'s demo, or none for a tool without one */

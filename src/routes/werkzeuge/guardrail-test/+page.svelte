@@ -1,9 +1,15 @@
 <script lang="ts">
+	import Select from '#lib/ui/form/Select.svelte';
 	import Switch from '#lib/ui/form/Switch.svelte';
+	import { goto } from '$app/navigation';
+	import { dayKey, formatShortDate } from '#lib/i18n/date.js';
+	import { localized } from '#lib/i18n/links.js';
+	import { getStore } from '#lib/records/store/index.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { downloadText } from '#lib/records/ui/download.js';
 	import { ANSWER_TIMEOUT_MS, ask } from '#lib/tools/guardrail-test/endpoint.js';
 	import {
+		checklistEvidence,
 		classify,
 		outcomesCsv,
 		toResult,
@@ -89,7 +95,20 @@
 		disagree: L(
 			'Bei {n} Antworten urteilt die KI anders.',
 			'The AI judges {n} responses differently.'
-		)
+		),
+		evidence: L(
+			'Als Nachweis im Prüfkatalog festhalten',
+			'Record as evidence in an audit checklist'
+		),
+		evidenceHelp: L(
+			'Legt einen Prüfkatalog mit den Prompts als Stichprobe, den Raten als Nachweis und dem Ergebnis an. Mit einem Audit verknüpft erscheint der Test im Auditbericht.',
+			'Creates an audit checklist with the prompts as the sample, the rates as evidence and the result. Linked to an audit, the test appears in the audit report.'
+		),
+		chatbot: L('Getesteter Chatbot', 'Chatbot tested'),
+		audit: L('Audit', 'Audit'),
+		noAudit: L('Ohne Audit', 'No audit'),
+		save: L('Im Prüfkatalog festhalten', 'Record in an audit checklist'),
+		saveFailed: L('Speichern fehlgeschlagen.', 'Saving failed.')
 	};
 
 	const locale = getLocale();
@@ -210,6 +229,42 @@
 		stopper = null;
 		running = false;
 		evaluate();
+	}
+
+	const store = getStore();
+	let audits = $state<{ value: string; label: string }[]>([]);
+	let audit = $state('');
+	let chatbot = $state('');
+	let saving = $state(false);
+	let saveFailed = $state(false);
+
+	$effect(() => {
+		if (!outcomes) return;
+		void store.list('auditprogramm').then((list) => {
+			audits = list.map((a) => ({ value: a.id, label: a.title }));
+		});
+	});
+
+	/** the run as a new audit checklist, then its page */
+	async function recordEvidence() {
+		if (!outcomes) return;
+		saving = true;
+		saveFailed = false;
+		const created = await store.create(
+			'pruefkatalog',
+			checklistEvidence(outcomes, {
+				chatbot,
+				audit: audit || null,
+				day: formatShortDate(dayKey(new Date().toISOString()), locale),
+				locale
+			})
+		);
+		saving = false;
+		if (!created.ok) {
+			saveFailed = true;
+			return;
+		}
+		await goto(resolve(localized(`/werkzeuge/pruefkatalog/eintraege?eintrag=${created.value.id}`)));
 	}
 
 	function exportCsv() {
@@ -390,6 +445,29 @@
 			</tbody>
 		</table>
 	</div>
+	<section class="evidence no-print" aria-labelledby="evidence-title">
+		<h2 id="evidence-title">{text(T.evidence)}</h2>
+		<p class="help">{text(T.evidenceHelp)}</p>
+		<div class="row">
+			<div class="field">
+				<label class="daily-label" for="evidence-chatbot">{text(T.chatbot)}</label>
+				<input id="evidence-chatbot" type="text" bind:value={chatbot} />
+			</div>
+			<div class="field wide">
+				<label class="daily-label" for="evidence-audit">{text(T.audit)}</label>
+				<Select
+					id="evidence-audit"
+					bind:value={audit}
+					items={audits}
+					placeholder={text(T.noAudit)}
+				/>
+			</div>
+			<button type="button" class="button" onclick={recordEvidence} disabled={saving}
+				>{text(T.save)}</button
+			>
+		</div>
+		{#if saveFailed}<p class="error" role="alert">{text(T.saveFailed)}</p>{/if}
+	</section>
 {/if}
 
 <style>
@@ -539,6 +617,58 @@
 		color: var(--ink3);
 
 		& .error {
+			color: var(--wax);
+		}
+	}
+
+	/* recording the run in an audit checklist: a quiet row under the actions, no card of its own */
+	.evidence {
+		margin-top: 1.5rem;
+		padding-top: 1rem;
+		border-top: 1px solid var(--rule2);
+
+		& h2 {
+			font-family: var(--serif);
+			font-size: 17px;
+			font-weight: 600;
+		}
+
+		& .help {
+			margin-top: 0.25rem;
+			font-size: 14px;
+			color: var(--ink3);
+		}
+
+		& .row {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 0.75rem;
+			align-items: flex-end;
+			margin-top: 0.75rem;
+		}
+
+		& .field {
+			display: grid;
+			flex: 1 1 10rem;
+			grid-template-rows: auto var(--control-height);
+			gap: 0.3rem;
+			align-content: end;
+
+			/* the audit names are long, so they get the room and stay on one line */
+			&.wide {
+				flex: 3 1 20rem;
+
+				& :global(.daily-control-value) {
+					overflow: hidden;
+					text-overflow: ellipsis;
+					white-space: nowrap;
+				}
+			}
+		}
+
+		& .error {
+			margin-top: 0.5rem;
+			font-size: 14px;
 			color: var(--wax);
 		}
 	}
