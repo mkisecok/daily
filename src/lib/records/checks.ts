@@ -35,6 +35,8 @@ export type CheckItem = {
 	help?: Localized;
 	/** whether "Entfällt" is offered; false for points that always apply */
 	na?: boolean;
+	/** the slug of a tool that settles the point */
+	opens?: string;
 };
 
 const L = (de: string, en: string): Localized => ({ de, en });
@@ -48,7 +50,8 @@ export function checkFields(item: CheckItem): FieldDef[] {
 			label: item.label,
 			cite: item.cite,
 			help: item.help,
-			na: item.na ?? true
+			na: item.na ?? true,
+			...(item.opens ? { opens: item.opens } : {})
 		},
 		{
 			id: noteId(item.id),

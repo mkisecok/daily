@@ -6,9 +6,12 @@
 	already carries a note or date.
 -->
 <script lang="ts">
+	import { resolve } from '$app/paths';
+	import { localized } from '#lib/i18n/links.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import Citation from '#lib/tools/_shared/Citation.svelte';
 	import { text } from '#lib/tools/i18n.js';
+	import { getTool } from '#lib/tools/registry.js';
 	import Icon from '#lib/ui/Icon.svelte';
 	import DatePicker from '#lib/ui/form/DatePicker.svelte';
 	import type { FieldDef } from '../types.js';
@@ -30,6 +33,7 @@
 	} = $props();
 
 	const id = $derived(`field-${field.id}`);
+	const opens = $derived(field.opens ? getTool(field.opens) : undefined);
 	const options = $derived([
 		{ value: 'ja', label: m.answer_yes() },
 		{ value: 'nein', label: m.answer_no() },
@@ -52,6 +56,11 @@
 		<span class="label" id="{id}-label">{text(field.label)}</span>
 		{#if field.cite}<span class="cite"><Citation basis={field.cite} wrap /></span>{/if}
 		{#if field.help}<p class="help">{text(field.help)}</p>{/if}
+		{#if opens}
+			<a class="opens" href={resolve(localized(`/werkzeuge/${opens.slug}`))}>
+				{text(opens.name)}<Icon name="arrow-right" size={13} />
+			</a>
+		{/if}
 	</div>
 
 	<fieldset class="answer">
@@ -147,6 +156,15 @@
 			margin-top: 0.2rem;
 			font-size: 13px;
 			color: var(--ink2);
+		}
+
+		/* the tool that settles the point, a quiet link under the label */
+		& .opens {
+			display: inline-flex;
+			align-items: center;
+			gap: 0.25rem;
+			margin-top: 0.25rem;
+			font-size: 13px;
 		}
 	}
 

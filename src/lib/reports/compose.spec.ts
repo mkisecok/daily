@@ -127,6 +127,6 @@ describe('report composition', () => {
 
 	it('maps report kinds to categories', () => {
 		expect(KIND_CATEGORIES.datenschutz).toEqual(['datenschutz', 'schulung']);
-		expect(KIND_CATEGORIES.gesamt).toHaveLength(5);
+		expect(KIND_CATEGORIES.gesamt).toHaveLength(4);
 	});
 });

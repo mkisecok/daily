@@ -4,7 +4,8 @@ Reviewed on 30 November 2026 against one question: does a data protection or AI 
 small and mid-sized clients, need this tool often enough, or for a legal duty, to justify keeping it?
 The owner decided on 30 November 2026 to delete the retired tools, to merge the SDM-Würfel into the TOM
 catalogue and the Beratungsvermerke into Vorgänge; the niche tools stay as they are for now. On
-3 December 2026 the owner had the Repo-Check page deleted and the Guardrail test tied to the audit suite.
+3 December 2026 the owner had the Repo-Check page deleted, the Guardrail test tied to the audit suite and
+moved into AI governance, so the Entwickler area is gone.
 
 ## Summary
 
@@ -94,7 +95,7 @@ needs to change for it now.
 | Prüfkatalog (`pruefkatalog`)                                     | Audit           | ✅ Keep             | Part of the audit suite.                                                                                  |
 | Feststellungen (`feststellungen`)                                | Audit           | ✅ Keep             | Part of the audit suite; AI wording.                                                                      |
 | Auditbericht (`auditbericht`)                                    | Audit           | ✅ Keep             | Part of the audit suite; prints the report.                                                               |
-| Guardrail-Test (`guardrail-test`)                                | Developers      | ✅ Keep             | Only evidence tool for a chatbot's security; saves its run as an audit checklist.                         |
+| Guardrail-Test (`guardrail-test`)                                | AI governance   | ✅ Keep             | Only evidence tool for a chatbot's security; saves its run as an audit checklist.                         |
 
 ## What deleting means
 

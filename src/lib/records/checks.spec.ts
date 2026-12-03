@@ -30,6 +30,16 @@ const definition: RecordToolDefinition = {
 const valid = (input: Record<string, unknown>) => validateRecord(definition, input);
 
 describe('checklist points', () => {
+	it('carries the tool that settles a point', () => {
+		const [point, note] = checkFields({
+			id: 'misuse',
+			label: L('Gegen Missbrauch geprüft', 'Checked against misuse'),
+			opens: 'guardrail-test'
+		});
+		expect(point).toMatchObject({ type: 'check', opens: 'guardrail-test' });
+		expect(note).not.toHaveProperty('opens');
+	});
+
 	it('come with a note and a due date that belong to them', () => {
 		const fields = checkFields({ id: 'p', label: L('Punkt', 'Point') });
 		expect(fields.map((f) => [f.id, f.type, f.partOf])).toEqual([

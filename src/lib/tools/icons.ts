@@ -57,8 +57,7 @@ export const AREA_ICONS: Record<ToolCategory, IconName> = {
 	datenschutz: 'shield-lock',
 	ki: 'sparkles',
 	audit: 'clipboard-list',
-	schulung: 'school',
-	entwickler: 'code'
+	schulung: 'school'
 };
 
 export const toolIcon = (slug: string): IconName => TOOL_ICONS[slug] ?? 'tool';

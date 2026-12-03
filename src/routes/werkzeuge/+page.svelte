@@ -26,8 +26,7 @@
 		datenschutz: m.category_datenschutz,
 		ki: m.category_ki,
 		audit: m.category_audit,
-		schulung: m.category_schulung,
-		entwickler: m.category_entwickler
+		schulung: m.category_schulung
 	};
 
 	/** the first card before anything was opened, then the side cards' fallbacks */
@@ -291,11 +290,6 @@
 		&[data-area='schulung'] {
 			--area: var(--area-schulung);
 			--area-soft: var(--area-schulung-soft);
-		}
-
-		&[data-area='entwickler'] {
-			--area: var(--area-entwickler);
-			--area-soft: var(--area-entwickler-soft);
 		}
 	}
 

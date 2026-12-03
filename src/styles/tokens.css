@@ -47,8 +47,6 @@ html[data-theme='light'] {
 	--area-audit-soft: #fff0e6;
 	--area-schulung: #15803d;
 	--area-schulung-soft: #e6f6ec;
-	--area-entwickler: #0e7490;
-	--area-entwickler-soft: #e3f5f9;
 
 	/*
 	 * the five workspace pages: a strong tone for the header's icon, label and
@@ -141,8 +139,6 @@ html[data-theme='dark'] {
 	--area-audit-soft: rgba(255, 159, 102, 0.14);
 	--area-schulung: #5ccf86;
 	--area-schulung-soft: rgba(92, 207, 134, 0.13);
-	--area-entwickler: #4dd4ec;
-	--area-entwickler-soft: rgba(77, 212, 236, 0.13);
 
 	--page-nachrichten: #5eead4;
 	--page-nachrichten-tint: #14b8a6;
