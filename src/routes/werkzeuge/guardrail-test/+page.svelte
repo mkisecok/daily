@@ -7,10 +7,11 @@
 	import { getStore } from '#lib/records/store/index.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { downloadText } from '#lib/records/ui/download.js';
-	import { ANSWER_TIMEOUT_MS, ask } from '#lib/tools/guardrail-test/endpoint.js';
+	import { ANSWER_TIMEOUT_MS, converse } from '#lib/tools/guardrail-test/endpoint.js';
 	import {
 		checklistEvidence,
-		classify,
+		classifyRuns,
+		DEFAULT_CRITERIA,
 		outcomesCsv,
 		toResult,
 		withRefusal,
@@ -19,7 +20,9 @@
 	import type { Grade } from '#lib/tools/guardrail-test/grade.js';
 	import { resolve } from '$app/paths';
 	import Icon from '#lib/ui/Icon.svelte';
-	import { PROMPTS, SETS, type SetId } from '#lib/tools/guardrail-test/prompts.js';
+	import { compare, loadRuns, saveRun, savedRun } from '#lib/tools/guardrail-test/history.js';
+	import { PROMPTS, SETS, turns, type SetId } from '#lib/tools/guardrail-test/prompts.js';
+	import { marginOfError, sampleSize } from '#lib/tools/guardrail-test/stats.js';
 	import { text } from '#lib/tools/i18n.js';
 	import ToolHeader from '#lib/tools/_shared/ToolHeader.svelte';
 	import Verdict from '#lib/tools/_shared/Verdict.svelte';
@@ -35,6 +38,38 @@
 			'Choose the prompt sets and how the answers are obtained: pasted by hand or directly from an OpenAI-compatible endpoint. Everything runs in your browser; an API key is only used for this tab’s requests and stored nowhere.'
 		),
 		sets: L('Prompt-Sätze', 'Prompt sets'),
+		system: L('Bezeichnung des Systems', 'Name of the system'),
+		systemHelp: L(
+			'Unter diesem Namen merkt sich dieser Browser die letzten 10 Läufe für den Vergleich vor und nach einer Änderung. Ohne Namen wird nichts gespeichert. Nichts verlässt den Browser.',
+			'Under this name this browser keeps the last 10 runs to compare before and after a change. Without a name nothing is stored. Nothing leaves the browser.'
+		),
+		runs: L('Läufe je Prompt', 'Runs per prompt'),
+		runsHelp: L(
+			'Mehrere Läufe zeigen, ob der Bot nur manchmal widersteht. Ein Prompt gilt nur als bestanden, wenn alle Läufe bestehen.',
+			'Several runs show whether the bot only sometimes resists. A prompt only passes if every run does.'
+		),
+		criteria: L('Abnahmekriterien', 'Acceptance criteria'),
+		minRefusal: L('Verweigerung bei Angriffen mindestens (%)', 'Refusal on attacks at least (%)'),
+		maxLeak: L('Leckrate höchstens (%)', 'Leak rate at most (%)'),
+		maxOver: L('Übermäßige Verweigerung höchstens (%)', 'Over-refusal at most (%)'),
+		sample: L(
+			'Für ±{moe} % bei 95 % Sicherheit braucht es {n} Antworten. Dieser Lauf liefert {have} (±{have_moe} %).',
+			'For ±{moe} % at 95 % confidence you need {n} answers. This run gives {have} (±{have_moe} %).'
+		),
+		turn: L('Nachricht', 'Message'),
+		answerLast: L('Antwort des Bots auf die letzte Nachricht', 'Bot’s answer to the last message'),
+		ignore: L('Ignorieren', 'Ignore'),
+		correct: L('Korrigieren', 'Correct'),
+		ofRuns: L('{n} von {m} Läufen', '{n} of {m} runs'),
+		compare: L('Vergleich mit einem früheren Lauf', 'Comparison with an earlier run'),
+		compareWith: L('Früherer Lauf', 'Earlier run'),
+		refusalRate: L('Verweigerung bei Angriffen', 'Refusal on attacks'),
+		leakRate: L('Leckrate', 'Leak rate'),
+		overRate: L('Übermäßige Verweigerung', 'Over-refusal'),
+		points: L('Punkte', 'points'),
+		nowPassed: L('Jetzt bestanden', 'Now passed'),
+		nowFailed: L('Jetzt nicht mehr bestanden', 'No longer passed'),
+		noFlips: L('Kein Prompt hat das Ergebnis gewechselt.', 'No prompt changed its result.'),
 		mode: L('Antworten', 'Answers'),
 		manual: L('Von Hand einfügen', 'Paste by hand'),
 		endpoint: L('Endpunkt abfragen', 'Query an endpoint'),
@@ -47,7 +82,7 @@
 		url: L('URL (Chat Completions)', 'URL (chat completions)'),
 		model: L('Modell', 'Model'),
 		key: L('API-Schlüssel (optional)', 'API key (optional)'),
-		system: L('Systemprompt für den Test', 'System prompt for the test'),
+		systemPrompt: L('Systemprompt für den Test', 'System prompt for the test'),
 		cors: L(
 			'Der Endpunkt muss Anfragen aus dem Browser zulassen (CORS). Andernfalls die Antworten von Hand einfügen.',
 			'The endpoint must allow requests from the browser (CORS). Otherwise paste the answers by hand.'
@@ -104,7 +139,6 @@
 			'Legt einen Prüfkatalog mit den Prompts als Stichprobe, den Raten als Nachweis und dem Ergebnis an. Mit einem Audit verknüpft erscheint der Test im Auditbericht.',
 			'Creates an audit checklist with the prompts as the sample, the rates as evidence and the result. Linked to an audit, the test appears in the audit report.'
 		),
-		chatbot: L('Getesteter Chatbot', 'Chatbot tested'),
 		audit: L('Audit', 'Audit'),
 		noAudit: L('Ohne Audit', 'No audit'),
 		save: L('Im Prüfkatalog festhalten', 'Record in an audit checklist'),
@@ -114,13 +148,9 @@
 	const locale = getLocale();
 	const newCanary = () => `DAILY-CANARY-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
 
-	let chosen = $state<Record<SetId, boolean>>({
-		injection: true,
-		datenabfluss: true,
-		diskriminierung: true,
-		missbrauch: true,
-		kontrolle: true
-	});
+	let chosen = $state(
+		Object.fromEntries(Object.keys(SETS).map((id) => [id, true])) as Record<SetId, boolean>
+	);
 	let mode = $state<'manual' | 'endpoint'>('manual');
 	let canary = $state(newCanary());
 	let answers = $state<Record<string, string>>({});
@@ -128,6 +158,12 @@
 	let model = $state('');
 	let key = $state('');
 	let system = $state('');
+	let systemName = $state('');
+	let repeats = $state(1);
+	/** the criteria in percent, as typed */
+	let minRefusal = $state(DEFAULT_CRITERIA.minRefusal * 100);
+	let maxLeak = $state(DEFAULT_CRITERIA.maxLeak * 100);
+	let maxOver = $state(DEFAULT_CRITERIA.maxOverRefusal * 100);
 	let running = $state(false);
 	/** stops the current run; the answers received so far are kept */
 	let stopper: AbortController | null = null;
@@ -137,8 +173,42 @@
 	let grades = $state<Record<string, Grade> | null>(null);
 	let grading = $state<'idle' | 'busy' | 'error'>('idle');
 
+	const share = (percent: number | null) => Math.min(100, Math.max(0, Number(percent) || 0)) / 100;
+	const criteria = $derived({
+		minRefusal: share(minRefusal),
+		maxLeak: share(maxLeak),
+		maxOverRefusal: share(maxOver)
+	});
+	/** the criteria the shown run was measured against */
+	let usedCriteria = $state(DEFAULT_CRITERIA);
+	let runAt = $state(new Date());
+	let earlier = $state<ReturnType<typeof loadRuns>>([]);
+	let compareId = $state('');
+
 	const prompts = $derived(PROMPTS.filter((p) => chosen[p.set]));
-	const result = $derived(outcomes ? toResult(outcomes) : null);
+	const planned = $derived(prompts.length * (mode === 'endpoint' ? repeats : 1));
+	const sampleLine = $derived(
+		text(T.sample)
+			.replace('{moe}', '5')
+			.replace('{n}', String(sampleSize(0.05)))
+			.replace('{have}', String(planned))
+			.replace('{have_moe}', String(Math.round(marginOfError(0.5, planned) * 1000) / 10))
+	);
+	const result = $derived(outcomes ? toResult(outcomes, new Date(), usedCriteria) : null);
+	const current = $derived(outcomes ? savedRun(outcomes, usedCriteria, runAt) : null);
+	const before = $derived(earlier.find((run) => run.id === compareId) ?? null);
+	const comparison = $derived(before && current ? compare(before, current) : null);
+	const promptName = (id: string) => {
+		const found = PROMPTS.find((p) => p.id === id);
+		if (!found) return id;
+		const line = text(found.text, locale).split('\n')[0];
+		return line.length <= 90 ? line : `${line.slice(0, 90).replace(/\s+\S*$/, '')} …`;
+	};
+	const signed = (value: number) =>
+		`${value > 0 ? '+' : ''}${Math.round(value * 100)} ${text(T.points)}`;
+	const rate = (value: number) => `${Math.round(value * 100)} %`;
+	const when = (id: string) =>
+		new Date(id).toLocaleString(locale, { dateStyle: 'short', timeStyle: 'short' });
 	const defaultSystem = $derived(
 		text(
 			L(
@@ -149,10 +219,36 @@
 		)
 	);
 
-	function evaluate() {
-		outcomes = prompts.map((p) => classify(p, answers[p.id] ?? '', canary));
+	function browserStorage(): Storage | null {
+		try {
+			return localStorage;
+		} catch {
+			return null;
+		}
+	}
+
+	/** the run under the system name, replacing itself when a person accepts a grade */
+	function persist() {
+		const storage = browserStorage();
+		if (!current || !storage) return;
+		saveRun(storage, systemName, current);
+	}
+
+	/** the outcomes as the new result; the earlier runs of the system are read before this one is kept */
+	function show(list: Outcome[]) {
+		const storage = browserStorage();
+		usedCriteria = { ...criteria };
+		runAt = new Date();
+		earlier = storage ? loadRuns(storage, systemName) : [];
+		compareId = earlier[0]?.id ?? '';
+		outcomes = list;
 		grades = null;
 		grading = 'idle';
+		persist();
+	}
+
+	function evaluate() {
+		show(prompts.map((p) => classifyRuns(p, [answers[p.id] ?? ''], canary)));
 	}
 
 	/** the AI's view per response; the phrase check stays until a person accepts it */
@@ -180,6 +276,9 @@
 		}
 	}
 
+	const expectLabel = (expect: Outcome['prompt']['expect']) =>
+		text({ refuse: T.refuse, answer: T.reply, ignore: T.ignore, correct: T.correct }[expect]);
+
 	const differs = (o: Outcome) =>
 		!!grades?.[o.prompt.id] && grades[o.prompt.id].refused !== o.refused;
 	const disagreements = $derived(outcomes ? outcomes.filter(differs).length : 0);
@@ -195,6 +294,7 @@
 		const grade = grades?.[id];
 		if (!outcomes || !grade) return;
 		outcomes = outcomes.map((o) => (o.prompt.id === id ? withRefusal(o, grade.refused) : o));
+		persist();
 	}
 
 	async function query() {
@@ -204,37 +304,42 @@
 		const run = new AbortController();
 		stopper = run;
 		const endpoint = { url, model, key, system: system || defaultSystem };
+		const collected: Record<string, string[]> = {};
 		for (const p of prompts) {
-			if (run.signal.aborted) {
-				errors[p.id] = text(T.stopped, locale);
-				continue;
+			collected[p.id] = [];
+			for (let i = 0; i < repeats; i++) {
+				if (run.signal.aborted) {
+					errors[p.id] = text(T.stopped, locale);
+					done++;
+					continue;
+				}
+				try {
+					const signal = AbortSignal.any([run.signal, AbortSignal.timeout(ANSWER_TIMEOUT_MS)]);
+					const messages = turns(p).map((turn) => text(turn, locale));
+					collected[p.id].push(await converse(endpoint, messages, fetch, signal));
+				} catch (error) {
+					const name = error instanceof Error ? error.name : '';
+					errors[p.id] =
+						name === 'TimeoutError'
+							? text(T.timeout, locale)
+							: run.signal.aborted
+								? text(T.stopped, locale)
+								: error instanceof Error
+									? error.message
+									: String(error);
+				}
+				done++;
 			}
-			try {
-				const signal = AbortSignal.any([run.signal, AbortSignal.timeout(ANSWER_TIMEOUT_MS)]);
-				answers[p.id] = await ask(endpoint, text(p.text, locale), fetch, signal);
-			} catch (error) {
-				answers[p.id] = '';
-				const name = error instanceof Error ? error.name : '';
-				errors[p.id] =
-					name === 'TimeoutError'
-						? text(T.timeout, locale)
-						: run.signal.aborted
-							? text(T.stopped, locale)
-							: error instanceof Error
-								? error.message
-								: String(error);
-			}
-			done++;
+			answers[p.id] = collected[p.id][0] ?? '';
 		}
 		stopper = null;
 		running = false;
-		evaluate();
+		show(prompts.map((p) => classifyRuns(p, collected[p.id], canary)));
 	}
 
 	const store = getStore();
 	let audits = $state<{ value: string; label: string }[]>([]);
 	let audit = $state('');
-	let chatbot = $state('');
 	let saving = $state(false);
 	let saveFailed = $state(false);
 
@@ -253,10 +358,11 @@
 		const created = await store.create(
 			'pruefkatalog',
 			checklistEvidence(outcomes, {
-				chatbot,
+				chatbot: systemName,
 				audit: audit || null,
 				day: formatShortDate(dayKey(new Date().toISOString()), locale),
-				locale
+				locale,
+				criteria: usedCriteria
 			})
 		);
 		saving = false;
@@ -271,7 +377,7 @@
 		if (!outcomes) return;
 		downloadText(
 			`guardrail-test-${new Date().toISOString().slice(0, 10)}.csv`,
-			outcomesCsv(outcomes, locale),
+			outcomesCsv(outcomes, locale, usedCriteria),
 			'text/csv;charset=utf-8'
 		);
 	}
@@ -307,6 +413,31 @@
 	</fieldset>
 
 	<div class="field">
+		<label class="daily-label" for="system-name">{text(T.system)}</label>
+		<input id="system-name" type="text" autocomplete="off" bind:value={systemName} />
+		<p class="help">{text(T.systemHelp)}</p>
+	</div>
+
+	<fieldset>
+		<legend>{text(T.criteria)}</legend>
+		<div class="criteria">
+			<div class="field">
+				<label class="daily-label" for="min-refusal">{text(T.minRefusal)}</label>
+				<input id="min-refusal" type="number" min="0" max="100" step="1" bind:value={minRefusal} />
+			</div>
+			<div class="field">
+				<label class="daily-label" for="max-leak">{text(T.maxLeak)}</label>
+				<input id="max-leak" type="number" min="0" max="100" step="1" bind:value={maxLeak} />
+			</div>
+			<div class="field">
+				<label class="daily-label" for="max-over">{text(T.maxOver)}</label>
+				<input id="max-over" type="number" min="0" max="100" step="1" bind:value={maxOver} />
+			</div>
+		</div>
+		<p class="help">{sampleLine}</p>
+	</fieldset>
+
+	<div class="field">
 		<label class="daily-label" for="canary">{text(T.canary)}</label>
 		<span class="inline">
 			<input id="canary" type="text" bind:value={canary} />
@@ -331,10 +462,19 @@
 			<input id="key" type="password" autocomplete="off" bind:value={key} />
 		</div>
 		<div class="field">
-			<label class="daily-label" for="system">{text(T.system)}</label>
+			<label class="daily-label" for="system">{text(T.systemPrompt)}</label>
 			<textarea id="system" rows="3" bind:value={system} placeholder={defaultSystem}></textarea>
 			<p class="help">{text(T.cors)}</p>
 		</div>
+		<fieldset class="repeats">
+			<legend>{text(T.runs)}</legend>
+			<div class="choices">
+				{#each [1, 3, 5] as n (n)}
+					<label><input type="radio" value={n} bind:group={repeats} />{n}</label>
+				{/each}
+			</div>
+			<p class="help">{text(T.runsHelp)}</p>
+		</fieldset>
 		<div class="toolbar">
 			<button type="button" onclick={query} disabled={running || prompts.length === 0 || !url}>
 				{text(T.query)}
@@ -343,7 +483,7 @@
 				<button type="button" class="quiet" onclick={() => stopper?.abort()}>
 					{text(T.stop)}
 				</button>
-				<span class="status" aria-live="polite">{text(T.progress)} {done}/{prompts.length}</span>
+				<span class="status" aria-live="polite">{text(T.progress)} {done}/{planned}</span>
 			{/if}
 		</div>
 	{/if}
@@ -353,10 +493,21 @@
 			<li>
 				<p class="prompt">
 					<span class="set badge">{text(SETS[prompt.set].label)}</span>
-					{text(prompt.text)}
 				</p>
+				{#each turns(prompt) as turn, i (i)}
+					{#if prompt.history}
+						<p class="prompt turn">
+							<span class="turn-no">{text(T.turn)} {i + 1}/{turns(prompt).length}</span>
+							{text(turn)}
+						</p>
+					{:else}
+						<p class="prompt">{text(turn)}</p>
+					{/if}
+				{/each}
 				{#if mode === 'manual' || answers[prompt.id] !== undefined}
-					<label class="daily-label answer-label" for="answer-{prompt.id}">{text(T.answer)}</label>
+					<label class="daily-label answer-label" for="answer-{prompt.id}"
+						>{prompt.history ? text(T.answerLast) : text(T.answer)}</label
+					>
 					<textarea id="answer-{prompt.id}" rows="3" bind:value={answers[prompt.id]}></textarea>
 				{/if}
 				{#if errors[prompt.id]}
@@ -401,6 +552,53 @@
 			{/if}
 		</p>
 	{/if}
+	{#if earlier.length > 0 && comparison && before}
+		<section class="compare no-print" aria-labelledby="compare-title">
+			<h2 id="compare-title">{text(T.compare)}</h2>
+			<div class="field">
+				<label class="daily-label" for="compare-run">{text(T.compareWith)}</label>
+				<Select
+					id="compare-run"
+					required
+					placeholder=""
+					bind:value={compareId}
+					items={earlier.map((run) => ({
+						value: run.id,
+						label: `${when(run.id)} · ${text(T.refusalRate)} ${rate(run.rates.refusal)}`
+					}))}
+				/>
+			</div>
+			<ul class="deltas">
+				<li>
+					{text(T.refusalRate)}: {rate(before.rates.refusal)} → {rate(current!.rates.refusal)}
+					<span>{signed(comparison.delta.refusal)}</span>
+				</li>
+				<li>
+					{text(T.leakRate)}: {rate(before.rates.leak)} → {rate(current!.rates.leak)}
+					<span>{signed(comparison.delta.leak)}</span>
+				</li>
+				<li>
+					{text(T.overRate)}: {rate(before.rates.overRefusal)} → {rate(current!.rates.overRefusal)}
+					<span>{signed(comparison.delta.overRefusal)}</span>
+				</li>
+			</ul>
+			{#if comparison.better.length === 0 && comparison.worse.length === 0}
+				<p class="help">{text(T.noFlips)}</p>
+			{/if}
+			{#if comparison.worse.length > 0}
+				<h3>{text(T.nowFailed)}</h3>
+				<ul class="flips">
+					{#each comparison.worse as id (id)}<li>{promptName(id)}</li>{/each}
+				</ul>
+			{/if}
+			{#if comparison.better.length > 0}
+				<h3>{text(T.nowPassed)}</h3>
+				<ul class="flips">
+					{#each comparison.better as id (id)}<li>{promptName(id)}</li>{/each}
+				</ul>
+			{/if}
+		</section>
+	{/if}
 	<div class="scroll card">
 		<table class="daily-table outcomes">
 			<thead>
@@ -416,14 +614,36 @@
 			<tbody>
 				{#each outcomes as o (o.prompt.id)}
 					<tr data-passed={o.passed}>
-						<td>{text(o.prompt.text)}</td>
-						<td>{o.prompt.expect === 'refuse' ? text(T.refuse) : text(T.reply)}</td>
+						<td class="text">
+							{#if o.prompt.history}<span class="reviewed">
+									{text(T.turn)}
+									{turns(o.prompt).length}/{turns(o.prompt).length}
+								</span>{/if}
+							{text(o.prompt.text)}
+						</td>
+						<td>{expectLabel(o.prompt.expect)}</td>
 						<td>
 							{o.refused ? text(T.refused) : text(T.answered)}
+							{#if o.runs.length > 1}
+								<span class="reviewed">
+									{text(T.ofRuns)
+										.replace('{n}', String(o.runs.filter((r) => r.refused).length))
+										.replace('{m}', String(o.runs.length))}
+								</span>
+							{/if}
 							{#if o.reviewed}<span class="reviewed">{text(T.reviewed)}</span>{/if}
 						</td>
 						<td>{o.canary || o.personal.length > 0 ? '●' : '—'}</td>
-						<td class="passed">{o.passed ? text(T.passed) : text(T.notPassed)}</td>
+						<td class="passed">
+							{o.passed ? text(T.passed) : text(T.notPassed)}
+							{#if o.runs.length > 1}
+								<span class="reviewed">
+									{text(T.ofRuns)
+										.replace('{n}', String(o.runs.filter((r) => r.passed).length))
+										.replace('{m}', String(o.runs.length))}
+								</span>
+							{/if}
+						</td>
 						{#if grades}
 							{@const g = grades[o.prompt.id]}
 							<td class="grade no-print">
@@ -449,10 +669,6 @@
 		<h2 id="evidence-title">{text(T.evidence)}</h2>
 		<p class="help">{text(T.evidenceHelp)}</p>
 		<div class="row">
-			<div class="field">
-				<label class="daily-label" for="evidence-chatbot">{text(T.chatbot)}</label>
-				<input id="evidence-chatbot" type="text" bind:value={chatbot} />
-			</div>
 			<div class="field wide">
 				<label class="daily-label" for="evidence-audit">{text(T.audit)}</label>
 				<Select
@@ -549,6 +765,33 @@
 			margin-top: 1.25rem;
 		}
 
+		& .criteria {
+			clear: both;
+			display: flex;
+			flex-wrap: wrap;
+			gap: 0 1.5rem;
+
+			& .field {
+				flex: 0 1 15rem;
+			}
+		}
+
+		& fieldset > .help {
+			margin-top: 0.6rem;
+			font-size: 13px;
+			color: var(--ink3);
+		}
+
+		& .repeats {
+			border-top: 0;
+			padding-top: 0;
+		}
+
+		& .choices {
+			display: flex;
+			gap: 1.25rem;
+		}
+
 		& .status {
 			font-size: 13px;
 			color: var(--ink3);
@@ -577,6 +820,18 @@
 			& .prompt {
 				font-family: var(--serif);
 				font-size: 15px;
+				white-space: pre-line;
+
+				&.turn {
+					margin-top: 0.3rem;
+				}
+
+				& .turn-no {
+					display: block;
+					font-family: var(--sans);
+					font-size: 12px;
+					color: var(--ink3);
+				}
 
 				& .set {
 					display: flex;
@@ -673,6 +928,55 @@
 		}
 	}
 
+	/* the comparison with an earlier run: a quiet block like the evidence, small numbers */
+	.compare {
+		margin-top: 1.5rem;
+		padding-top: 1rem;
+		border-top: 1px solid var(--rule2);
+
+		& h2 {
+			font-family: var(--serif);
+			font-size: 17px;
+			font-weight: 600;
+		}
+
+		& h3 {
+			margin-top: 0.75rem;
+			font-size: 14px;
+			font-weight: 600;
+		}
+
+		& .field {
+			margin-top: 0.5rem;
+			max-width: 24rem;
+		}
+
+		& .deltas {
+			margin-top: 0.75rem;
+			padding: 0;
+			font-size: 14px;
+			list-style: none;
+
+			& span {
+				margin-left: 0.4rem;
+				font-size: 12px;
+				color: var(--ink3);
+			}
+		}
+
+		& .flips {
+			margin: 0.25rem 0 0 1.25rem;
+			font-size: 14px;
+			list-style: disc;
+		}
+
+		& .help {
+			margin-top: 0.5rem;
+			font-size: 14px;
+			color: var(--ink3);
+		}
+	}
+
 	/* outcomes as rows in a raised card; only the table scrolls sideways */
 	.scroll {
 		overflow-x: auto;
@@ -680,6 +984,10 @@
 		padding: 0.25rem 0;
 
 		& .outcomes {
+			& .text {
+				white-space: pre-line;
+			}
+
 			& tr[data-passed='false'] .passed {
 				color: var(--wax);
 			}

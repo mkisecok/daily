@@ -50,6 +50,7 @@ import { auditbericht } from './auditbericht/tool.js';
 import { aimsGap } from './aims-gap/tool.js';
 import { pseudonymisierer } from './pseudonymisierer/tool.js';
 import { guardrailTest } from './guardrail-test/tool.js';
+import { fairnessTest } from './fairness-test/tool.js';
 import { notes } from '../notes/tool.js';
 import { time } from '../time/tool.js';
 import { organisation } from '../organisation/tool.js';
@@ -104,6 +105,7 @@ export const tools: readonly ToolManifest[] = [
 	feststellungen.manifest,
 	auditbericht.manifest,
 	guardrailTest.manifest,
+	fairnessTest.manifest,
 	...planned
 ];
 

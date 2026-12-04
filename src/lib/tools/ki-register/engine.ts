@@ -25,15 +25,26 @@ function fromAssessment(field: string, result: QuestionnaireResult): RecordData 
 
 /** the review date at 9:00 German time, unless the system is retired */
 function deadlines(record: RecordView): DeadlineSpec[] {
-	const date = record.data.wiedervorlage;
-	if (typeof date !== 'string' || record.data.status === 'ausser_betrieb') return [];
-	return [
-		{
+	if (record.data.status === 'ausser_betrieb') return [];
+	const specs: DeadlineSpec[] = [];
+	const review = record.data.wiedervorlage;
+	if (typeof review === 'string') {
+		specs.push({
 			kind: 'wiedervorlage',
 			label: L('Wiedervorlage KI-System', 'AI system review'),
-			dueAt: fromBerlinInput(`${date}T09:00`)
-		}
-	];
+			dueAt: fromBerlinInput(`${review}T09:00`)
+		});
+	}
+	const retest = record.data.nachtest;
+	if (typeof retest === 'string') {
+		specs.push({
+			kind: 'nachtest',
+			label: L('Erneuter Test des KI-Systems', 'AI system re-test'),
+			dueAt: fromBerlinInput(`${retest}T09:00`),
+			cite: { law: 'KI-VO', ref: 'Art. 26 Abs. 5' }
+		});
+	}
+	return specs;
 }
 
 type Summary = { verdict: VerdictLevel; headline: Localized; explanation: Localized };
@@ -177,6 +188,34 @@ function assess(record: RecordView): QuestionnaireResult {
 			)
 		);
 		citations.push({ law: 'KI-VO', ref: 'Art. 4' });
+	}
+	const active = record.data.status !== 'ausser_betrieb' && riskClass !== 'ausserhalb';
+	const change = record.data.aenderung;
+	if (active && (change === 'updates' || change === 'lernt') && !record.data.nachtest) {
+		notes.push(
+			L(
+				'Das System ändert sich durch Updates oder lernt selbst, ein Termin für den nächsten Test fehlt. Termin setzen und das System gegen die Abnahmekriterien erneut prüfen; der Betreiber überwacht den Betrieb (Art. 26 Abs. 5).',
+				'The system changes through updates or learns on its own, and no re-test is scheduled. Set a date and test the system against the acceptance criteria again; the deployer monitors operation (Art. 26(5)).'
+			)
+		);
+		citations.push({ law: 'KI-VO', ref: 'Art. 26 Abs. 5' });
+	}
+	if (
+		riskClass === 'hochriskant' &&
+		deployer &&
+		!(
+			record.data.ak_korrektheit &&
+			record.data.ak_eingreifen &&
+			record.data.ak_transparenz &&
+			record.data.ak_robustheit
+		)
+	) {
+		notes.push(
+			L(
+				'Für dieses Hochrisiko-System fehlen Abnahmekriterien (Korrektheit, Eingreifen, Transparenz, Robustheit). Sie festlegen und im Pilot prüfen, bevor das System freigegeben wird (Art. 26).',
+				'Acceptance criteria are missing for this high-risk system (correctness, intervention, transparency, robustness). Set them and test them in the pilot before the system is approved (Art. 26).'
+			)
+		);
 	}
 	if (record.data.gpai === true) {
 		notes.push(

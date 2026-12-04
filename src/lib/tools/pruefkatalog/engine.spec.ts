@@ -26,9 +26,17 @@ describe('Prüfkatalog', () => {
 			'datenpannen',
 			'kivo',
 			'isms',
-			'aims'
+			'aims',
+			'kitest'
 		]);
 		expect(Object.values(TEMPLATES).every((t) => t.questions.length >= 4)).toBe(true);
+	});
+
+	it('has a set for testing AI systems, every question in German and English', () => {
+		const set = TEMPLATES.kitest!;
+		expect(set.label.en).toBe('Testing AI systems');
+		expect(set.questions).toHaveLength(15);
+		expect(set.questions.every((q) => q.de.length > 10 && q.en.length > 10)).toBe(true);
 	});
 
 	it('shows only the chosen template’s questions, each with note and due date', () => {

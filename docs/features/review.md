@@ -29,7 +29,7 @@ Vorfallmeldung.
 - **3 tools: niche, your call.** Legally correct but for a narrow audience: ISO 42001, M&A, site
   closures. Keep them if your clients include that audience; otherwise they add maintenance and
   catalogue noise.
-- **40 tools: keep.** Core duties or frequent occasions.
+- **41 tools: keep.** Core duties or frequent occasions.
 
 The legal state behind the AI tools is current: Daily already uses the dates of the AI omnibus,
 Regulation (EU) 2026/1744 (in force since 27 July 2026). High-risk duties under Annex III apply from
@@ -102,6 +102,7 @@ needs to change for it now.
 | Feststellungen (`feststellungen`)                           | Audit           | ✅ Keep             | Part of the audit suite; AI wording.                                                                      |
 | Auditbericht (`auditbericht`)                               | Audit           | ✅ Keep             | Part of the audit suite; prints the report.                                                               |
 | Guardrail-Test (`guardrail-test`)                           | AI governance   | ✅ Keep             | Only evidence tool for a chatbot's security; saves its run as an audit checklist.                         |
+| Fairness-Test (`fairness-test`)                             | AI governance   | ✅ Keep             | Added 4 December 2026; evidence that AI deciding about people treats groups alike.                        |
 
 ## What deleting means
 

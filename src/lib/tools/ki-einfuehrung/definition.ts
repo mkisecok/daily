@@ -98,6 +98,72 @@ export const BLOCKS: Block[] = [
 		]
 	},
 	{
+		id: 'dokumentation',
+		title: L('Dokumentation des Anbieters', 'Provider documentation'),
+		intro: L(
+			'Was der Anbieter über das System offenlegt. Bei Hochrisiko-KI muss er es nach Art. 13 KI-VO liefern, sonst ist es gute Praxis und Grundlage der eigenen Bewertung.',
+			'What the provider discloses about the system. For high-risk AI it must supply this under Art. 13 AI Act; otherwise it is good practice and the basis of your own assessment.'
+		),
+		items: [
+			{
+				id: 'd_zweck',
+				label: L(
+					'Bestimmungsgemäßer Zweck und Grenzen des Systems beschrieben',
+					'Intended purpose and limits of the system described'
+				),
+				cite: KIVO('Art. 13 Abs. 3 lit. b')
+			},
+			{
+				id: 'd_trainingsdaten',
+				label: L(
+					'Herkunft der Trainingsdaten beschrieben',
+					'Origin of the training data described'
+				),
+				cite: KIVO('Art. 13 Abs. 3 lit. b')
+			},
+			{
+				id: 'd_tests',
+				label: L(
+					'Testergebnisse und Bewertung des Systems liegen vor',
+					'Test results and evaluation of the system are available'
+				),
+				cite: KIVO('Art. 13 Abs. 3 lit. b')
+			},
+			{
+				id: 'd_fairness',
+				label: L(
+					'Bewertung auf Verzerrungen und Fairness liegt vor',
+					'Evaluation of bias and fairness is available'
+				),
+				cite: KIVO('Art. 10 Abs. 2 lit. f')
+			},
+			{
+				id: 'd_robustheit',
+				label: L(
+					'Robustheit und bekannte Fehlerarten beschrieben',
+					'Robustness and known failure modes described'
+				),
+				cite: KIVO('Art. 15')
+			},
+			{
+				id: 'd_versionen',
+				label: L(
+					'Versionen bekannt; Änderungen werden angekündigt',
+					'Versions known; changes are announced'
+				),
+				cite: KIVO('Art. 13 Abs. 3 lit. c')
+			},
+			{
+				id: 'd_ueberwachung',
+				label: L(
+					'Hinweise des Anbieters zur Überwachung im Betrieb liegen vor',
+					'Provider guidance on monitoring in operation is available'
+				),
+				cite: KIVO('Art. 26 Abs. 5')
+			}
+		]
+	},
+	{
 		id: 'nutzung',
 		title: L('Regeln für die Nutzung', 'Rules of use'),
 		intro: L('Was Nutzende dürfen, sollen und können.', 'What users may, should and can do.'),
@@ -459,6 +525,35 @@ export const BLOCKS: Block[] = [
 					'Automatically generated logs kept for at least six months'
 				),
 				cite: { law: 'KI-VO', ref: 'Art. 26 Abs. 6' }
+			}
+		]
+	},
+	{
+		id: 'tests',
+		title: L('Test vor der Freigabe', 'Testing before approval'),
+		intro: L(
+			'Belege, dass das Tool im eigenen Einsatz hält, was die Abnahmekriterien verlangen.',
+			'Evidence that the tool holds up in your own use, as the acceptance criteria require.'
+		),
+		items: [
+			{
+				id: 'x_fairness',
+				label: L(
+					'Fairness-Test bestanden (wenn das System über Menschen entscheidet)',
+					'Fairness test passed (if the system decides about people)'
+				),
+				cite: KIVO('Art. 26 Abs. 4'),
+				opens: 'fairness-test',
+				scope: ['entscheidungen', 'personal']
+			},
+			{
+				id: 'x_pilot',
+				label: L(
+					'Pilot gegen die Abnahmekriterien im KI-Register gelaufen',
+					'Pilot run against the acceptance criteria in the AI register'
+				),
+				cite: KIVO('Art. 26 Abs. 1'),
+				opens: 'ki-register'
 			}
 		]
 	},

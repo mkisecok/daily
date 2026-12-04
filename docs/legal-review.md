@@ -65,6 +65,7 @@ Phase 0 is done when no row has an open finding of severity "wrong result".
 | Feststellungen                                                                                         | `feststellungen`          | Audit       |          |      |          |          | open   |
 | Auditbericht                                                                                           | `auditbericht`            | Audit       |          |      |          |          | open   |
 | Guardrail-Test                                                                                         | `guardrail-test`          | KI          |          |      |          |          | open   |
+| Fairness-Test                                                                                          | `fairness-test`           | KI          |          |      |          |          | open   |
 | Vorgänge                                                                                               | `vorgang`                 | Datenschutz |          |      |          |          | open   |
 | Bestandsaufnahme                                                                                       | `bestandsaufnahme`        | Datenschutz |          |      |          |          | open   |
 | Personalprozesse                                                                                       | `personalprozesse`        | Datenschutz |          |      |          |          | open   |
