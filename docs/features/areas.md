@@ -28,8 +28,8 @@ command palette (Ctrl K) searches tools, entries and provisions.
 
 **Business need.** A DPO must follow authorities, courts and legislators, but reads dozens of sites.
 
-**What it does.** One feed of titles and short excerpts from eight sources (EDPB, CJEU, BfDI, state
-authorities and the trade press), tagged by law (GDPR, AI Act, BDSG, …) and kind (fine, ruling,
+**What it does.** One feed of titles and short excerpts from ten sources (EDPB, CJEU, BfDI, state
+authorities, the EU Commission's digital strategy, BSI and the trade press), tagged by law (GDPR, AI Act, BDSG, …) and kind (fine, ruling,
 guidance, …). Items can be saved as a note. With AI on, each item gets two summary lines, one for DPOs
 and one for developers.
 
@@ -98,7 +98,7 @@ need period reports.
 
 **What it does.** A report for a period and area (all, data protection, AI, audit): entries per tool,
 states, ratings, the time recorded on matters in the period (per matter, with the billable part and a
-total; not in the audit report), gaps between registers, overdue and coming deadlines, saved assessments; with a free preface and outlook,
+total; not in the audit report), gaps between registers, overdue and coming deadlines, saved assessments; for AI, a KI-Tests section per registered system with its acceptance criteria, how it changes, the next test (overdue in red, a warning when a changing system has none) and the guardrail and fairness runs of the period; with a free preface and outlook,
 printed as PDF. With AI on, the preface can be drafted as a management summary from the figures.
 
 **Technology.**

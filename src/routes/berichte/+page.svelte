@@ -6,6 +6,7 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import type { ReportKind } from '#lib/reports/compose.js';
+	import type { TestRun } from '#lib/reports/ki-tests.js';
 	import DeadlineList from '#lib/records/ui/DeadlineList.svelte';
 	import PrintDeadlines from '#lib/records/ui/PrintDeadlines.svelte';
 	import { decimalHours } from '#lib/time/time.js';
@@ -32,6 +33,17 @@
 		datenschutz: 'shield-lock',
 		ki: 'brain',
 		audit: 'clipboard-check'
+	};
+
+	const CHANGE_LABEL = {
+		fest: m.reports_ki_change_fest,
+		updates: m.reports_ki_change_updates,
+		lernt: m.reports_ki_change_lernt
+	};
+	const RESULT_LABEL = {
+		erfuellt: m.reports_ki_result_erfuellt,
+		teilweise: m.reports_ki_result_teilweise,
+		nicht_erfuellt: m.reports_ki_result_nicht_erfuellt
 	};
 
 	let preface = $state('');
@@ -178,6 +190,19 @@
 	</p>
 </form>
 
+{#snippet testRun(run: TestRun, named: boolean)}
+	<p class="run">
+		<span class="date">{day(run.day)}</span>
+		<span>
+			{run.kind === 'fairness' ? m.reports_ki_fairness() : m.reports_ki_guardrail()}{named
+				? `: ${run.system}`
+				: ''}
+		</span>
+		{#if run.result}<span class="result" data-result={run.result}>{RESULT_LABEL[run.result]()}</span
+			>{/if}
+	</p>
+{/snippet}
+
 <article class="report">
 	<PrintDocument
 		kind={m.print_kind_report_period()}
@@ -262,6 +287,52 @@
 				</div>
 			{/each}
 		</section>
+
+		{#if data.kiTests}
+			{@const tests = data.kiTests}
+			<section>
+				<h3>{m.reports_ki_tests()}</h3>
+				{#if tests.systems.length === 0 && tests.unmatched.length === 0}
+					<p class="quiet-text">{m.reports_ki_none()}</p>
+				{:else}
+					<p class="quiet-text">{m.reports_ki_totals(tests.totals)}</p>
+				{/if}
+				{#each tests.systems as system (system.id)}
+					<div class="tool card">
+						<h4>
+							<a href={resolve(recordPath('ki-register', system.id))}>{system.name}</a>
+							<span class="count">{m.reports_ki_criteria({ count: system.criteria })}</span>
+						</h4>
+						<p class="row">
+							{#if system.change}<span>{CHANGE_LABEL[system.change]()}</span>{/if}
+							{#if system.nextTest}
+								<span class:late={system.overdue}>
+									{m.reports_ki_next_test({ date: day(system.nextTest) })}{system.overdue
+										? `, ${m.reports_ki_overdue()}`
+										: ''}
+								</span>
+							{:else}
+								<span>{m.reports_ki_no_next()}</span>
+							{/if}
+						</p>
+						{#if system.noRetest}<p class="warn">{m.reports_ki_no_retest()}</p>{/if}
+						{#each system.tests as run (run.id)}
+							{@render testRun(run, false)}
+						{:else}
+							<p class="summary">{m.reports_ki_no_tests()}</p>
+						{/each}
+					</div>
+				{/each}
+				{#if tests.unmatched.length > 0}
+					<div class="tool card">
+						<h4>{m.reports_ki_unmatched()}</h4>
+						{#each tests.unmatched as run (run.id)}
+							{@render testRun(run, true)}
+						{/each}
+					</div>
+				{/if}
+			</section>
+		{/if}
 
 		{#if data.time}
 			<section>
@@ -584,6 +655,37 @@
 					}
 				}
 
+				& .warn {
+					margin-top: 0.4rem;
+					font-size: 14px;
+					color: var(--wax);
+				}
+
+				& .late {
+					color: var(--wax);
+				}
+				& .run {
+					display: flex;
+					flex-wrap: wrap;
+					gap: 0.2rem 1rem;
+					margin-top: 0.4rem;
+					font-size: 14px;
+					& .date {
+						color: var(--ink3);
+					}
+					/* a met requirement stays quiet; gaps carry the wax of a finding */
+					& .result[data-result='erfuellt'] {
+						color: var(--ink2);
+					}
+
+					& .result[data-result='teilweise'] {
+						color: var(--navy);
+					}
+
+					& .result[data-result='nicht_erfuellt'] {
+						color: var(--wax);
+					}
+				}
 				& .outcomes {
 					list-style: none;
 					margin-top: 0.5rem;

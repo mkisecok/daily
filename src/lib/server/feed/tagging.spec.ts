@@ -25,6 +25,24 @@ describe('tagText', () => {
 		expect(tagText('Neue Pflichten', 'Die KI-Verordnung verlangt …')).toContain('ki-vo');
 	});
 
+	it('tags AI security wording as ki-vo', () => {
+		for (const title of [
+			'BSI warnt vor Prompt-Injection bei Sprachmodellen',
+			'Red Teaming für LLM-Anwendungen',
+			'Chatbots im Kundenservice: Risiken',
+			'KI-Sicherheit: neue Empfehlungen',
+			'Offensive agentische KI verschärft Bedrohungslage',
+			'Large language models and cyber risk'
+		]) {
+			expect(tagText(title), title).toContain('ki-vo');
+		}
+	});
+
+	it('does not tag unrelated security or sports wording as ki-vo', () => {
+		expect(tagText('BSI warnt vor Online-Betrug in der Vorweihnachtszeit')).not.toContain('ki-vo');
+		expect(tagText('Red Bull gewinnt das Spiel')).not.toContain('ki-vo');
+	});
+
 	it('returns no duplicates', () => {
 		const tags = tagText('DSGVO DSGVO GDPR');
 		expect(new Set(tags).size).toBe(tags.length);

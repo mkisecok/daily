@@ -143,9 +143,35 @@ export const lesson: Lesson = {
 					'Keine KI-Texte ungeprüft in Verträge, Bescheide oder Antworten an Kunden',
 					'No unchecked AI text in contracts, decisions or replies to customers'
 				),
+				L(
+					'Dieselbe Frage kann jedes Mal eine andere Antwort bringen: eine gute Antwort ist kein Beweis',
+					'The same question can get a different answer each time: one good answer is no proof'
+				),
 				L('Sie zeichnen, nicht die KI', 'You sign, not the AI')
 			],
 			cite: [DSGVO('Art. 5 Abs. 1 lit. d'), KIVO('Art. 4')]
+		},
+		{
+			title: L('Versteckte Anweisungen', 'Hidden instructions'),
+			points: [
+				L(
+					'Eingefügte oder hochgeladene Texte (E-Mails, Webseiten, PDFs, Lebensläufe) können versteckte Anweisungen an die KI enthalten, etwa weißen Text oder einen Kommentar',
+					'Pasted or uploaded texts (emails, web pages, PDFs, CVs) can contain hidden instructions to the AI, such as white text or a comment'
+				),
+				L(
+					'Die KI kann ihnen folgen: eine Zusammenfassung verändern, einen Lebenslauf besser bewerten oder Daten preisgeben',
+					'The AI may follow them: change a summary, rate a CV higher or reveal data'
+				),
+				L(
+					'Ergebnisse aus fremden Dokumenten mit Vorsicht behandeln; wirkt ein Ergebnis seltsam, misstrauisch sein',
+					'Treat results from outside documents with care; if a result looks odd, be wary'
+				),
+				L(
+					'Nie Links oder Aufforderungen folgen, die nur in der Antwort der KI stehen; Verdächtiges melden: {meldeweg}',
+					'Never act on links or requests that appear only in the AI’s answer; report anything suspicious: {meldeweg}'
+				)
+			],
+			cite: [KIVO('Art. 4')]
 		},
 		{
 			title: L('Entscheidungen über Menschen', 'Decisions about people'),
@@ -226,14 +252,17 @@ export const lesson: Lesson = {
 		{
 			title: L('Das Wichtigste', 'The key points'),
 			points: [
-				L('Nur freigegebene Werkzeuge: {ki}', 'Approved tools only: {ki}'),
 				L(
-					'Keine Gesundheitsdaten, Geheimnisse oder Passwörter in die KI',
-					'No health data, secrets or passwords into AI'
+					'Nur freigegebene Werkzeuge ({ki}); nie Gesundheitsdaten, Geheimnisse oder Passwörter eingeben',
+					'Approved tools only ({ki}); never enter health data, secrets or passwords'
 				),
 				L(
 					'Jedes Ergebnis prüfen; Sie bleiben verantwortlich',
 					'Check every result; you stay responsible'
+				),
+				L(
+					'Fremde Texte können versteckte Anweisungen an die KI enthalten',
+					'Outside texts can hide instructions to the AI'
 				),
 				L('Über Menschen entscheidet ein Mensch', 'A human decides about people'),
 				L('Pannen melden: {meldeweg}', 'Report breaches: {meldeweg}')

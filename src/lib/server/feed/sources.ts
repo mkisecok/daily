@@ -1,7 +1,8 @@
 import type { SourceDefinition } from './types.js';
 
 /**
- * publishers the worker polls. Verified 2026-10-13 unless noted. Adding a
+ * publishers the worker polls. Verified 2026-10-13 unless noted; bsi and
+ * ec-digital-strategy verified 2026-12-04 (ENISA has no public RSS feed). Adding a
  * source = adding a row here; the worker upserts it into `feed_sources`.
  */
 export const SOURCES: SourceDefinition[] = [
@@ -25,6 +26,16 @@ export const SOURCES: SourceDefinition[] = [
 		lang: 'de',
 		filtered: true
 	},
+	{
+		slug: 'ec-digital-strategy',
+		name: 'EU-Kommission Digitale Strategie',
+		kind: 'rss',
+		url: 'https://digital-strategy.ec.europa.eu/en/rss.xml',
+		region: 'eu',
+		tier: 1,
+		lang: 'en',
+		filtered: true
+	},
 
 	// ---------- Germany: authorities ----------
 	{
@@ -35,6 +46,16 @@ export const SOURCES: SourceDefinition[] = [
 		region: 'de',
 		tier: 1,
 		lang: 'de'
+	},
+	{
+		slug: 'bsi',
+		name: 'BSI',
+		kind: 'rss',
+		url: 'https://www.bsi.bund.de/SiteGlobals/Functions/RSSFeed/RSSNewsfeed/RSSNewsfeed_Presse_Veranstaltungen.xml',
+		region: 'de',
+		tier: 1,
+		lang: 'de',
+		filtered: true
 	},
 	{
 		slug: 'dsk',
