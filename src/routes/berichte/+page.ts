@@ -9,6 +9,7 @@ import {
 	type ReportKind,
 	type RunSummary
 } from '#lib/reports/compose.js';
+import { composeKiTests, type KiTests } from '#lib/reports/ki-tests.js';
 import { getStore } from '#lib/records/store/index.js';
 import { periodSheet, totals, type Totals } from '#lib/time/time.js';
 import { TIME } from '#lib/time/tool.js';
@@ -52,6 +53,7 @@ export const load: PageLoad = async ({ data, url, fetch, depends }) => {
 		period,
 		report: null as Report | null,
 		gaps: [] as Gap[],
+		kiTests: null as KiTests | null,
 		time: null as { matters: MatterTime[]; total: Totals } | null
 	};
 	// prerendering still calls load; the browser loads again
@@ -92,6 +94,15 @@ export const load: PageLoad = async ({ data, url, fetch, depends }) => {
 	const gaps = registerGaps(
 		Object.fromEntries(GAP_TOOLS.map((slug, i) => [slug, registers[i]]))
 	).filter((gap) => GAP_AREAS[kind].includes(gap.area));
+	// the tests of the AI systems: the KI and the overall report carry them
+	let kiTests: KiTests | null = null;
+	if (kind === 'ki' || kind === 'gesamt') {
+		const [systems, checklists] = await Promise.all([
+			store.list('ki-register'),
+			store.list('pruefkatalog')
+		]);
+		kiTests = composeKiTests({ systems, checklists, period, now: new Date() });
+	}
 	// the time spent on matters in the period; an audit report leaves it out
 	let time: typeof base.time = null;
 	if (kind !== 'audit') {
@@ -111,5 +122,5 @@ export const load: PageLoad = async ({ data, url, fetch, depends }) => {
 			};
 		}
 	}
-	return { ...base, report, gaps, time };
+	return { ...base, report, gaps, kiTests, time };
 };

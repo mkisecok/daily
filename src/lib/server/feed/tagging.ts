@@ -30,7 +30,7 @@ const RULES: { tag: Tag; pattern: RegExp }[] = [
 	{
 		tag: 'ki-vo',
 		pattern:
-			/\b(ki-?vo|ki-?verordnung|ai act|aia\b|artificial intelligence act|künstliche intelligenz|artificial intelligence|\bki\b|\bai\b|hochrisiko|high-risk|gpai|omnibus)\b/i
+			/\b(ki-?vo|ki-?verordnung|ai act|aia\b|artificial intelligence act|künstliche intelligenz|artificial intelligence|\bki\b|\bai\b|hochrisiko|high-risk|gpai|omnibus|sprachmodell\w*|(large )?language models?|llms?|chatbots?|prompt[- ]injections?|red[- ]teaming|machine learning|maschinelles lernen)\b/i
 	},
 	{ tag: 'bdsg', pattern: /\bbdsg\b/i },
 	{ tag: 'tdddg', pattern: /\b(tdddg|ttdsg|cookie|einwilligung|consent)\b/i },

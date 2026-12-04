@@ -59,7 +59,7 @@
 
 **Business need.** Art. 4 AI Act requires AI literacy of staff since 2 February 2025.
 
-**What it does.** Briefing on AI literacy under Art. 4 AI Act, about 20 minutes: what AI can and cannot do, approved tools, what stays out of AI, checking results, decisions about people, labelling, the workplace ban on emotion recognition and where breaches go. Fills in the AI literacy part of the Schulungsnachweis.
+**What it does.** Briefing on AI literacy under Art. 4 AI Act, about 20 minutes: what AI can and cannot do, approved tools, what stays out of AI, checking results (the same question can give a different answer each time), instructions hidden in outside texts, decisions about people, labelling, the workplace ban on emotion recognition and where breaches go. Fills in the AI literacy part of the Schulungsnachweis.
 
 **Audience and length.** All staff who use AI, about 20 minutes.
 
