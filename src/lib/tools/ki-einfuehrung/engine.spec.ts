@@ -119,3 +119,25 @@ describe('KI-Tool einführen: parts merged from KI im Personalbereich and Chatbo
 		);
 	});
 });
+
+describe('KI-Tool einführen: documentation and tests', () => {
+	const ids = (umfang: string[]) => checklist({ umfang }, BLOCKS).points.map(({ item }) => item.id);
+
+	it('always asks for the provider documentation', () => {
+		expect(ids([])).toEqual(expect.arrayContaining(['d_zweck', 'd_versionen', 'd_ueberwachung']));
+	});
+
+	it('asks for the fairness test only where they apply', () => {
+		expect(ids([])).toEqual(expect.arrayContaining(['x_pilot']));
+		expect(ids([])).not.toContain('x_fairness');
+		expect(ids(['entscheidungen'])).toContain('x_fairness');
+	});
+
+	it('links the test points to their tools', () => {
+		const items = BLOCKS.flatMap((block) => block.items);
+		const opens = (id: string) => items.find((item) => item.id === id)?.opens;
+		expect(opens('c_missbrauch')).toBe('guardrail-test');
+		expect(opens('x_fairness')).toBe('fairness-test');
+		expect(opens('x_pilot')).toBe('ki-register');
+	});
+});

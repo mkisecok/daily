@@ -8,7 +8,7 @@ which technology carries it. Each tool has three screenshots from the public pre
 - [Areas](areas.md): start page, catalogue, news, norms, notes, deadlines, reports, organisation,
   report links for client staff, clients, account
 - [Data protection tools](datenschutz.md) (26)
-- [AI governance tools](ki.md) (8)
+- [AI governance tools](ki.md) (9)
 - [Audit tools](audit.md) (5)
 - [Training tools](schulung.md) (4)
 - [AI features across tools](#ai-features)

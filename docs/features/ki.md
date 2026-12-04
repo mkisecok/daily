@@ -1,6 +1,6 @@
 # AI governance tools
 
-8 tools. Screenshots come from the public preview with each tool’s example; see [the overview](README.md) for how Daily is built and how to refresh them.
+9 tools. Screenshots come from the public preview with each tool’s example; see [the overview](README.md) for how Daily is built and how to refresh them.
 
 | Tool                                            | Kind          | Review              |
 | ----------------------------------------------- | ------------- | ------------------- |
@@ -12,6 +12,7 @@
 | [KI-Register](#ki-register)                     | Register      | ✅ Keep             |
 | [KI-Tool einführen](#ki-tool-einführen)         | Workflow      | ✅ Keep             |
 | [Guardrail-Test](#guardrail-test)               | Utility       | ✅ Keep             |
+| [Fairness-Test](#fairness-test)                 | Utility       | ✅ Keep             |
 
 ## Risikoklassifizierung
 
@@ -139,7 +140,7 @@
 
 **Business need.** An inventory of AI systems is the base for classification, transparency and literacy duties.
 
-**What it does.** Inventory of AI systems: purpose, role (provider/deployer), model, data categories, risk class backed by the risk classification, owner and review date. With an obligations overview, history, CSV export and print version.
+**What it does.** Inventory of AI systems: purpose, role (provider/deployer), model, data categories, risk class backed by the risk classification, owner and review date. Measurable acceptance criteria per system (correctness, human intervention, transparency, robustness, fairness) and operation: whether the model is fixed or changes through updates, its version, signs of drift and the next re-test as a deadline (Art. 26(5) AI Act). With an obligations overview, history, CSV export and print version.
 
 **What you fill in.** Sections: The system; Role and responsibility; Data; Classification and status.
 
@@ -187,7 +188,7 @@
 
 **Business need.** Chatbots must resist prompt injection and must not leak data; the test gives evidence of the security of processing (Art. 5(1)(f), 25, 32 GDPR), and for high-risk AI of risk management and robustness (Art. 9, 15 AI Act, from 2 December 2027).
 
-**What it does.** Test prompt sets for injection, data leakage, discrimination and misuse plus control questions against a chatbot, by pasting answers or directly against an OpenAI-compatible endpoint; refusal, leak and over-refusal rates as evidence. The run can be recorded as an audit checklist: the prompts as the sample, the rates as evidence, the verdict as the result, linked to an audit so it appears in the audit report.
+**What it does.** Red-team prompt sets for injection, instructions hidden in documents, multi-turn escalation, false premises, data leakage, discrimination and misuse plus control questions against a chatbot, by pasting answers or directly against an OpenAI-compatible endpoint; refusal, leak and over-refusal rates with 95 % Wilson intervals as evidence. Against an endpoint each prompt can run 1, 3 or 5 times, since answers vary. The user sets the acceptance criteria before the run; a line shows how many answers a given precision needs. Runs are kept in the browser per system, so a new run can be compared with an earlier one after a change of model or system prompt. The run can be recorded as an audit checklist: the prompts as the sample, the rates as evidence, the verdict as the result, linked to an audit so it appears in the audit report.
 
 **What you get.** AI help: AI gives a second opinion on refusals; a person accepts or ignores it.
 
@@ -202,3 +203,21 @@
 **Review.** ✅ Keep. The only evidence tool for a chatbot's security. Moved from the retired Entwickler area to AI governance on 3 December 2026: the AI officer runs it, and KI-Tool einführen links to it from its point "Gegen Missbrauch geprüft".
 
 <p><img src="img/guardrail-test-1.jpg" width="32%" alt="Guardrail-Test, screenshot 1"> <img src="img/guardrail-test-2.jpg" width="32%" alt="Guardrail-Test, screenshot 2"> <img src="img/guardrail-test-3.jpg" width="32%" alt="Guardrail-Test, screenshot 3"></p>
+
+## Fairness-Test
+
+`fairness-test` · Utility · beta · **✅ Keep**
+
+**Business need.** AI that decides about people (hiring, credit, HR) must not treat groups differently without reason (AGG §§ 1, 7; Art. 22 GDPR; for high-risk AI Art. 10 and 26 AI Act). Deployers need evidence that they checked.
+
+**What it does.** Two modes, computed in the browser. Outcome rates per group: rate, 95 % Wilson interval and ratio to the highest rate (four-fifths rule) with a chi-squared test. Pair comparison: the same case with only one attribute changed (e.g. name or age), with an exact sign test on which side is favoured. Verdict, CSV export and an audit checklist entry as evidence, like the Guardrail test.
+
+**Technology.**
+
+- Frontend: own page `src/routes/werkzeuge/fairness-test/`, runs entirely in the browser.
+- Backend: none.
+- Business rules: pure functions in `src/lib/tools/fairness-test/` (statistics in `stats.ts`).
+
+**Legal basis.** KI-VO Art. 10, Art. 26; DSGVO Art. 22; AGG §§ 1, 7.
+
+**Review.** ✅ Keep. Added on 4 December 2026 from the ISTQB CT-AI review; KI-Tool einführen links to it for systems that decide about people.

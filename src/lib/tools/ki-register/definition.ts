@@ -128,6 +128,122 @@ export const definition: RecordToolDefinition = {
 			]
 		},
 		{
+			id: 'abnahme',
+			title: L('Abnahmekriterien', 'Acceptance criteria'),
+			intro: L(
+				'Woran der Betreiber festmacht, dass das System für den Einsatz taugt. Die Kriterien sind vor der Freigabe festzulegen und im Pilot zu prüfen. Die Anforderungen an das System selbst (Art. 9 bis 15) erfüllt der Anbieter; der Betreiber prüft, ob sie im eigenen Einsatz halten.',
+				'What the deployer uses to decide that the system is fit for use. Set the criteria before approval and test them in the pilot. The requirements for the system itself (Art. 9 to 15) are the provider’s to meet; the deployer checks that they hold in its own use.'
+			),
+			fields: [
+				{
+					id: 'ak_korrektheit',
+					type: 'text',
+					label: L('Korrektheit', 'Correctness'),
+					help: L(
+						'Welche Genauigkeit reicht? Z. B. „mind. 95 % richtige Antworten in einer Stichprobe von 100 Fällen“.',
+						'What accuracy is enough? E.g. "at least 95% correct answers in a sample of 100 cases".'
+					),
+					cite: { law: 'KI-VO', ref: 'Art. 26 Abs. 5' }
+				},
+				{
+					id: 'ak_eingreifen',
+					type: 'text',
+					label: L('Eingreifen durch Menschen', 'Human intervention'),
+					help: L(
+						'Wer kann das System anhalten oder ein Ergebnis übersteuern, und wie schnell? Z. B. „Teamleitung, sofort über den Schalter im Admin-Bereich“.',
+						'Who can stop the system or override a result, and how fast? E.g. "team lead, immediately via the admin switch".'
+					),
+					cite: { law: 'KI-VO', ref: 'Art. 26 Abs. 2' }
+				},
+				{
+					id: 'ak_transparenz',
+					type: 'text',
+					label: L('Transparenz', 'Transparency'),
+					help: L(
+						'Sind Modellversion und Dokumentation des Anbieters bekannt? Z. B. „Version und Modellkarte liegen vor“.',
+						'Are the model version and the provider’s documentation known? E.g. "version and model card on file".'
+					),
+					cite: { law: 'KI-VO', ref: 'Art. 26 Abs. 1' }
+				},
+				{
+					id: 'ak_robustheit',
+					type: 'text',
+					label: L('Robustheit', 'Robustness'),
+					help: L(
+						'Wie verhält sich das System bei falschen oder gezielt manipulierten Eingaben? Z. B. „Bei unklarer Eingabe Rückfrage statt Antwort; Injektionstest bestanden“.',
+						'How does the system behave on wrong or deliberately manipulated input? E.g. "asks back on unclear input instead of answering; injection test passed".'
+					),
+					cite: { law: 'KI-VO', ref: 'Art. 26 Abs. 5' }
+				},
+				{
+					id: 'ak_fairness',
+					type: 'text',
+					label: L('Fairness', 'Fairness'),
+					help: L(
+						'Nur wenn das System über Menschen entscheidet: keine ungerechtfertigten Unterschiede zwischen Gruppen. Z. B. „Trefferquote je Gruppe weicht um höchstens 5 Prozentpunkte ab“.',
+						'Only if the system decides about people: no unjustified differences between groups. E.g. "hit rate per group differs by at most 5 percentage points".'
+					),
+					cite: { law: 'KI-VO', ref: 'Art. 26 Abs. 4' }
+				}
+			]
+		},
+		{
+			id: 'betrieb',
+			title: L('Betrieb und Überwachung', 'Operation and monitoring'),
+			intro: L(
+				'Ein System, das sich ändert, muss erneut geprüft werden. Der Betreiber überwacht den Betrieb nach der Betriebsanleitung.',
+				'A system that changes must be tested again. The deployer monitors operation according to the instructions for use.'
+			),
+			fields: [
+				{
+					id: 'aenderung',
+					type: 'select',
+					label: L('Wie sich das System ändert', 'How the system changes'),
+					options: [
+						{
+							value: 'fest',
+							label: L('Fest (feste Modellversion)', 'Fixed (fixed model version)')
+						},
+						{
+							value: 'updates',
+							label: L('Ändert sich durch Anbieter-Updates', 'Changes through vendor updates')
+						},
+						{ value: 'lernt', label: L('Lernt selbst weiter', 'Keeps learning on its own') }
+					],
+					cite: { law: 'KI-VO', ref: 'Art. 26 Abs. 5' }
+				},
+				{
+					id: 'modellversion',
+					type: 'text',
+					label: L('Aktuelle Modellversion', 'Current model version')
+				},
+				{
+					id: 'letzte_aenderung',
+					type: 'date',
+					label: L('Letzte Änderung am', 'Last change on')
+				},
+				{
+					id: 'drift',
+					type: 'textarea',
+					label: L('Beobachtete Abweichungen (Drift)', 'Observed drift'),
+					help: L(
+						'Z. B. mehr Fehlerfälle, andere Tonalität oder auffällige Ergebnisse seit einem Update.',
+						'E.g. more errors, a different tone or odd results since an update.'
+					)
+				},
+				{
+					id: 'nachtest',
+					type: 'date',
+					label: L('Nächster Test', 'Next re-test'),
+					help: L(
+						'Spätestens nach der nächsten Änderung und regelmäßig, solange sich das System ändern kann.',
+						'At the latest after the next change, and regularly while the system can change.'
+					),
+					cite: { law: 'KI-VO', ref: 'Art. 26 Abs. 5' }
+				}
+			]
+		},
+		{
 			id: 'einstufung',
 			title: L('Einstufung und Status', 'Classification and status'),
 			fields: [
@@ -210,6 +326,17 @@ export const definition: RecordToolDefinition = {
 		risikoklasse: 'minimal',
 		status: 'aktiv',
 		inbetriebnahme: '2026-06-01',
-		wiedervorlage: '2027-06-01'
+		wiedervorlage: '2027-06-01',
+		ak_korrektheit: 'Mind. 95 % richtige Übersetzungen in einer Stichprobe von 100 Anfragen.',
+		ak_eingreifen:
+			'Mitarbeitende ändern jeden Entwurf; die Teamleitung kann das Tool sofort abschalten.',
+		ak_transparenz: 'Modellversion und Dokumentation des Anbieters liegen vor.',
+		ak_robustheit:
+			'Bei unleserlichem oder manipuliertem Text kein Entwurf, sondern Hinweis an den Menschen.',
+		ak_fairness: 'Entfällt: das System entscheidet nicht über Personen.',
+		aenderung: 'updates',
+		modellversion: 'Version laut Vertrag',
+		letzte_aenderung: '2026-09-15',
+		nachtest: '2027-03-01'
 	}
 };

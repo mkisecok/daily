@@ -81,4 +81,35 @@ describe('KI-Register', () => {
 		expect(result.verdict).toBe('negative');
 		expect(result.notes).toEqual([]);
 	});
+
+	it('sets the re-test deadline and flags changing systems without one', () => {
+		expect(
+			engine.deadlines!(view({ nachtest: '2027-03-01', status: 'aktiv' })).map((d) => d.kind)
+		).toEqual(['nachtest']);
+		expect(notes({ risikoklasse: 'minimal', aenderung: 'updates' })).toContain(
+			'nächsten Test fehlt'
+		);
+		expect(
+			notes({ risikoklasse: 'minimal', aenderung: 'updates', nachtest: '2027-03-01' })
+		).not.toContain('nächsten Test fehlt');
+		expect(notes({ risikoklasse: 'minimal', aenderung: 'fest' })).not.toContain(
+			'nächsten Test fehlt'
+		);
+	});
+
+	it('asks for acceptance criteria on high-risk systems', () => {
+		expect(notes({ risikoklasse: 'hochriskant', rolle: 'betreiber' })).toContain(
+			'Abnahmekriterien'
+		);
+		expect(
+			notes({
+				risikoklasse: 'hochriskant',
+				rolle: 'betreiber',
+				ak_korrektheit: 'a',
+				ak_eingreifen: 'b',
+				ak_transparenz: 'c',
+				ak_robustheit: 'd'
+			})
+		).not.toContain('Abnahmekriterien');
+	});
 });

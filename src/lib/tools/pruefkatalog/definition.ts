@@ -226,6 +226,71 @@ export const TEMPLATES: Record<string, { label: Localized; questions: Localized[
 				'Are internal audits and management reviews carried out (cl. 9.2, 9.3)?'
 			)
 		]
+	},
+	kitest: {
+		label: L('KI-Systeme testen', 'Testing AI systems'),
+		questions: [
+			L(
+				'Sind für jedes KI-System messbare Abnahmekriterien festgelegt, etwa Fehlerraten mit Schwellenwerten statt nur „funktioniert“ (Art. 15, ISO/IEC 42001 Anhang A.6.2.4)?',
+				'Are measurable acceptance criteria defined for each AI system, such as error rates with thresholds rather than just "works" (Art. 15, ISO/IEC 42001 Annex A.6.2.4)?'
+			),
+			L(
+				'Ist die Zahl der Testfälle groß genug für eine belastbare Aussage, und wird bei schwankenden Antworten mehrfach wiederholt (ISO/IEC TR 29119-11)?',
+				'Are there enough test cases for a reliable statement, and are runs repeated where answers vary (ISO/IEC TR 29119-11)?'
+			),
+			L(
+				'Sind die Testdaten unabhängig von den Trainingsdaten und repräsentativ für den realen Einsatz (Art. 10, Art. 15)?',
+				'Is the test data independent of the training data and representative of real use (Art. 10, Art. 15)?'
+			),
+			L(
+				'Wird das System vor dem Einsatz mit Red-Teaming oder Guardrail-Tests geprüft (Art. 9 Abs. 6 und 8, Art. 15 Abs. 5)?',
+				'Is the system checked with red teaming or guardrail tests before go-live (Art. 9(6) and (8), Art. 15(5))?'
+			),
+			L(
+				'Umfassen diese Tests Prompt Injection, auch versteckt in Dokumenten, und den Abfluss vertraulicher oder personenbezogener Daten (Art. 15 Abs. 5)?',
+				'Do these tests cover prompt injection, including when hidden in documents, and leakage of confidential or personal data (Art. 15(5))?'
+			),
+			L(
+				'Wird bei Systemen mit Wirkung auf Personen auf Verzerrung geprüft, etwa durch Vergleich gleicher Fälle mit geändertem Merkmal und Ergebnisquoten je Gruppe (Art. 10 Abs. 2 lit. f und g)?',
+				'Are systems affecting people tested for bias, for example by comparing identical cases with one changed attribute and outcome rates per group (Art. 10(2)(f) and (g))?'
+			),
+			L(
+				'Sind menschliche Aufsicht, Eingriffsmöglichkeit und Abschaltung getestet und nicht nur beschrieben (Art. 14, Art. 26 Abs. 2)?',
+				'Are human oversight, the ability to intervene and switch-off tested and not only described (Art. 14, Art. 26(2))?'
+			),
+			L(
+				'Sind Modellkarte, Datenblatt und Betriebsanleitung des Anbieters beschafft und ausgewertet (Art. 13, Art. 26 Abs. 1, ISO/IEC 42001 Anhang A.10.3)?',
+				'Have the vendor’s model card, datasheet and instructions for use been obtained and reviewed (Art. 13, Art. 26(1), ISO/IEC 42001 Annex A.10.3)?'
+			),
+			L(
+				'Wird nach Änderung von Modell, Prompt oder Anbieterversion erneut getestet (Art. 9, ISO/IEC 42001 Anhang A.6.2.5)?',
+				'Is the system re-tested after a change of model, prompt or vendor version (Art. 9, ISO/IEC 42001 Annex A.6.2.5)?'
+			),
+			L(
+				'Werden alte und neue Version mit denselben Testfällen verglichen, und ist die Abweichung dokumentiert?',
+				'Are the old and new version compared on the same test cases, and is the difference documented?'
+			),
+			L(
+				'Wird im Betrieb auf Drift überwacht, mit Schwellenwerten und benannten Zuständigen (Art. 26 Abs. 5, ISO/IEC 42001 Anhang A.6.2.6)?',
+				'Is drift monitored in operation, with thresholds and named owners (Art. 26(5), ISO/IEC 42001 Annex A.6.2.6)?'
+			),
+			L(
+				'Gibt es Rückfall oder Ersatzbetrieb, wenn eine neue Version schlechter abschneidet, und wurde das geübt (Art. 15 Abs. 4)?',
+				'Is there a rollback or fallback when a new version performs worse, and has it been practised (Art. 15(4))?'
+			),
+			L(
+				'Sind Testnachweise protokolliert und aufbewahrt (Art. 12 und 26 Abs. 6 für Betreiber, Art. 9 und 15 für Anbieter)?',
+				'Is test evidence logged and retained (Art. 12 and 26(6) for deployers, Art. 9 and 15 for providers)?'
+			),
+			L(
+				'Sind die Prüfmethoden an ISO/IEC 25059 und ISO/IEC TR 29119-11 ausgerichtet, oder ist die Abweichung begründet?',
+				'Are the test methods aligned with ISO/IEC 25059 and ISO/IEC TR 29119-11, or is the deviation reasoned?'
+			),
+			L(
+				'Werden im Test gefundene Fehlfunktionen und Vorfälle erfasst, bewertet und nachverfolgt, bei schwerwiegenden Vorfällen auch gemeldet (Art. 26 Abs. 5, Art. 73)?',
+				'Are malfunctions and incidents found in testing recorded, assessed and followed up, and reported where serious (Art. 26(5), Art. 73)?'
+			)
+		]
 	}
 };
 
@@ -251,8 +316,8 @@ export const definition: RecordToolDefinition = {
 	slug: 'pruefkatalog',
 	version: 2,
 	intro: L(
-		'Ein Eintrag je Prüfthema eines Audits. Eine Vorlage liefert die Prüffragen, für Datenschutz, KI-Verordnung, ISO 27001 und ISO 42001; jede Frage wird einzeln mit Ja, Nein oder Entfällt bewertet, mit Notiz und Frist. Stichproben, Interviewnotizen und Nachweise halten fest, worauf das Ergebnis beruht (DIN EN ISO 19011). Nicht erfüllte Anforderungen werden als Feststellung weiterverfolgt. Die Fragen sind eigene Formulierungen mit Kapitelangabe; der Normtext selbst ist nicht wiedergegeben.',
-		'One entry per topic of an audit. A template supplies the questions, for data protection, the AI Act, ISO 27001 and ISO 42001; each question is rated on its own with yes, no or not applicable, with a note and a due date. Samples, interview notes and evidence record what the result rests on (ISO 19011). Requirements not met are followed up as findings. The questions are our own wording with clause numbers; the text of the standards is not reproduced.'
+		'Ein Eintrag je Prüfthema eines Audits. Eine Vorlage liefert die Prüffragen, für Datenschutz, KI-Verordnung, KI-Tests, ISO 27001 und ISO 42001; jede Frage wird einzeln mit Ja, Nein oder Entfällt bewertet, mit Notiz und Frist. Stichproben, Interviewnotizen und Nachweise halten fest, worauf das Ergebnis beruht (DIN EN ISO 19011). Nicht erfüllte Anforderungen werden als Feststellung weiterverfolgt. Die Fragen sind eigene Formulierungen mit Kapitelangabe; der Normtext selbst ist nicht wiedergegeben.',
+		'One entry per topic of an audit. A template supplies the questions, for data protection, the AI Act, AI testing, ISO 27001 and ISO 42001; each question is rated on its own with yes, no or not applicable, with a note and a due date. Samples, interview notes and evidence record what the result rests on (ISO 19011). Requirements not met are followed up as findings. The questions are our own wording with clause numbers; the text of the standards is not reproduced.'
 	),
 	sources: [
 		{ law: 'ISO 19011', ref: 'Kap. 6.4.7, Anhang A.6' },

@@ -46,7 +46,8 @@ export const TOOL_ICONS: Record<string, IconName> = {
 	pruefkatalog: 'checklist',
 	feststellungen: 'flag',
 	auditbericht: 'report',
-	'guardrail-test': 'barrier-block'
+	'guardrail-test': 'barrier-block',
+	'fairness-test': 'users'
 };
 
 export const AREA_ICONS: Record<ToolCategory, IconName> = {
