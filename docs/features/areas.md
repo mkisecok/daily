@@ -51,10 +51,15 @@ and one for developers.
 **What it does.** GDPR, AI Act, Data Act, BDSG, TDDDG and BetrVG with contents, recitals, cross-links
 and, for each provision, the tools that cite it. Full-text search across all laws. With AI on, a
 question in plain words is answered only from the provisions Daily finds, each one linked.
+In every tool, hovering or focusing a citation opens a card with the cited paragraph, number or
+point under its lead-in (a range shows the titles; a bare article scrolls inside the card); a click
+opens the provision in a new tab.
 
 **Technology.**
 
-- Frontend: `src/routes/normen`, search index loaded on demand (`/normen/suche/de.json`).
+- Frontend: `src/routes/normen`, search index loaded on demand (`/normen/suche/de.json`); citation
+  cards in `src/lib/tools/_shared/Citation.svelte`, one static file per provision
+  (`/normen/dsgvo/art-32.json`), cut down by `src/lib/normen/excerpt.ts`.
 - Backend: texts as JSON in `src/lib/normen/data`; AI questions via `/api/ai/normen`.
 - Business rules: a weekly GitHub workflow checks that the EU texts are still the versions in force
   and opens an issue when not; BDSG and TDDDG are checked locally.
