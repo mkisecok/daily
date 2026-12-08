@@ -125,7 +125,10 @@
 			href={resolve(localized(path))}
 			target="_blank"
 			rel="noopener"
-			aria-describedby="{id}-hint"><cite class="citation" data-wrap={wrap}>{cite(basis)}</cite></a
+			aria-describedby="{id}-hint"
+			><cite class="citation" data-wrap={wrap}>{cite(basis)}</cite><span class="new-tab"
+				><Icon name="external-link" size={12} /></span
+			></a
 		>
 		<span id="{id}-hint" hidden>{m.normen_open()}</span>
 	</span>
@@ -187,6 +190,18 @@
 		&:hover .citation {
 			color: var(--navy);
 			text-decoration: underline;
+		}
+
+		/* shown on hover and keyboard focus only, so the margins stay calm: the link opens a new tab */
+		& .new-tab {
+			display: none;
+			margin-left: 3px;
+			color: var(--navy);
+		}
+
+		&:hover .new-tab,
+		&:focus-visible .new-tab {
+			display: inline-flex;
 		}
 	}
 
