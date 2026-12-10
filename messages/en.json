@@ -62,6 +62,7 @@
 	"col_date": "Date",
 	"col_result": "Result",
 	"answer_yes": "Yes",
+	"answer_partly": "Partly",
 	"answer_no": "No",
 	"answer_unknown": "Unclear",
 	"answer_na": "Not applicable",

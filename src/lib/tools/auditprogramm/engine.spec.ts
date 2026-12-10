@@ -53,7 +53,7 @@ describe('Auditprogramm', () => {
 			'durchgefuehrt'
 		);
 		expect(engine.deadlines!(done).map((d) => [d.kind, d.dueAt])).toEqual([
-			['bericht', '2026-12-10T08:00:00.000Z'],
+			['bericht', '2026-11-24T08:00:00.000Z'],
 			['naechstes', '2027-11-01T08:00:00.000Z']
 		]);
 	});

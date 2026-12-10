@@ -34,11 +34,12 @@ export type FieldDef = FieldBase &
 		| { type: 'number'; unit?: Localized; min?: number; integer?: boolean }
 		| { type: 'boolean' }
 		/**
-		 * a checklist point: "ja", "nein" or, with `na`, "entfaellt". Stored
-		 * true/false from before the type existed still read as ja/nein.
-		 * `opens` names a tool that settles the point, offered as a link.
+		 * a checklist point: "ja", "nein", with `na` also "entfaellt" and with
+		 * `partial` also "teilweise". Stored true/false from before the type
+		 * existed still read as ja/nein. `opens` names a tool that settles the
+		 * point, offered as a link.
 		 */
-		| { type: 'check'; na?: boolean; opens?: string }
+		| { type: 'check'; na?: boolean; partial?: boolean; opens?: string }
 		/** a frozen snapshot of a questionnaire result, e.g. the risk classification */
 		| { type: 'assessment'; tool: string }
 		/** the id of a record of another register or workflow tool, e.g. the audit of a finding */

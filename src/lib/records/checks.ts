@@ -12,15 +12,19 @@ import type {
 import { allFields } from './validate.js';
 
 /** the answer to a checklist point */
-export type CheckStatus = 'ja' | 'nein' | 'entfaellt';
+export type CheckStatus = 'ja' | 'teilweise' | 'nein' | 'entfaellt';
 
 /** a stored checklist value; true/false from before the check type count as ja/nein */
 export function checkStatus(value: FieldValue | undefined): CheckStatus | null {
 	if (value === true || value === 'ja') return 'ja';
 	if (value === false || value === 'nein') return 'nein';
 	if (value === 'entfaellt') return 'entfaellt';
+	if (value === 'teilweise') return 'teilweise';
 	return null;
 }
+
+/** not done: not met, or met only in part */
+export const gap = (status: CheckStatus | null) => status === 'nein' || status === 'teilweise';
 
 /** done: met, or not applicable */
 export const settled = (status: CheckStatus | null) => status === 'ja' || status === 'entfaellt';
@@ -35,6 +39,8 @@ export type CheckItem = {
 	help?: Localized;
 	/** whether "Entfällt" is offered; false for points that always apply */
 	na?: boolean;
+	/** whether "Teilweise" is offered, for audit questions rated by degree */
+	partial?: boolean;
 	/** the slug of a tool that settles the point */
 	opens?: string;
 };
@@ -51,6 +57,7 @@ export function checkFields(item: CheckItem): FieldDef[] {
 			cite: item.cite,
 			help: item.help,
 			na: item.na ?? true,
+			...(item.partial ? { partial: true } : {}),
 			...(item.opens ? { opens: item.opens } : {})
 		},
 		{
@@ -85,7 +92,7 @@ export function formatCheck(
 	return parts.filter(Boolean).join(' · ');
 }
 
-/** every point answered "nein" that has a due date becomes a deadline */
+/** every point answered "nein" or "teilweise" that has a due date becomes a deadline */
 export function gapDeadlines(
 	definition: RecordToolDefinition,
 	record: RecordView,
@@ -95,8 +102,7 @@ export function gapDeadlines(
 		.filter((field) => field.type === 'check' && applies(field))
 		.flatMap((field) => {
 			const due = record.data[dueId(field.id)];
-			if (checkStatus(record.data[field.id]) !== 'nein' || typeof due !== 'string' || !due)
-				return [];
+			if (!gap(checkStatus(record.data[field.id])) || typeof due !== 'string' || !due) return [];
 			return [
 				{
 					kind: `luecke-${field.id}`,

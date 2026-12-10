@@ -100,6 +100,16 @@ export const definition: RecordToolDefinition = {
 					)
 				},
 				{
+					id: 'auditrisiken',
+					type: 'textarea',
+					label: L('Risiken für das Audit', 'Risks to the audit'),
+					help: L(
+						'Was das Audit selbst gefährden kann, und wie man dem begegnet: unklare Ziele oder Grenzen, fehlende Zeit, wenig Mitwirkung, veraltete Unterlagen, Grenzen eines Remote-Audits, Vertraulichkeit der Auditunterlagen, Sicherheit bei der Begehung.',
+						'What could endanger the audit itself, and how to meet it: unclear objectives or boundaries, lack of time, little cooperation, outdated documents, limits of a remote audit, confidentiality of the audit records, safety on the walk-through.'
+					),
+					cite: GUIDE('Kap. 5.4')
+				},
+				{
 					id: 'vorheriges_audit',
 					type: 'reference',
 					tool: 'auditprogramm',
@@ -116,6 +126,15 @@ export const definition: RecordToolDefinition = {
 			id: 'beteiligte',
 			title: L('Beteiligte', 'People'),
 			fields: [
+				{
+					id: 'auftraggeber',
+					type: 'text',
+					label: L('Auftraggeber', 'Audit client'),
+					help: L(
+						'Wer das Audit veranlasst hat, etwa Geschäftsführung, Datenschutzbeauftragte oder ein Kunde. Wird im Bericht genannt.',
+						'Who commissioned the audit, e.g. management, the data protection officer or a customer. Named in the report.'
+					)
+				},
 				{
 					id: 'auditleiter',
 					type: 'text',
@@ -155,7 +174,16 @@ export const definition: RecordToolDefinition = {
 					)
 				},
 				{ id: 'auditierte', type: 'text', label: L('Geprüfte Bereiche', 'Areas audited') },
-				{ id: 'ansprechpartner', type: 'text', label: L('Ansprechpartner', 'Contact') }
+				{ id: 'ansprechpartner', type: 'text', label: L('Ansprechpartner', 'Contact') },
+				{
+					id: 'teilnehmer',
+					type: 'textarea',
+					label: L('Gesprächspartner der geprüften Stelle', 'Auditee participants'),
+					help: L(
+						'Wer befragt wurde oder teilgenommen hat, mit Funktion. Auch Beschäftigte ohne Leitungsfunktion befragen.',
+						'Who was interviewed or took part, with their role. Interview staff without a management role too.'
+					)
+				}
 			]
 		},
 		{
@@ -193,6 +221,30 @@ export const definition: RecordToolDefinition = {
 					),
 					cite: GUIDE('Anhang A.16')
 				},
+				{ id: 'sprache', type: 'text', label: L('Auditsprache', 'Audit language') },
+				{
+					id: 'ki',
+					type: 'select',
+					label: L('KI im Audit', 'AI in the audit'),
+					options: [
+						{ value: 'nein', label: L('Keine KI eingesetzt', 'No AI used') },
+						{ value: 'ja', label: L('KI wird eingesetzt', 'AI is used') }
+					],
+					help: L(
+						'Etwa zum Durchsuchen von Dokumenten, zur Auswahl von Stichproben oder zum Formulieren von Feststellungen. Der Einsatz wird vorab nach Risiko bewertet und im Bericht genannt.',
+						'E.g. to search documents, select samples or word findings. Its use is assessed by risk beforehand and named in the report.'
+					)
+				},
+				{
+					id: 'ki_einsatz',
+					type: 'textarea',
+					label: L('Einsatz von KI', 'Use of AI'),
+					help: L(
+						'Welches freigegebene System, wofür, mit welchen Daten, und wer die Ergebnisse an den Originalnachweisen prüft. Keine Auditunterlagen an nicht freigegebene Dienste; Emotions- oder Verhaltensanalyse in Interviews ist keine Grundlage für Feststellungen.',
+						'Which approved system, for what, with which data, and who checks the results against the original evidence. No audit records to services not approved; emotion or behaviour analysis in interviews is no basis for findings.'
+					),
+					when: (data) => data.ki === 'ja'
+				},
 				{
 					id: 'geplant_am',
 					type: 'date',
@@ -209,6 +261,16 @@ export const definition: RecordToolDefinition = {
 						'Schedule with times, areas and interviewees, sampling approach, language and confidentiality. Agree it with the auditee beforehand.'
 					),
 					cite: GUIDE('Kap. 6.3.2')
+				},
+				{
+					id: 'eroeffnung',
+					type: 'date',
+					label: L('Eröffnungsbesprechung am', 'Opening meeting on'),
+					help: L(
+						'Auditplan, Rollen, Kommunikationswege, Vertraulichkeit und Zugang werden mit der geprüften Stelle bestätigt.',
+						'Audit plan, roles, communication channels, confidentiality and access are confirmed with the auditee.'
+					),
+					cite: GUIDE('Kap. 6.4.3')
 				},
 				{ id: 'durchgefuehrt_am', type: 'date', label: L('Durchgeführt am', 'Conducted on') },
 				{
@@ -288,6 +350,9 @@ export const definition: RecordToolDefinition = {
 		kriterien: ['dsgvo', 'bdsg', 'intern'],
 		risiko:
 			'Besondere Kategorien und Finanzdaten aller Beschäftigten; letzte Prüfung vor drei Jahren.',
+		auditrisiken:
+			'Lohnbüro nur vormittags verfügbar, daher Lohnabrechnung zuerst; Personalakten nur vor Ort einsehen, keine Kopien mitnehmen.',
+		auftraggeber: 'Geschäftsführung',
 		auditleiter: 'Datenschutzbeauftragte',
 		auditoren: 'Informationssicherheitsbeauftragter',
 		kompetenz:
@@ -295,8 +360,11 @@ export const definition: RecordToolDefinition = {
 		unabhaengig: true,
 		auditierte: 'Personalabteilung',
 		ansprechpartner: 'Leitung Personal',
+		teilnehmer: 'Leitung Personal; Sachbearbeitung Recruiting; Lohnbuchhaltung',
 		methoden: ['dokumente', 'interviews', 'stichproben'],
 		form: 'vorort',
+		sprache: 'Deutsch',
+		ki: 'nein',
 		geplant_am: '2026-12-03',
 		auditplan:
 			'09:00 Eröffnung mit der Leitung Personal; 09:30 Bewerbungsverfahren (Recruiting); 11:00 Personalakte, Stichprobe 10 Akten; 13:30 Lohnabrechnung mit dem Lohnbüro; 15:30 Austritte und Löschung; 16:30 Abschlussbesprechung.',

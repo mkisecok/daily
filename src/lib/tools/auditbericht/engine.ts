@@ -1,5 +1,6 @@
 import type { RecordEngine, RecordView } from '../../records/types.js';
 import { isEmpty } from '../../records/validate.js';
+import { wordingNote } from '../_shared/wording.js';
 import type { LegalBasis, Localized, QuestionnaireResult } from '../types.js';
 import { definition } from './definition.js';
 
@@ -15,6 +16,23 @@ function assess(record: RecordView): QuestionnaireResult {
 	if (isEmpty(record.data.gesamturteil)) {
 		notes.push(L('Ein Gesamturteil festhalten.', 'Record an overall conclusion.'));
 	}
+	if (isEmpty(record.data.ziele_erreicht)) {
+		notes.push(
+			L(
+				'Festhalten, ob die Auditziele erreicht wurden (ISO 19011 Kap. 6.5.1).',
+				'Record whether the audit objectives were achieved (ISO 19011 clause 6.5.1).'
+			)
+		);
+	} else if (record.data.ziele_erreicht !== 'ja' && isEmpty(record.data.ziele_hinweis)) {
+		notes.push(
+			L(
+				'Begründen, warum die Auditziele nicht vollständig erreicht wurden.',
+				'Explain why the audit objectives were not fully achieved.'
+			)
+		);
+	}
+	const wording = wordingNote(record.data.zusammenfassung, L('Zusammenfassung', 'Summary'));
+	if (wording) notes.push(wording);
 	if (record.data.gesamturteil !== 'konform' && isEmpty(record.data.empfehlungen)) {
 		notes.push(
 			L(

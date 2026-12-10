@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkFields, checkStatus, formatCheck, gapDeadlines, settled } from './checks.js';
+import { checkFields, checkStatus, formatCheck, gap, gapDeadlines, settled } from './checks.js';
 import type { RecordToolDefinition } from './types.js';
 import { toInput } from './ui/inputs.js';
 import { validateRecord } from './validate.js';
@@ -22,7 +22,8 @@ const definition: RecordToolDefinition = {
 					label: L('Sicherung', 'Backup'),
 					cite: { law: 'DSGVO', ref: 'Art. 32' }
 				}),
-				...checkFields({ id: 'clause', label: L('Klausel', 'Clause'), na: false })
+				...checkFields({ id: 'clause', label: L('Klausel', 'Clause'), na: false }),
+				...checkFields({ id: 'degree', label: L('Umsetzung', 'Implementation'), partial: true })
 			]
 		}
 	]
@@ -62,6 +63,12 @@ describe('checklist points', () => {
 		// a point that always applies cannot be "not applicable"
 		expect(valid({ clause: 'entfaellt' }).errors).toEqual({ clause: 'invalid' });
 		expect(valid({ backup: 'vielleicht' }).errors).toEqual({ backup: 'invalid' });
+		// "teilweise" only where the point offers it
+		expect(valid({ degree: 'teilweise' })).toMatchObject({
+			data: { degree: 'teilweise' },
+			errors: {}
+		});
+		expect(valid({ backup: 'teilweise' }).errors).toEqual({ backup: 'invalid' });
 		expect(toInput(definition.sections[0].fields[1], true)).toBe('ja');
 	});
 
@@ -76,6 +83,14 @@ describe('checklist points', () => {
 		]);
 		expect(settled('entfaellt')).toBe(true);
 		expect(settled('nein')).toBe(false);
+		expect(checkStatus('teilweise')).toBe('teilweise');
+		expect(settled('teilweise')).toBe(false);
+		expect([gap('teilweise'), gap('nein'), gap('ja'), gap(null)]).toEqual([
+			true,
+			true,
+			false,
+			false
+		]);
 	});
 
 	it('read with their due date and note', () => {

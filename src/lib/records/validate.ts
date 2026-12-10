@@ -114,7 +114,12 @@ function coerce(field: FieldDef, raw: unknown): { value: FieldValue; error?: Fie
 			if (raw === true || raw === 'true') return { value: 'ja' };
 			if (raw === false || raw === 'false') return { value: 'nein' };
 			if (raw === '') return { value: null };
-			if (raw === 'ja' || raw === 'nein' || (raw === 'entfaellt' && field.na))
+			if (
+				raw === 'ja' ||
+				raw === 'nein' ||
+				(raw === 'entfaellt' && field.na) ||
+				(raw === 'teilweise' && field.partial)
+			)
 				return { value: raw };
 			return { value: null, error: 'invalid' };
 		}

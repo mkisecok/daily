@@ -1,4 +1,4 @@
-import { dateAfterMonths, dayAt } from '../../records/deadlines.js';
+import { dayAt } from '../../records/deadlines.js';
 import type { DeadlineSpec, RecordEngine, RecordView } from '../../records/types.js';
 import { isEmpty } from '../../records/validate.js';
 import type { LegalBasis, Localized, QuestionnaireResult, Reason } from '../types.js';
@@ -6,13 +6,17 @@ import { CRITERIA, definition } from './definition.js';
 
 const L = (de: string, en: string): Localized => ({ de, en });
 
+/** a calendar date plus whole days */
+const afterDays = (date: string, days: number) =>
+	new Date(Date.parse(`${date}T00:00:00.000Z`) + days * 86_400_000).toISOString().slice(0, 10);
+
 const str = (record: RecordView, field: string) => {
 	const value = record.data[field];
 	return typeof value === 'string' && value !== '' ? value : null;
 };
 
 /**
- * the audit date while planned, the report one month after the audit
+ * the audit date while planned, the report two weeks after the audit
  * (internal target), and the next audit once one is entered.
  */
 function deadlines(record: RecordView): DeadlineSpec[] {
@@ -30,10 +34,10 @@ function deadlines(record: RecordView): DeadlineSpec[] {
 		specs.push({
 			kind: 'bericht',
 			label: L(
-				'Auditbericht fertigstellen (interne Zielmarke)',
-				'Finish the audit report (internal target)'
+				'Auditbericht erstellen und verteilen (interne Zielmarke)',
+				'Write and distribute the audit report (internal target)'
 			),
-			dueAt: dayAt(dateAfterMonths(conducted, 1))
+			dueAt: dayAt(afterDays(conducted, 14))
 		});
 	}
 	const next = str(record, 'naechstes_audit');
@@ -135,6 +139,22 @@ function assess(record: RecordView): QuestionnaireResult {
 			L(
 				'Die Auswahl des Audits nach Risiko begründen; das Programm soll die wichtigsten Prozesse und die Ergebnisse früherer Audits berücksichtigen.',
 				'Give a risk-based reason for the audit; the programme should cover the most important processes and the results of earlier audits.'
+			)
+		);
+	}
+	if (record.data.ki === 'ja' && isEmpty(record.data.ki_einsatz)) {
+		notes.push(
+			L(
+				'Den Einsatz von KI beschreiben: welches freigegebene System, wofür, mit welchen Daten und wer die Ergebnisse an den Originalnachweisen prüft. Er wird im Auditbericht genannt.',
+				'Describe the use of AI: which approved system, for what, with which data and who checks the results against the original evidence. It is named in the audit report.'
+			)
+		);
+	}
+	if (record.state === 'vorbereitung' && isEmpty(record.data.auditrisiken)) {
+		notes.push(
+			L(
+				'Die Risiken für das Audit selbst bedenken, etwa unklare Ziele, wenig Mitwirkung, veraltete Unterlagen oder die Grenzen eines Remote-Audits, und festhalten, wie man ihnen begegnet (ISO 19011 Kap. 5.4).',
+				'Consider the risks to the audit itself, such as unclear objectives, little cooperation, outdated documents or the limits of a remote audit, and record how to meet them (ISO 19011 clause 5.4).'
 			)
 		);
 	}

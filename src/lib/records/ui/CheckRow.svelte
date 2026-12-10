@@ -1,8 +1,9 @@
 <!--
 	@component
 	One checklist point of a record form in one row: its label and citation,
-	a compact Ja / Nein / Entfällt choice, and a note and due date that open
-	on demand. They open by themselves when the point is answered "Nein" or
+	a compact Ja / Teilweise / Nein / Entfällt choice (Teilweise only for
+	points that offer it), and a note and due date that open on demand. They
+	open by themselves when the point is answered "Nein" or "Teilweise" or
 	already carries a note or date.
 -->
 <script lang="ts">
@@ -36,6 +37,7 @@
 	const opens = $derived(field.opens ? getTool(field.opens) : undefined);
 	const options = $derived([
 		{ value: 'ja', label: m.answer_yes() },
+		...(field.partial ? [{ value: 'teilweise', label: m.answer_partly() }] : []),
 		{ value: 'nein', label: m.answer_no() },
 		...(field.na ? [{ value: 'entfaellt', label: m.answer_na() }] : [])
 	]);
@@ -45,7 +47,7 @@
 	);
 	/** null until the user toggles; until then the details follow the answer */
 	let toggled = $state<boolean | null>(null);
-	const open = $derived(toggled ?? (hasDetails || value === 'nein'));
+	const open = $derived(toggled ?? (hasDetails || value === 'nein' || value === 'teilweise'));
 
 	const dueText = () => (typeof due === 'string' ? due : '');
 	const setDue = (next: string) => (due = next);
@@ -213,6 +215,12 @@
 				color: var(--risk-low-ink);
 				background: var(--risk-low-soft);
 				border-color: var(--risk-low);
+			}
+
+			&[data-value='teilweise']:has(:checked) {
+				color: var(--risk-mid-ink);
+				background: var(--risk-mid-soft);
+				border-color: var(--risk-mid);
 			}
 
 			&[data-value='nein']:has(:checked) {
