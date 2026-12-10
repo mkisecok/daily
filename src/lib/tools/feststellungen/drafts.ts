@@ -11,10 +11,11 @@ export const wording: LetterDraft = {
 	label: L('Feststellung ausformulieren', 'Word the finding'),
 	applies: () => true,
 	needs: ['sachverhalt'],
-	facts: ['kategorie', 'anforderung', 'sachverhalt', 'nachweis'],
+	facts: ['kategorie', 'anforderung', 'ort', 'sachverhalt', 'nachweis'],
 	brief: `Turn an auditor's short notes into the text of an audit finding, from the facts below.
-State the requirement (audit criterion) as given, then what was found against it, then the objective evidence it rests on. For a nonconformity, name the deviation from the requirement plainly.
-Neutral and verifiable, without blame and without judging people. Keep every fact of the notes; add none. The grading is fixed.`
+Answer three things: what was found, in figures and facts; why it is a deviation, naming the requirement (audit criterion) as given; and where it was found, the area or activity. Then name the objective evidence and the sample it rests on; an audit looks at samples, so do not generalise beyond them.
+Use verifiable wording such as "is / is not met", "was / was not presented", "is / is not set out". No judging or generalising words such as "comprehensive", "good", "conscientious", "exemplary" or "in line with requirements", no assumptions, no blame, no judging people, and no prescribed solution.
+Keep every fact of the notes; add none. The grading is fixed.`
 };
 
 /** a corrective action against the root cause (ISO 27001 / 42001, 10.2) */

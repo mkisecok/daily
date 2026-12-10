@@ -42,6 +42,7 @@ describe('Auditbericht', () => {
 			audit: 'a1',
 			zusammenfassung: 's',
 			gesamturteil: 'konform',
+			ziele_erreicht: 'ja',
 			verteiler: 'Geschäftsführung',
 			freigegeben_am: '2026-12-01'
 		});
@@ -55,6 +56,7 @@ describe('Auditbericht', () => {
 			audit: 'a1',
 			zusammenfassung: 's',
 			gesamturteil: 'abweichungen',
+			ziele_erreicht: 'ja',
 			verteiler: 'Geschäftsführung'
 		});
 		expect(result.outcome).toBe('entwurf');
@@ -67,11 +69,37 @@ describe('Auditbericht', () => {
 			audit: 'a1',
 			zusammenfassung: 's',
 			gesamturteil: 'abweichungen',
+			ziele_erreicht: 'ja',
 			empfehlungen: 'Schulung',
 			folgemassnahmen: 'Nachweise bis 31.01.2027, Prüfung im nächsten Audit',
 			verteiler: 'Geschäftsführung',
 			freigegeben_am: '2026-12-01'
 		});
 		expect(withAdvice).toMatchObject({ verdict: 'negative', notes: [] });
+	});
+
+	it('asks whether the objectives were achieved, and why not', () => {
+		const base = { titel: 'Bericht', audit: 'a1', zusammenfassung: 's', gesamturteil: 'konform' };
+		const notes = (data: RecordData) => assess({ ...base, ...data }).notes!.map((n) => n.de);
+		expect(notes({})).toContain(
+			'Festhalten, ob die Auditziele erreicht wurden (ISO 19011 Kap. 6.5.1).'
+		);
+		expect(notes({ ziele_erreicht: 'teilweise' })).toContain(
+			'Begründen, warum die Auditziele nicht vollständig erreicht wurden.'
+		);
+		expect(
+			notes({ ziele_erreicht: 'teilweise', ziele_hinweis: 'Lohnbüro nicht geprüft' })
+		).not.toContain('Begründen, warum die Auditziele nicht vollständig erreicht wurden.');
+	});
+
+	it('flags judging words in the summary', () => {
+		const result = assess({
+			titel: 'Bericht',
+			audit: 'a1',
+			zusammenfassung:
+				'Die Personalabteilung arbeitet pflichtbewusst und hat die Einwilligung umfassend geregelt.',
+			ziele_erreicht: 'ja'
+		});
+		expect(result.notes!.map((n) => n.de).join('\n')).toContain('„pflichtbewusst“, „umfassend“');
 	});
 });

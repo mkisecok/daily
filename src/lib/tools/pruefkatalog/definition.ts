@@ -65,6 +65,140 @@ export const TEMPLATES: Record<string, { label: Localized; questions: Localized[
 			L(
 				'Wird die Wirksamkeit der Maßnahmen regelmäßig überprüft (Art. 32 Abs. 1 lit. d)?',
 				'Is the effectiveness of the measures reviewed regularly (Art. 32(1)(d))?'
+			),
+			L(
+				'Sind die Maßnahmen aus einer Risikobeurteilung abgeleitet und dem Stand der Technik angemessen (Art. 32 Abs. 1)?',
+				'Are the measures derived from a risk assessment and appropriate to the state of the art (Art. 32(1))?'
+			),
+			L(
+				'Ist der Zutritt zu Gebäuden und Serverräumen geregelt und nachvollziehbar, mit Schlüssel- und Ausweisvergabe und Besucherregel?',
+				'Is physical access to buildings and server rooms controlled and traceable, with key and badge issue and a visitor rule?'
+			),
+			L(
+				'Werden Daten für unterschiedliche Zwecke oder Mandanten getrennt verarbeitet?',
+				'Is data for different purposes or clients processed separately?'
+			),
+			L(
+				'Werden Daten pseudonymisiert, wo der Zweck es zulässt (Art. 25 Abs. 1, Art. 32 Abs. 1 lit. a)?',
+				'Is data pseudonymised where the purpose allows it (Art. 25(1), Art. 32(1)(a))?'
+			),
+			L(
+				'Sind Schreib- und Änderungsrechte begrenzt und Daten gegen unbemerkte Veränderung geschützt, etwa durch Prüfsummen oder Signaturen?',
+				'Are write and change rights limited and data protected against unnoticed alteration, for example by checksums or signatures?'
+			),
+			L(
+				'Lässt sich nachvollziehen, wer welche Daten wann eingegeben, geändert oder gelöscht hat?',
+				'Can it be traced who entered, changed or deleted which data and when?'
+			),
+			L(
+				'Ist geregelt, auf welchen Wegen und an wen Daten weitergegeben werden, und wird das eingehalten?',
+				'Is it set out by which channels and to whom data is passed on, and is that followed?'
+			),
+			L(
+				'Gibt es einen Notfallplan für den Ausfall wichtiger Systeme, und wurde er geübt (Art. 32 Abs. 1 lit. b, c)?',
+				'Is there a contingency plan for the failure of key systems, and has it been practised (Art. 32(1)(b), (c))?'
+			),
+			L(
+				'Sind die Voreinstellungen von Systemen und Formularen datenschutzfreundlich (Art. 25 Abs. 2)?',
+				'Are the default settings of systems and forms privacy-friendly (Art. 25(2))?'
+			),
+			L(
+				'Bieten Auftragsverarbeiter gleichwertige Maßnahmen, und werden diese kontrolliert (Art. 28 Abs. 1, Abs. 3 lit. c und h)?',
+				'Do processors offer equivalent measures, and are they checked (Art. 28(1), (3)(c) and (h))?'
+			)
+		]
+	},
+	begehung: {
+		label: L('Begehung vor Ort', 'Site walk-through'),
+		questions: [
+			L(
+				'Werden Besucher am Empfang angemeldet, registriert und begleitet, wie es die Zutrittsregel vorsieht?',
+				'Are visitors announced, registered and accompanied at reception, as the access rule requires?'
+			),
+			L(
+				'Ist der Empfang auch gesichert, wenn niemand dort ist?',
+				'Is reception secured even when nobody is there?'
+			),
+			L(
+				'Sind Fenster, Kellerschächte und Gelände gegen unbefugten Zutritt gesichert?',
+				'Are windows, basement shafts and the grounds secured against unauthorised entry?'
+			),
+			L(
+				'Sind Schließanlage, Alarmanlage und Kameras vorhanden, wo das Risiko es verlangt, und ist eine Videoüberwachung gekennzeichnet?',
+				'Are locking system, alarm and cameras in place where the risk requires them, and is video surveillance signposted?'
+			),
+			L(
+				'Ist der Serverraum verschlossen, nur Befugten zugänglich und gegen Feuer, Wasser und Stromausfall gesichert?',
+				'Is the server room locked, open only to authorised staff and protected against fire, water and power failure?'
+			),
+			L(
+				'Liegen an den Arbeitsplätzen keine Unterlagen mit personenbezogenen Daten, Passwörter, Schlüssel oder Ausweise offen?',
+				'Are no documents with personal data, passwords, keys or badges left out at workplaces?'
+			),
+			L(
+				'Sind Bildschirme gesperrt, wenn niemand am Platz ist, und für Unbefugte nicht einsehbar?',
+				'Are screens locked when nobody is at the desk, and out of view of unauthorised people?'
+			),
+			L(
+				'Werden Akten in verschließbaren Schränken aufbewahrt, und sind Büros mit sensiblen Daten verschlossen, wenn niemand dort ist?',
+				'Are files kept in lockable cabinets, and are offices with sensitive data locked when nobody is there?'
+			),
+			L(
+				'Werden Papier und Datenträger nach dem Löschkonzept vernichtet, mit Aktenvernichtern geeigneter Sicherheitsstufe (DIN 66399)?',
+				'Are paper and media destroyed according to the retention schedule, with shredders of a suitable security level (DIN 66399)?'
+			),
+			L(
+				'Hängen an Schwarzen Brettern und in Fluren keine personenbezogenen Daten aus?',
+				'Is no personal data posted on notice boards or in corridors?'
+			),
+			L(
+				'Sind in Besprechungsräumen keine ungesicherten Rechner oder offenen Netzwerkanschlüsse, und ist keine Einsicht von außen möglich?',
+				'Are there no unsecured computers or open network ports in meeting rooms, and no view in from outside?'
+			),
+			L(
+				'Bleiben an Druckern und Kopierern keine Ausdrucke liegen, etwa durch Druck erst nach PIN-Eingabe?',
+				'Are no printouts left at printers and copiers, for example by releasing prints only with a PIN?'
+			)
+		]
+	},
+	awareness: {
+		label: L('Befragung der Beschäftigten (Awareness)', 'Staff interviews (awareness)'),
+		questions: [
+			L(
+				'Können Beschäftigte ohne Leitungsfunktion erklären, was Datenschutz bei ihrer Arbeit bedeutet?',
+				'Can staff without a management role explain what data protection means in their work?'
+			),
+			L(
+				'Wissen sie, wo die Datenschutzvorgaben für ihre Tätigkeit zu finden sind?',
+				'Do they know where to find the data protection rules for their work?'
+			),
+			L(
+				'Wissen sie, was bei einer Datenpanne zu tun ist und wen sie sofort informieren (Art. 33)?',
+				'Do they know what to do in a personal data breach and whom to inform at once (Art. 33)?'
+			),
+			L(
+				'Wissen sie, wie ein Auskunftsersuchen behandelt wird und an wen es geht (Art. 12 Abs. 3, Art. 15)?',
+				'Do they know how a request for access is handled and to whom it goes (Art. 12(3), Art. 15)?'
+			),
+			L(
+				'Wissen sie, was bei einem Widerspruch oder dem Widerruf einer Einwilligung zu tun ist (Art. 7 Abs. 3, Art. 21)?',
+				'Do they know what to do on an objection or the withdrawal of consent (Art. 7(3), Art. 21)?'
+			),
+			L(
+				'Werden Betroffene bei der Erhebung informiert, und lässt sich das belegen (Art. 13)?',
+				'Are data subjects informed at collection, and can this be evidenced (Art. 13)?'
+			),
+			L(
+				'Werden nur die Daten erhoben, die für den Zweck nötig sind (Art. 5 Abs. 1 lit. c)?',
+				'Is only the data needed for the purpose collected (Art. 5(1)(c))?'
+			),
+			L(
+				'Entsprechen die im Alltag genutzten Formulare, Listen und Ablagen den dokumentierten Vorgaben?',
+				'Do the forms, lists and filing used day to day match the documented rules?'
+			),
+			L(
+				'Ist die letzte Schulung belegt, und ist ihr Inhalt bekannt (Art. 39 Abs. 1 lit. b)?',
+				'Is the last training evidenced, and is its content known (Art. 39(1)(b))?'
 			)
 		]
 	},
@@ -304,10 +438,12 @@ export const questionId = (template: string, index: number) => `q_${template}_${
  */
 const QUESTION_FIELDS: FieldDef[] = Object.entries(TEMPLATES).flatMap(([template, t]) =>
 	t.questions.flatMap((question, index) =>
-		checkFields({ id: questionId(template, index), label: question }).map((field) => ({
-			...field,
-			when: (data: { vorlage?: unknown }) => data.vorlage === template
-		}))
+		checkFields({ id: questionId(template, index), label: question, partial: true }).map(
+			(field) => ({
+				...field,
+				when: (data: { vorlage?: unknown }) => data.vorlage === template
+			})
+		)
 	)
 );
 
@@ -316,8 +452,8 @@ export const definition: RecordToolDefinition = {
 	slug: 'pruefkatalog',
 	version: 2,
 	intro: L(
-		'Ein Eintrag je Prüfthema eines Audits. Eine Vorlage liefert die Prüffragen, für Datenschutz, KI-Verordnung, KI-Tests, ISO 27001 und ISO 42001; jede Frage wird einzeln mit Ja, Nein oder Entfällt bewertet, mit Notiz und Frist. Stichproben, Interviewnotizen und Nachweise halten fest, worauf das Ergebnis beruht (DIN EN ISO 19011). Nicht erfüllte Anforderungen werden als Feststellung weiterverfolgt. Die Fragen sind eigene Formulierungen mit Kapitelangabe; der Normtext selbst ist nicht wiedergegeben.',
-		'One entry per topic of an audit. A template supplies the questions, for data protection, the AI Act, AI testing, ISO 27001 and ISO 42001; each question is rated on its own with yes, no or not applicable, with a note and a due date. Samples, interview notes and evidence record what the result rests on (ISO 19011). Requirements not met are followed up as findings. The questions are our own wording with clause numbers; the text of the standards is not reproduced.'
+		'Ein Eintrag je Prüfthema eines Audits. Eine Vorlage liefert die Prüffragen, für Datenschutz, KI-Verordnung, KI-Tests, ISO 27001 und ISO 42001; Vorlagen gibt es auch für die Begehung vor Ort und die Befragung der Beschäftigten; jede Frage wird einzeln mit Ja, Teilweise, Nein oder Entfällt bewertet, mit Notiz und Frist. Stichproben, Interviewnotizen und Nachweise halten fest, worauf das Ergebnis beruht (DIN EN ISO 19011). Nicht erfüllte Anforderungen werden als Feststellung weiterverfolgt. Die Fragen sind eigene Formulierungen mit Kapitelangabe; der Normtext selbst ist nicht wiedergegeben.',
+		'One entry per topic of an audit. A template supplies the questions, for data protection, the AI Act, AI testing, ISO 27001 and ISO 42001; there are templates for the site walk-through and staff interviews too; each question is rated on its own with yes, partly, no or not applicable, with a note and a due date. Samples, interview notes and evidence record what the result rests on (ISO 19011). Requirements not met are followed up as findings. The questions are our own wording with clause numbers; the text of the standards is not reproduced.'
 	),
 	sources: [
 		{ law: 'ISO 19011', ref: 'Kap. 6.4.7, Anhang A.6' },
@@ -366,8 +502,8 @@ export const definition: RecordToolDefinition = {
 			id: 'fragen_vorlage',
 			title: L('Prüffragen der Vorlage', 'Template questions'),
 			intro: L(
-				'„Ja“, wenn die Anforderung mit Nachweis erfüllt ist; „Nein“ mit Notiz, was fehlt. Offen lassen, solange nicht geprüft.',
-				'"Yes" if the requirement is met with evidence; "No" with a note on what is missing. Leave open while not yet checked.'
+				'„Ja“, wenn die Anforderung mit Nachweis erfüllt ist; „Teilweise“ oder „Nein“ mit Notiz, was vorgegeben ist und was vorgefunden wurde. Bewertet wird die Umsetzung, nicht nur, ob es ein Dokument gibt. Offen lassen, solange nicht geprüft.',
+				'"Yes" if the requirement is met with evidence; "Partly" or "No" with a note on what is required and what was found. Rate the implementation, not just whether a document exists. Leave open while not yet checked.'
 			),
 			when: (data) => typeof data.vorlage === 'string' && data.vorlage in TEMPLATES,
 			fields: QUESTION_FIELDS
@@ -391,8 +527,8 @@ export const definition: RecordToolDefinition = {
 						}
 					],
 					help: L(
-						'Bewusste Auswahl zielt auf Risiken und Auffälligkeiten; eine statistische Auswahl erlaubt Aussagen über die Grundgesamtheit, braucht aber einen ausreichenden Umfang.',
-						'Judgement-based selection targets risks and anomalies; statistical sampling supports statements about the whole population but needs a sufficient size.'
+						'Bewusste Auswahl zielt auf Risiken und Auffälligkeiten; eine statistische Auswahl erlaubt Aussagen über die Grundgesamtheit, braucht aber einen ausreichenden Umfang. Eine Auswahl, die eine KI nach Risiko vorschlägt, ist eine bewusste Auswahl und keine Zufallsstichprobe.',
+						'Judgement-based selection targets risks and anomalies; statistical sampling supports statements about the whole population but needs a sufficient size. A selection an AI proposes by risk is judgement-based, not a random sample.'
 					),
 					cite: { law: 'ISO 19011', ref: 'Anhang A.6' }
 				},
@@ -470,7 +606,8 @@ export const definition: RecordToolDefinition = {
 		q_dsgvo_5: 'nein',
 		q_dsgvo_5_notiz: 'Bewerbungsunterlagen abgelehnter Bewerber seit 2025 nicht gelöscht',
 		q_dsgvo_5_frist: '2027-01-31',
-		q_dsgvo_6: 'ja',
+		q_dsgvo_6: 'teilweise',
+		q_dsgvo_6_notiz: 'Soll: jährliche Schulung; Ist: 2026 für 8 von 12 Beschäftigten belegt',
 		stichprobe_art: 'urteil',
 		stichprobe_umfang: '10 von 85 Personalakten, 5 abgelehnte Bewerbungen',
 		stichproben:

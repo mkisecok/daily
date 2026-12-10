@@ -1,9 +1,9 @@
-import { checkStatus, gapDeadlines, noteId } from '../../records/checks.js';
+import { checkStatus, gap, gapDeadlines, noteId } from '../../records/checks.js';
 import type { DeadlineSpec, RecordEngine, RecordView } from '../../records/types.js';
 import { isEmpty } from '../../records/validate.js';
 import type { LegalBasis, Localized, QuestionnaireResult, Reason } from '../types.js';
 import { definition, questionId, TEMPLATES } from './definition.js';
-import { rate, tally } from './tally.js';
+import { rate, rated, tally } from './tally.js';
 
 const L = (de: string, en: string): Localized => ({ de, en });
 
@@ -16,29 +16,31 @@ function questions(record: RecordView) {
 	return template.questions.map((label, index) => ({ id: questionId(key, index), label }));
 }
 
-/** a question answered "no" with a due date becomes a deadline, as in the other checklists */
+/** a question answered "no" or "partly" with a due date becomes a deadline, as in the other checklists */
 function deadlines(record: RecordView): DeadlineSpec[] {
 	const own = new Set(questions(record).map((q) => q.id));
 	return gapDeadlines(definition, record, (field) => own.has(field.id));
 }
 
 /**
- * every question rated on its own: "no" answers are listed as the
- * requirements not met, unanswered ones keep the review open. The overall
+ * every question rated on its own: "no" and "partly" answers are listed as
+ * the requirements not met, unanswered ones keep the review open. The overall
  * result is the auditor's, and is checked against the answers.
  */
 function assess(record: RecordView): QuestionnaireResult {
 	const asked = questions(record);
 	const unmet: Reason[] = asked
-		.filter((q) => checkStatus(record.data[q.id]) === 'nein')
+		.filter((q) => gap(checkStatus(record.data[q.id])))
 		.map((q) => {
 			const note = record.data[noteId(q.id)];
+			const partly = checkStatus(record.data[q.id]) === 'teilweise';
+			const label = partly ? L(`${q.label.de} (teilweise)`, `${q.label.en} (partly)`) : q.label;
 			return {
 				questionId: q.id,
 				text:
 					typeof note === 'string' && note.trim()
-						? L(`${q.label.de} – ${note.trim()}`, `${q.label.en} – ${note.trim()}`)
-						: q.label
+						? L(`${label.de} – ${note.trim()}`, `${label.en} – ${note.trim()}`)
+						: label
 			};
 		});
 	const open = asked.filter((q) => checkStatus(record.data[q.id]) === null).length;
@@ -52,11 +54,11 @@ function assess(record: RecordView): QuestionnaireResult {
 	const count = tally(record.data);
 	const percent = rate(count);
 	if (percent !== null) {
-		const rated = count.ja + count.nein;
+		const total = rated(count);
 		notes.push(
 			L(
-				`Erfüllungsgrad ${percent} %: ${count.ja} von ${rated} bewerteten Prüffragen erfüllt${count.entfaellt ? `, ${count.entfaellt} entfallen` : ''}.`,
-				`Fulfilment ${percent} %: ${count.ja} of ${rated} rated questions met${count.entfaellt ? `, ${count.entfaellt} not applicable` : ''}.`
+				`Erfüllungsgrad ${percent} %: ${count.ja} von ${total} bewerteten Prüffragen erfüllt${count.teilweise ? `, ${count.teilweise} teilweise` : ''}${count.entfaellt ? `, ${count.entfaellt} entfallen` : ''}.`,
+				`Fulfilment ${percent} %: ${count.ja} of ${total} rated questions met${count.teilweise ? `, ${count.teilweise} partly` : ''}${count.entfaellt ? `, ${count.entfaellt} not applicable` : ''}.`
 			)
 		);
 	}

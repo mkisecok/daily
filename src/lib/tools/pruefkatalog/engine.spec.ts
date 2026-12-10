@@ -21,6 +21,8 @@ describe('Prüfkatalog', () => {
 		expect(Object.keys(TEMPLATES)).toEqual([
 			'dsgvo',
 			'tom',
+			'begehung',
+			'awareness',
 			'betroffenenrechte',
 			'auftragsverarbeitung',
 			'datenpannen',
@@ -73,8 +75,38 @@ describe('Prüfkatalog', () => {
 			})
 		]);
 		expect(result.notes!.map((n) => n.de)).toEqual(
-			expect.arrayContaining(['1 von 7 Prüffragen sind noch offen.'])
+			expect.arrayContaining(['1 von 17 Prüffragen sind noch offen.'])
 		);
+	});
+
+	it('lists a question met only in part, and offers "partly" on every template question', () => {
+		const result = assess({
+			titel: 'Begehung',
+			vorlage: 'begehung',
+			...answered('begehung', 'ja'),
+			q_begehung_7: 'teilweise',
+			q_begehung_7_notiz: 'Soll: Sperre beim Verlassen; Ist: 3 von 12 Plätzen ungesperrt'
+		});
+		expect(result.reasons).toEqual([
+			expect.objectContaining({
+				questionId: 'q_begehung_7',
+				text: expect.objectContaining({ de: expect.stringContaining('(teilweise) – Soll') })
+			})
+		]);
+		expect(notes({ vorlage: 'begehung', ...answered('begehung', 'teilweise') })).toContain(
+			'Erfüllungsgrad 0 %: 0 von 12 bewerteten Prüffragen erfüllt, 12 teilweise.'
+		);
+		expect(validateRecord(definition, { titel: 'A', q_awareness_1: 'teilweise' }).errors).toEqual(
+			{}
+		);
+	});
+
+	it('has walk-through and staff interview sets, every question in German and English', () => {
+		for (const key of ['begehung', 'awareness', 'tom']) {
+			const set = TEMPLATES[key]!;
+			expect(set.questions.every((q) => q.de.length > 10 && q.en.length > 10)).toBe(true);
+		}
+		expect(TEMPLATES.tom!.questions).toHaveLength(17);
 	});
 
 	it('says when the overall result contradicts the answers', () => {

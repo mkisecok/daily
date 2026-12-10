@@ -155,6 +155,7 @@ export function guessMapping(definition: RecordToolDefinition, header: string[])
 const YES = new Set(['ja', 'j', 'yes', 'y', 'x', 'true', 'wahr', '1', 'erfuellt', 'vorhanden']);
 const NO = new Set(['nein', 'n', 'no', 'false', 'falsch', '0', 'nichterfuellt', 'fehlt']);
 const NOT_APPLICABLE = new Set(['entfaellt', 'na', 'notapplicable', 'nichtzutreffend']);
+const PARTLY = new Set(['teilweise', 'teilweiseerfuellt', 'partly', 'partial', 'partlymet']);
 
 /** text of a cell; Daily's own export marks text that starts like a formula with an apostrophe */
 function cellText(cell: Cell): string {
@@ -287,6 +288,7 @@ export function readValue(
 			if (YES.has(key)) return { value: 'ja' };
 			if (NO.has(key)) return { value: 'nein' };
 			if (field.na && NOT_APPLICABLE.has(key)) return { value: 'entfaellt' };
+			if (field.partial && PARTLY.has(key)) return { value: 'teilweise' };
 			return { value: null, note: 'invalid' };
 		}
 		case 'reference': {

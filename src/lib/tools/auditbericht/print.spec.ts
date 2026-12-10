@@ -41,7 +41,7 @@ describe('Auditbericht: Prüfkataloge', () => {
 		const [row] = checklistRows([
 			{ vorlage: 'tom', q_tom_1: 'ja', q_tom_2: 'ja', q_tom_3: 'ja', q_tom_4: 'nein' }
 		]);
-		expect(row!.value).toContain('3 ja, 1 nein, 3 offen · 75 % erfüllt');
+		expect(row!.value).toContain('3 ja, 1 nein, 13 offen · 75 % erfüllt');
 	});
 
 	it('adds an overall rate across the audit’s checklists', () => {

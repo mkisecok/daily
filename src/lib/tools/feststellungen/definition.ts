@@ -99,9 +99,31 @@ export const definition: RecordToolDefinition = {
 					id: 'anforderung',
 					type: 'text',
 					label: L('Anforderung', 'Requirement'),
-					help: L('Z. B. „Art. 32 Abs. 1 lit. c DSGVO“.', 'E.g. "Art. 32(1)(c) GDPR".')
+					help: L(
+						'Warum es eine Abweichung ist: gegen welche Vorgabe, z. B. „Art. 32 Abs. 1 lit. c DSGVO“ oder eine interne Richtlinie.',
+						'Why it is a nonconformity: against which requirement, e.g. "Art. 32(1)(c) GDPR" or an internal policy.'
+					)
 				},
-				{ id: 'sachverhalt', type: 'textarea', label: L('Sachverhalt', 'Facts'), required: true },
+				{
+					id: 'ort',
+					type: 'text',
+					label: L('Bereich oder Tätigkeit', 'Area or activity'),
+					help: L(
+						'Wo es festgestellt wurde: Abteilung, Standort, Verfahren oder Tätigkeit.',
+						'Where it was found: department, site, procedure or activity.'
+					)
+				},
+				{
+					id: 'sachverhalt',
+					type: 'textarea',
+					label: L('Sachverhalt', 'Facts'),
+					required: true,
+					help: L(
+						'Was festgestellt wurde, in Zahlen und Fakten und bezogen auf die Stichprobe, z. B. „3 von 10 geprüften Konten waren aktiv“. Ohne Wertung wie „umfassend“ oder „gut“ und ohne Vorgabe für die Lösung.',
+						'What was found, in figures and facts and related to the sample, e.g. "3 of 10 accounts checked were active". Without judgements such as "comprehensive" or "good", and without prescribing the solution.'
+					),
+					cite: { law: 'ISO 19011', ref: 'Kap. 6.4.8' }
+				},
 				{ id: 'nachweis', type: 'textarea', label: L('Objektiver Nachweis', 'Objective evidence') },
 				{
 					id: 'anerkannt',
@@ -261,8 +283,9 @@ export const definition: RecordToolDefinition = {
 		quelle: 'intern',
 		kategorie: 'wesentlich',
 		anforderung: 'Art. 32 Abs. 1 lit. b DSGVO; interne Richtlinie Berechtigungen',
+		ort: 'IT-Betrieb, Austrittsprozess, Kundensystem',
 		sachverhalt:
-			'Drei Konten von Beschäftigten, die im ersten Halbjahr ausgeschieden sind, waren im Kundensystem noch aktiv.',
+			'3 von 10 geprüften Konten von Beschäftigten, die im ersten Halbjahr ausgeschieden sind, waren im Kundensystem noch aktiv.',
 		nachweis:
 			'Stichprobe von zehn Austritten gegen die Benutzerliste des Kundensystems vom Audittag.',
 		ursache:

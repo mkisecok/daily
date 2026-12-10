@@ -10,6 +10,7 @@ function pick(value: { de: string; en: string }, locale: Locale): string {
 
 const CHECK_LABELS: Record<string, { de: string; en: string }> = {
 	ja: { de: 'Ja', en: 'Yes' },
+	teilweise: { de: 'Teilweise', en: 'Partly' },
 	nein: { de: 'Nein', en: 'No' },
 	entfaellt: { de: 'Entfällt', en: 'Not applicable' }
 };

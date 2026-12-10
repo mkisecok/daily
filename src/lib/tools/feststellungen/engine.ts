@@ -1,6 +1,7 @@
 import { dayAt } from '../../records/deadlines.js';
 import type { DeadlineSpec, RecordEngine, RecordView } from '../../records/types.js';
 import { isEmpty } from '../../records/validate.js';
+import { wordingNote } from '../_shared/wording.js';
 import type { LegalBasis, Localized, QuestionnaireResult } from '../types.js';
 import { definition, isNonconformity, isRepeat } from './definition.js';
 
@@ -61,6 +62,16 @@ function assess(record: RecordView): QuestionnaireResult {
 			)
 		);
 	}
+	if (nonconformity && isEmpty(record.data.ort)) {
+		notes.push(
+			L(
+				'Festhalten, wo die Abweichung auftrat: Bereich, Verfahren oder Tätigkeit.',
+				'Record where the nonconformity occurred: area, procedure or activity.'
+			)
+		);
+	}
+	const wording = wordingNote(record.data.sachverhalt, L('Sachverhalt', 'Facts'));
+	if (wording) notes.push(wording);
 	if (nonconformity && isEmpty(record.data.ursache)) {
 		notes.push(
 			L(

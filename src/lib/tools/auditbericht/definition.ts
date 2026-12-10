@@ -46,6 +46,31 @@ export const definition: RecordToolDefinition = {
 					)
 				},
 				{
+					id: 'ziele_erreicht',
+					type: 'select',
+					label: L('Auditziele erreicht', 'Audit objectives achieved'),
+					options: [
+						{ value: 'ja', label: L('Erreicht', 'Achieved') },
+						{ value: 'teilweise', label: L('Teilweise erreicht', 'Partly achieved') },
+						{ value: 'nein', label: L('Nicht erreicht', 'Not achieved') }
+					],
+					help: L(
+						'Ob das Audit klären konnte, was es nach dem Auditplan klären sollte, unabhängig davon, wie das Ergebnis ausfällt.',
+						'Whether the audit could establish what the audit plan set out to establish, whatever the result.'
+					),
+					cite: { law: 'ISO 19011', ref: 'Kap. 6.5.1' }
+				},
+				{
+					id: 'ziele_hinweis',
+					type: 'textarea',
+					label: L('Warum nicht vollständig erreicht', 'Why not fully achieved'),
+					help: L(
+						'Etwa ein Bereich, der nicht geprüft werden konnte, fehlende Unterlagen oder ein Nachweis, der remote nicht zu prüfen war.',
+						'E.g. an area that could not be audited, missing documents or evidence that could not be checked remotely.'
+					),
+					when: (data) => data.ziele_erreicht === 'teilweise' || data.ziele_erreicht === 'nein'
+				},
+				{
 					id: 'gesamturteil',
 					type: 'select',
 					label: L('Gesamturteil', 'Overall conclusion'),
@@ -62,8 +87,8 @@ export const definition: RecordToolDefinition = {
 					],
 					listColumn: true,
 					help: L(
-						'Das Urteil ergibt sich aus den Feststellungen und wird in der Zusammenfassung begründet.',
-						'The conclusion follows from the findings and is explained in the summary.'
+						'Das Urteil ergibt sich aus den Feststellungen und wird in der Zusammenfassung mit Zahlen und Fakten begründet, ohne Maßnahmen vorzugeben.',
+						'The conclusion follows from the findings and is explained in the summary with figures and facts, without prescribing actions.'
 					)
 				},
 				{

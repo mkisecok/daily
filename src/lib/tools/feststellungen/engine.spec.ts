@@ -113,4 +113,17 @@ describe('Feststellungen', () => {
 		expect(hint.notes!.map((n) => n.de).join()).not.toContain('Wiederholte');
 		expect(assess(finding).headline.de).toBe('Wesentliche Abweichung offen.');
 	});
+
+	it('asks where a nonconformity occurred, and for verifiable wording', () => {
+		const notes = (data: RecordData) =>
+			assess({ ...finding, ...data })
+				.notes!.map((n) => n.de)
+				.join('\n');
+		expect(notes({})).toContain('Festhalten, wo die Abweichung auftrat');
+		expect(notes({ ort: 'IT-Betrieb' })).not.toContain('Festhalten, wo die Abweichung auftrat');
+		expect(notes({ kategorie: 'positiv' })).not.toContain('Festhalten, wo');
+		expect(notes({ sachverhalt: 'Backups werden lückenlos und vorbildlich geführt.' })).toContain(
+			'„lückenlos“, „vorbildlich“'
+		);
+	});
 });

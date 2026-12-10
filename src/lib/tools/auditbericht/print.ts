@@ -4,11 +4,11 @@ import type { PrintPart, PrintRow } from '../../print/parts.js';
 import { formatValue, stateLabel } from '../../records/format.js';
 import type { Composed } from '../../records/links.js';
 import type { RecordData, RecordToolDefinition, StoredRecord } from '../../records/types.js';
-import { checkStatus } from '../../records/checks.js';
+import { checkStatus, gap } from '../../records/checks.js';
 import { fieldById } from '../../records/validate.js';
 import { text } from '../i18n.js';
 import { questionId, TEMPLATES } from '../pruefkatalog/definition.js';
-import { rate, sum, tally, type Tally } from '../pruefkatalog/tally.js';
+import { rate, rated, sum, tally, type Tally } from '../pruefkatalog/tally.js';
 import { signed, type AuditPoint } from '../auditprogramm/trend.js';
 import type { Localized } from '../types.js';
 import { isRepeat } from '../feststellungen/definition.js';
@@ -116,15 +116,38 @@ export function auditParts(
 					field(def, data, 'auditierte'),
 					field(def, data, 'methoden'),
 					field(def, data, 'form'),
-					when
+					...(valueOf(def, data, 'sprache') ? [field(def, data, 'sprache')] : []),
+					when,
+					// the use of AI is named in the report, or that none was used (DSA 2.2.3)
+					...(valueOf(def, data, 'ki')
+						? [
+								row(
+									L('KI im Audit', 'AI in the audit'),
+									(data.ki === 'ja' && valueOf(def, data, 'ki_einsatz')) || valueOf(def, data, 'ki')
+								)
+							]
+						: [])
 				];
 			})()
 		: [missing];
 
 	const team: PrintRow[] = audit
-		? ['auditleiter', 'auditoren', 'unabhaengig', 'ansprechpartner', 'abschlussbesprechung'].map(
-				(id) => field(audit.tool.definition, audit.record.data, id)
-			)
+		? [
+				'auftraggeber',
+				'auditleiter',
+				'auditoren',
+				'unabhaengig',
+				'ansprechpartner',
+				'teilnehmer',
+				'eroeffnung',
+				'abschlussbesprechung'
+			]
+				.filter(
+					(id) =>
+						!['auftraggeber', 'teilnehmer', 'eroeffnung'].includes(id) ||
+						valueOf(audit.tool.definition, audit.record.data, id)
+				)
+				.map((id) => field(audit.tool.definition, audit.record.data, id))
 		: [missing];
 
 	const findings = group('feststellungen');
@@ -171,6 +194,7 @@ export function auditParts(
 							v('kategorie') + (isRepeat(finding) ? t(L(' (Wiederholung)', ' (repeat)')) : '')
 						],
 						[L('Anforderung', 'Requirement'), v('anforderung')],
+						[L('Bereich oder Tätigkeit', 'Area or activity'), v('ort')],
 						[L('Sachverhalt', 'Facts'), v('sachverhalt')],
 						[L('Nachweis', 'Evidence'), v('nachweis')],
 						[L('Stellung der geprüften Stelle', 'Position of the auditee'), v('anerkannt')],
@@ -256,6 +280,8 @@ export function auditParts(
 			title: t(L('3. Gesamturteil', '3. Audit conclusion')),
 			rows: [
 				own('gesamturteil'),
+				...ifGiven('ziele_erreicht'),
+				...ifGiven('ziele_hinweis'),
 				own('zusammenfassung'),
 				...ifGiven('einschraenkungen'),
 				row(
@@ -293,10 +319,11 @@ export function auditParts(
 	/** "12 ja, 1 nein, 1 entfällt, 2 offen · 92 % erfüllt" for the checklist's template questions */
 	function answers(data: RecordData): string {
 		const count = tally(data);
-		if (count.ja + count.nein + count.entfaellt + count.offen === 0) return '';
+		if (rated(count) + count.entfaellt + count.offen === 0) return '';
 		const label = (de: string, en: string) => t(L(de, en));
 		const counts = [
 			`${count.ja} ${label('ja', 'yes')}`,
+			...(count.teilweise ? [`${count.teilweise} ${label('teilweise', 'partly')}`] : []),
 			`${count.nein} ${label('nein', 'no')}`,
 			...(count.entfaellt ? [`${count.entfaellt} ${label('entfällt', 'not applicable')}`] : []),
 			...(count.offen ? [`${count.offen} ${label('offen', 'open')}`] : [])
@@ -309,25 +336,26 @@ export function auditParts(
 	function fulfilment(count: Tally): string {
 		const percent = rate(count);
 		if (percent === null) return '';
-		const rated = count.ja + count.nein;
 		return t(
 			L(
-				`${percent} % (${count.ja} von ${rated} bewerteten Prüffragen erfüllt)`,
-				`${percent} % (${count.ja} of ${rated} rated questions met)`
+				`${percent} % (${count.ja} von ${rated(count)} bewerteten Prüffragen erfüllt)`,
+				`${percent} % (${count.ja} of ${rated(count)} rated questions met)`
 			)
 		);
 	}
 
-	/** the questions answered "no", each on its own line with its note */
+	/** the questions answered "no" or "partly", each on its own line with its note */
 	function unmet(data: RecordData): string {
 		const template = typeof data.vorlage === 'string' ? TEMPLATES[data.vorlage] : undefined;
 		if (!template) return '';
 		return template.questions
 			.map((question, index) => ({ question, id: questionId(String(data.vorlage), index) }))
-			.filter(({ id }) => checkStatus(data[id]) === 'nein')
+			.filter(({ id }) => gap(checkStatus(data[id])))
 			.map(({ question, id }) => {
 				const note = data[`${id}_notiz`];
-				return `– ${t(question)}${typeof note === 'string' && note ? ` (${note})` : ''}`;
+				const partly =
+					checkStatus(data[id]) === 'teilweise' ? ` – ${t(L('teilweise', 'partly'))}` : '';
+				return `– ${t(question)}${partly}${typeof note === 'string' && note ? ` (${note})` : ''}`;
 			})
 			.join('\n');
 	}
