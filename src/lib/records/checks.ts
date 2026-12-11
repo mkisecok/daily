@@ -43,6 +43,14 @@ export type CheckItem = {
 	partial?: boolean;
 	/** the slug of a tool that settles the point */
 	opens?: string;
+	/** a text field whose value is the point's wording, for questions the user writes */
+	labelFrom?: string;
+	/** the name of the note, when "Notiz" does not fit */
+	noteLabel?: Localized;
+	/** a heading above the point, opening a group */
+	heading?: Localized;
+	/** whether the point applies to the record as entered so far */
+	when?: (data: RecordData) => boolean;
 };
 
 const L = (de: string, en: string): Localized => ({ de, en });
@@ -58,12 +66,19 @@ export function checkFields(item: CheckItem): FieldDef[] {
 			help: item.help,
 			na: item.na ?? true,
 			...(item.partial ? { partial: true } : {}),
-			...(item.opens ? { opens: item.opens } : {})
+			...(item.opens ? { opens: item.opens } : {}),
+			...(item.labelFrom ? { labelFrom: item.labelFrom } : {}),
+			...(item.noteLabel ? { noteLabel: item.noteLabel } : {}),
+			...(item.heading ? { heading: item.heading } : {}),
+			...(item.when ? { when: item.when } : {})
 		},
 		{
 			id: noteId(item.id),
 			type: 'text',
-			label: L(`${item.label.de} – Notiz`, `${item.label.en} – note`),
+			label: L(
+				`${item.label.de} – ${item.noteLabel?.de ?? 'Notiz'}`,
+				`${item.label.en} – ${item.noteLabel?.en ?? 'note'}`
+			),
 			partOf: item.id
 		},
 		{
@@ -73,6 +88,13 @@ export function checkFields(item: CheckItem): FieldDef[] {
 			partOf: item.id
 		}
 	];
+}
+
+/** a field's label as shown: a check's own wording once the user wrote it, else its label */
+export function shownLabel(field: FieldDef, data: RecordData): Localized {
+	if (field.type !== 'check' || !field.labelFrom) return field.label;
+	const own = data[field.labelFrom];
+	return typeof own === 'string' && own.trim() ? { de: own.trim(), en: own.trim() } : field.label;
 }
 
 /** a check's value with its due date and note, for reading and print */

@@ -1,0 +1,198 @@
+import { describe, expect, it } from 'vitest';
+import type { CellObject, Row } from 'write-excel-file/browser';
+import { shownLabel } from '../../records/checks.js';
+import type { RecordData } from '../../records/types.js';
+import { allFields, fieldById } from '../../records/validate.js';
+import { definition, ownId, ownTextId, questionId, SECTIONS } from './definition.js';
+import { engine } from './engine.js';
+import { tomWorkbook } from './excel.js';
+import { groupStats, items, sectionStats, tally, target } from './model.js';
+
+const record = (data: RecordData) => ({ state: null, data });
+const assess = (data: RecordData) => engine.assess!(record(data))!;
+const values = (rows: Row[]) => rows.map((row) => row.map((c) => (c as CellObject | null)?.value));
+
+describe('TOM-Prüfung: questions', () => {
+	const questions = SECTIONS.flatMap((s) => s.groups.flatMap((g) => g.questions));
+
+	it('takes the nine worksheets of the source with 300 questions', () => {
+		expect(SECTIONS.map((s) => s.id)).toEqual([
+			'01',
+			'02',
+			'03',
+			'04',
+			'05',
+			'06',
+			'07',
+			'08',
+			'09'
+		]);
+		expect(questions).toHaveLength(300);
+	});
+
+	it('gives every question a stable, unique field', () => {
+		const ids = allFields(definition).map((f) => f.id);
+		expect(new Set(ids).size).toBe(ids.length);
+		expect(fieldById(definition, 'q_101_1')?.type).toBe('check');
+		expect(fieldById(definition, questionId('102.23.4'))?.type).toBe('check');
+	});
+
+	it('updates outdated references and marks the change', () => {
+		const text = questions.map((q) => q.text).join('\n');
+		expect(text).not.toMatch(/§ 17 UWG|§ 88 TKG|Test&Übung|Privacy-Shield|Verfahrensverzeichnis/);
+		const changed = questions.filter((q) => q.changed);
+		expect(changed.length).toBeGreaterThan(5);
+		expect(changed.map((q) => q.ref)).toContain('102.23.4');
+	});
+
+	it('opens each numbered sub-area with a heading', () => {
+		expect(fieldById(definition, 'q_101_1')?.heading?.de).toMatch(/^101 Allgemeine Anforderungen/);
+		expect(fieldById(definition, 'q_101_2')?.heading).toBeUndefined();
+	});
+});
+
+describe('TOM-Prüfung: own questions', () => {
+	const text = ownTextId('01', 1);
+	const answer = ownId('01', 1);
+
+	it('shows the next slot once the one before is written', () => {
+		const second = fieldById(definition, ownTextId('01', 2))!;
+		expect(second.when!({})).toBe(false);
+		expect(second.when!({ [text]: 'Fernwartung nur nach Freigabe?' })).toBe(true);
+	});
+
+	it('asks the answer in the user’s wording', () => {
+		const field = fieldById(definition, answer)!;
+		expect(field.when!({})).toBe(false);
+		expect(shownLabel(field, { [text]: 'Fernwartung nur nach Freigabe?' }).de).toBe(
+			'Fernwartung nur nach Freigabe?'
+		);
+	});
+
+	it('counts in the evaluation like a source question', () => {
+		const data = { [text]: 'Fernwartung nur nach Freigabe?', [answer]: 'nein' };
+		const own = items(SECTIONS[0], data).filter((item) => item.own);
+		expect(own).toEqual([expect.objectContaining({ ref: '01-E1', answer: 'nein' })]);
+		expect(sectionStats(data)[0].tally.nein).toBe(1);
+		expect(groupStats(data).some((group) => group.ref === '01-E')).toBe(true);
+	});
+
+	it('leaves an unwritten slot out', () => {
+		expect(items(SECTIONS[0], { [answer]: 'ja' }).some((item) => item.own)).toBe(false);
+	});
+});
+
+describe('TOM-Prüfung: evaluation', () => {
+	it('rates yes against yes, partly and no, leaving out not applicable and open', () => {
+		const data = {
+			q_101_1: 'ja',
+			q_101_2: 'ja',
+			q_101_3: 'teilweise',
+			q_101_4: 'nein',
+			q_101_5: 'entfaellt'
+		};
+		const count = tally(items(SECTIONS[0], data));
+		expect(count).toMatchObject({
+			ja: 2,
+			teilweise: 1,
+			nein: 1,
+			entfaellt: 1,
+			rated: 4,
+			rate: 0.5
+		});
+		expect(count.offen).toBe(count.total - 5);
+	});
+
+	it('uses 80 % as the target unless one is set', () => {
+		expect(target({})).toBe(80);
+		expect(target({ ziel: 90 })).toBe(90);
+	});
+
+	it('stays open while nothing is rated', () => {
+		expect(assess({ auftragnehmer: 'RZ' })).toMatchObject({
+			verdict: 'conditional',
+			outcome: 'offen'
+		});
+	});
+
+	it('lists every gap and the sections below the target', () => {
+		const result = assess({ q_101_1: 'ja', q_101_2: 'nein', q_101_2_notiz: 'nicht festgestellt' });
+		expect(result).toMatchObject({ verdict: 'positive', outcome: 'luecken' });
+		expect(result.reasons.map((r) => r.text.de)).toEqual([
+			expect.stringMatching(/^101\.2 .* – nicht festgestellt$/)
+		]);
+		expect(result.notes?.map((n) => n.de).join(' ')).toMatch(
+			/Unter dem Ziel: 01 Organisatorische Fragen 50 %/
+		);
+	});
+
+	it('asks for the implementation of questions met without it', () => {
+		const result = assess({ q_101_1: 'ja' });
+		expect(result.notes?.map((n) => n.de).join(' ')).toMatch(/Bei 1 erfüllten/);
+	});
+
+	it('is met only when every question is answered and none is a gap', () => {
+		const data: Record<string, string> = {};
+		for (const field of allFields(definition)) {
+			if (field.type === 'check' && !field.labelFrom) {
+				data[field.id] = 'ja';
+				data[`${field.id}_notiz`] = 'Nachweis';
+			}
+		}
+		expect(assess(data)).toMatchObject({ verdict: 'negative', outcome: 'erfuellt' });
+	});
+
+	it('turns gaps with a due date and the next review into deadlines', () => {
+		const list = engine.deadlines!(
+			record({ q_101_2: 'teilweise', q_101_2_frist: '2027-03-31', naechste_pruefung: '2027-12-01' })
+		);
+		expect(list.map((d) => d.kind)).toEqual(['luecke-q_101_2', 'naechste-pruefung']);
+	});
+
+	it('rates the example', () => {
+		expect(assess(definition.example!).outcome).toBe('luecken');
+	});
+});
+
+describe('TOM-Prüfung: Excel workbook', () => {
+	const data = {
+		auftragnehmer: 'Beispiel RZ',
+		q_101_1: 'ja',
+		q_101_1_notiz: 'Bestellung liegt vor',
+		q_101_2: 'nein',
+		[ownTextId('01', 1)]: 'Fernwartung nur nach Freigabe?',
+		[ownId('01', 1)]: 'teilweise',
+		s01_empfehlung: 'Schulung nachholen'
+	};
+	const sheets = tomWorkbook(record(data), 'de');
+
+	it('has the evaluation, one sheet per section and the licence', () => {
+		expect(sheets).toHaveLength(11);
+		expect(sheets[0].sheet).toBe('Auswertung');
+		expect(sheets.at(-1)!.sheet).toBe('Quelle und Lizenz');
+		for (const sheet of sheets) expect(sheet.sheet!.length).toBeLessThanOrEqual(31);
+	});
+
+	it('lists every question of a section with answer and evidence, own ones included', () => {
+		const rows = values(sheets[1].data);
+		expect(rows.find((row) => row[0] === '101.1')).toEqual(
+			expect.arrayContaining(['Ja', 'Bestellung liegt vor'])
+		);
+		expect(rows.find((row) => row[0] === '01-E1')).toEqual(
+			expect.arrayContaining(['Fernwartung nur nach Freigabe?', 'Teilweise', 'Eigene Frage'])
+		);
+		expect(rows.flat()).toContain('Schulung nachholen');
+	});
+
+	it('names the source, the licence and the changes', () => {
+		const text = values(sheets.at(-1)!.data).flat().join(' ');
+		expect(text).toMatch(/GMDS/);
+		expect(text).toMatch(/CC BY-SA 4\.0/);
+		expect(text).toMatch(/Geändert/);
+	});
+
+	it('shows the fulfilment per section as a percentage', () => {
+		const row = sheets[0].data.find((r) => (r[0] as CellObject | null)?.value === '01')!;
+		expect((row.at(-1) as CellObject).value).toBeCloseTo(1 / 3);
+	});
+});

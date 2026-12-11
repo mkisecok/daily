@@ -22,6 +22,8 @@ type FieldBase = {
 	partOf?: string;
 	/** whether the field applies to the record as entered so far; when not, it is hidden */
 	when?: (data: RecordData) => boolean;
+	/** a heading above the field that opens a group of fields, e.g. a numbered sub-area */
+	heading?: Localized;
 };
 
 export type FieldDef = FieldBase &
@@ -37,9 +39,18 @@ export type FieldDef = FieldBase &
 		 * a checklist point: "ja", "nein", with `na` also "entfaellt" and with
 		 * `partial` also "teilweise". Stored true/false from before the type
 		 * existed still read as ja/nein. `opens` names a tool that settles the
-		 * point, offered as a link.
+		 * point, offered as a link. `labelFrom` names a text field whose value
+		 * is the point's wording once filled, for questions the user writes;
+		 * `noteLabel` replaces "Notiz" as the name of the note.
 		 */
-		| { type: 'check'; na?: boolean; partial?: boolean; opens?: string }
+		| {
+				type: 'check';
+				na?: boolean;
+				partial?: boolean;
+				opens?: string;
+				labelFrom?: string;
+				noteLabel?: Localized;
+		  }
 		/** a frozen snapshot of a questionnaire result, e.g. the risk classification */
 		| { type: 'assessment'; tool: string }
 		/** the id of a record of another register or workflow tool, e.g. the audit of a finding */

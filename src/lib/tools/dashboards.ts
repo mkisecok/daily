@@ -5,6 +5,7 @@ import AuditTrend from './auditprogramm/AuditTrend.svelte';
 import DsfaDashboard from './dsfa/DsfaDashboard.svelte';
 import RiskPyramid from './risikoklassifizierung/RiskPyramid.svelte';
 import SdmCube from './tom-katalog/SdmCube.svelte';
+import TomDashboard from './tom-pruefung/TomDashboard.svelte';
 import VvtFlow from './vvt/VvtFlow.svelte';
 import type { QuestionnaireResult } from './types.js';
 
@@ -12,6 +13,7 @@ import type { QuestionnaireResult } from './types.js';
 export const recordDashboards: Partial<Record<string, Component<{ record: RecordView }>>> = {
 	dsfa: DsfaDashboard,
 	'tom-katalog': SdmCube,
+	'tom-pruefung': TomDashboard,
 	vvt: VvtFlow
 };
 
