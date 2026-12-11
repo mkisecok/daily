@@ -43,6 +43,18 @@
 	const date = (iso: string) => formatShortDate(iso, locale);
 	const sections = $derived(printSections(definition, record, locale, titles));
 
+	type Row = (typeof sections)[number]['rows'][number];
+	/** consecutive rows of one kind: checklist points get a table laid out for them */
+	function runs(rows: Row[]): { checks: boolean; rows: Row[] }[] {
+		const out: { checks: boolean; rows: Row[] }[] = [];
+		for (const row of rows) {
+			const last = out.at(-1);
+			if (last && last.checks === !!row.check) last.rows.push(row);
+			else out.push({ checks: !!row.check, rows: [row] });
+		}
+		return out;
+	}
+
 	const step = $derived.by(() => {
 		const states = definition.workflow?.states ?? [];
 		const index = states.findIndex((s) => s.id === record.state);
@@ -98,19 +110,41 @@
 	<h2>{m.print_fields()}</h2>
 	{#each sections as section (section.id)}
 		<h3>{section.title}</h3>
-		{#if section.rows.length > 0}
-			<table class="print-table">
-				<tbody>
-					{#each section.rows as row (row.id)}
-						<tr>
-							<th scope="row" class="label">{row.label}</th>
-							<td>{row.value}</td>
-							<td class="basis">{row.basis}</td>
-						</tr>
-					{/each}
-				</tbody>
-			</table>
-		{/if}
+		{#each runs(section.rows) as run (run.rows[0].id)}
+			{#if run.checks}
+				{@const numbered = run.rows.some((row) => row.check?.number)}
+				{@const cited = run.rows.some((row) => row.basis)}
+				<!-- a checklist point across the width: number, question, answer -->
+				<table class="print-table checks">
+					<tbody>
+						{#each run.rows as row (row.id)}
+							<tr>
+								{#if numbered}<td class="ref">{row.check?.number}</td>{/if}
+								<th scope="row"
+									>{row.check?.question}{#if row.check?.details}<span class="details"
+											>{row.check.details}</span
+										>{/if}</th
+								>
+								<td class="answer">{row.check?.answer}</td>
+								{#if cited}<td class="basis">{row.basis}</td>{/if}
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+			{:else}
+				<table class="print-table">
+					<tbody>
+						{#each run.rows as row (row.id)}
+							<tr>
+								<th scope="row" class="label">{row.label}</th>
+								<td>{row.value}</td>
+								<td class="basis">{row.basis}</td>
+							</tr>
+						{/each}
+					</tbody>
+				</table>
+			{/if}
+		{/each}
 		{#if section.open.length > 0}
 			<p class="open">{m.print_open()}</p>
 			<ul class="print-checklist">
@@ -188,6 +222,34 @@
 	.label {
 		width: 52mm;
 		font-weight: 600;
+	}
+
+	/* fixed columns, so numbers and answers line up from section to section */
+	.checks {
+		table-layout: fixed;
+
+		& th {
+			font-weight: 400;
+		}
+
+		& .ref {
+			width: 18mm;
+			font-weight: 600;
+			font-variant-numeric: tabular-nums;
+		}
+
+		& .answer {
+			width: 22mm;
+			font-weight: 600;
+		}
+
+		/* due date and note under the question */
+		& .details {
+			display: block;
+			margin-top: 0.6mm;
+			font-size: 8.5pt;
+			color: #444;
+		}
 	}
 
 	.due {

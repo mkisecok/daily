@@ -38,6 +38,8 @@
 		label?: string;
 	} = $props();
 	const title = $derived(label ?? text(field.label));
+	/** a numbered source question, set with its number in a column of its own */
+	const numbered = $derived(!!field.numbered && !label);
 
 	const id = $derived(`field-${field.id}`);
 	const opens = $derived(field.opens ? getTool(field.opens) : undefined);
@@ -59,11 +61,9 @@
 	const setDue = (next: string) => (due = next);
 </script>
 
-<div class="check" data-status={value || 'offen'} class:invalid={error}>
+<div class="check" data-status={value || 'offen'} data-numbered={numbered} class:invalid={error}>
 	<div class="head">
-		<span class="label" id="{id}-label"
-			><NumberedText value={title} numbered={field.numbered && !label} /></span
-		>
+		<span class="label" id="{id}-label"><NumberedText value={title} {numbered} /></span>
 		{#if field.cite}<span class="cite"><Citation basis={field.cite} wrap /></span>{/if}
 		{#if field.help}<p class="help">{text(field.help)}</p>{/if}
 		{#if opens}
@@ -146,6 +146,65 @@
 
 			& .more {
 				justify-self: end;
+			}
+		}
+	}
+
+	/*
+		a numbered question takes the full width: number, then the question;
+		answer, note and due date line up under its words. Only a wide card
+		keeps the answer beside the question.
+	*/
+	.check[data-numbered='true'] {
+		& .head .label {
+			display: grid;
+			grid-template-columns: 4.25rem minmax(0, 1fr);
+			column-gap: 0.75rem;
+			align-items: baseline;
+		}
+
+		& .head .cite,
+		& .head .help,
+		& .head .opens {
+			margin-left: 5rem;
+		}
+
+		@container (max-width: 60rem) {
+			grid-template-columns: auto minmax(0, 1fr);
+			grid-template-areas:
+				'head head'
+				'answer more'
+				'details details'
+				'error error';
+			row-gap: 0.5rem;
+
+			& .answer,
+			& .details,
+			& .error {
+				margin-left: 5rem;
+			}
+
+			& .more {
+				justify-self: start;
+			}
+		}
+
+		/* on a phone the answer keeps the full width again, so all four fit */
+		@container (max-width: 36rem) {
+			& .head .label {
+				grid-template-columns: 3.5rem minmax(0, 1fr);
+			}
+
+			& .head .cite,
+			& .head .help,
+			& .head .opens {
+				margin-left: 4.25rem;
+			}
+
+			& .answer,
+			& .details,
+			& .error {
+				margin-left: 0;
 			}
 		}
 	}

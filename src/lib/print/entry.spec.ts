@@ -31,7 +31,8 @@ describe('entry on paper', () => {
 		expect(handling.empty).toEqual([]);
 		expect(handling.rows[0]).toMatchObject({
 			value: 'Nein · zu spät',
-			basis: '§ 17 Abs. 1 Nr. 1 HinSchG'
+			basis: '§ 17 Abs. 1 Nr. 1 HinSchG',
+			check: { number: '', answer: 'Nein', details: 'zu spät' }
 		});
 	});
 

@@ -1,11 +1,18 @@
 import { formatShortDate } from '../i18n/date.js';
-import { formatCheck, shownLabel } from '../records/checks.js';
+import { checkDetails, formatCheck, shownLabel } from '../records/checks.js';
 import { formatValue, type Titles } from '../records/format.js';
-import type { RecordToolDefinition, StoredRecord } from '../records/types.js';
+import type { FieldDef, RecordToolDefinition, StoredRecord } from '../records/types.js';
 import { allFields } from '../records/validate.js';
 import { cite, text } from '../tools/i18n.js';
 
-export type PrintField = { id: string; label: string; value: string; basis: string };
+export type PrintField = {
+	id: string;
+	label: string;
+	value: string;
+	basis: string;
+	/** a checklist point apart: its number, the question, the answer, then due date and note */
+	check?: { number: string; question: string; answer: string; details: string };
+};
 /**
  * a section on paper: filled fields, checklist points still open (printed
  * with a box to tick) and the names of other empty fields
@@ -31,6 +38,10 @@ export function printSections(
 	titles: Titles = {}
 ): PrintSection[] {
 	const fields = allFields(definition);
+	/** text fields an own question is written in: printed once, as their check's question */
+	const ownTexts = new Set(
+		fields.flatMap((f) => (f.type === 'check' && f.labelFrom ? [f.labelFrom] : []))
+	);
 	return definition.sections
 		.filter((section) => !section.when || section.when(record.data))
 		.map((section) => {
@@ -39,6 +50,7 @@ export function printSections(
 			const empty: string[] = [];
 			for (const field of section.fields) {
 				if (field.partOf || (field.when && !field.when(record.data))) continue;
+				if (ownTexts.has(field.id)) continue;
 				const value = record.data[field.id];
 				let shown: string;
 				if (field.type === 'assessment') {
@@ -57,7 +69,10 @@ export function printSections(
 						id: field.id,
 						label,
 						value: shown,
-						basis: field.cite ? cite(field.cite) : ''
+						basis: field.cite ? cite(field.cite) : '',
+						...(field.type === 'check' && {
+							check: splitCheck(field, label, record, locale, fields)
+						})
 					});
 				} else if (field.type === 'check') {
 					open.push(label);
@@ -67,4 +82,21 @@ export function printSections(
 			}
 			return { id: section.id, title: text(section.title, locale), rows, open, empty };
 		});
+}
+
+/** a check's number (when it is a numbered question), wording, answer and details */
+function splitCheck(
+	field: FieldDef,
+	label: string,
+	record: StoredRecord,
+	locale: string,
+	fields: FieldDef[]
+): NonNullable<PrintField['check']> {
+	const parts = field.numbered ? /^(\d+(?:\.\d+)*)\s+(.*)$/s.exec(label) : null;
+	return {
+		number: parts ? parts[1] : '',
+		question: parts ? parts[2] : label,
+		answer: formatValue(field, record.data[field.id], locale),
+		details: checkDetails(field, record.data, locale, fields).join(' · ')
+	};
 }

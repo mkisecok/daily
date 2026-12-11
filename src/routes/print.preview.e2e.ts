@@ -33,8 +33,8 @@ const ENTRY_PAGES: Record<string, number> = {
 	bestandsaufnahme: 4,
 	// the record, then its data flow on a landscape page of its own
 	vvt: 4,
-	// 300 questions in nine sections, the example answering nearly all of them
-	'tom-pruefung': 32
+	// 300 questions in nine sections, one line each, the example answering nearly all of them
+	'tom-pruefung': 24
 };
 
 /** at most this many pages for the handout of a training module */
