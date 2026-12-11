@@ -1,6 +1,8 @@
 import { checkStatus, type CheckStatus } from '../../records/checks.js';
 import type { RecordData } from '../../records/types.js';
+import type { Localized } from '../types.js';
 import { OWN_SLOTS, ownId, ownTextId, questionId } from './definition.js';
+import { groupTitle, questionText } from './questions.en.js';
 import { SECTIONS, type Section } from './questions.js';
 
 /** an answer as counted; `offen` for a question not answered yet */
@@ -12,7 +14,8 @@ export type Item = {
 	/** the answer field */
 	id: string;
 	ref: string;
-	text: string;
+	/** own questions read the same in both languages */
+	text: Localized;
 	/** the numbered sub-area, e.g. `101`; `eigene` for own questions */
 	group: string;
 	own: boolean;
@@ -46,7 +49,7 @@ export function ownItems(section: Section, data: RecordData): Item[] {
 			{
 				id,
 				ref: `${section.id}-E${n}`,
-				text: text.trim(),
+				text: { de: text.trim(), en: text.trim() },
 				group: 'eigene',
 				own: true,
 				changed: false,
@@ -64,7 +67,7 @@ export function items(section: Section, data: RecordData): Item[] {
 			return {
 				id,
 				ref: question.ref,
-				text: question.text,
+				text: questionText(question),
 				group: group.ref,
 				own: false,
 				changed: question.changed === true,
@@ -100,12 +103,20 @@ export function groupStats(data: RecordData) {
 		const groups = section.groups.map((group) => ({
 			section,
 			ref: group.ref,
-			title: group.title,
+			title: groupTitle(group),
 			tally: tally(list.filter((item) => item.group === group.ref))
 		}));
 		const own = list.filter((item) => item.own);
 		return own.length > 0
-			? [...groups, { section, ref: `${section.id}-E`, title: 'Eigene Fragen', tally: tally(own) }]
+			? [
+					...groups,
+					{
+						section,
+						ref: `${section.id}-E`,
+						title: { de: 'Eigene Fragen', en: 'Own questions' },
+						tally: tally(own)
+					}
+				]
 			: groups;
 	});
 }

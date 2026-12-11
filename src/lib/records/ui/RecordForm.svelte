@@ -460,7 +460,12 @@
 			column-gap: 1.5rem;
 
 			/* the hairline moves from the field to its cell */
+			/*
+			 * a size container of its own, so a field in a half-width cell puts
+			 * its citation under it instead of squeezing the control beside it
+			 */
 			& .cell {
+				container-type: inline-size;
 				border-bottom: 1px solid var(--rule2);
 
 				&[data-wide='true'] {

@@ -332,7 +332,7 @@
 							style:fill={rate === null ? null : shade(rate)}
 							onpointermove={(event) =>
 								show(event, [
-									`${group.ref} ${group.title}`,
+									`${group.ref} ${text(group.title)}`,
 									m.tomp_tip_rate({ rate: percent(rate), target: goal }),
 									counts(group.tally)
 								])}
@@ -400,7 +400,7 @@
 							{#each weakest as group (group.ref)}
 								<li>
 									<span class="ref">{group.ref}</span>
-									{group.title}
+									{text(group.title)}
 									<span class="muted">({short(text(group.section.title))})</span> –
 									{percent(group.tally.rate)}
 								</li>

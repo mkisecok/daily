@@ -6,6 +6,7 @@ import { allFields, fieldById } from '../../records/validate.js';
 import { definition, ownId, ownTextId, questionId, SECTIONS } from './definition.js';
 import { engine } from './engine.js';
 import { tomWorkbook } from './excel.js';
+import { GROUPS_EN, HELP_EN, QUESTIONS_EN } from './questions.en.js';
 import { groupStats, items, sectionStats, tally, target } from './model.js';
 
 const record = (data: RecordData) => ({ state: null, data });
@@ -28,6 +29,21 @@ describe('TOM-Prüfung: questions', () => {
 			'09'
 		]);
 		expect(questions).toHaveLength(300);
+	});
+
+	it('reads every question, sub-area and lead-in in English too', () => {
+		const groups = SECTIONS.flatMap((s) => s.groups);
+		const helps = new Set(questions.flatMap((q) => (q.help ? [q.help] : [])));
+		expect(questions.filter((q) => !QUESTIONS_EN[q.ref]).map((q) => q.ref)).toEqual([]);
+		expect(groups.filter((g) => !GROUPS_EN[g.ref]).map((g) => g.ref)).toEqual([]);
+		expect([...helps].filter((h) => !HELP_EN[h])).toEqual([]);
+		// nothing left over that no question uses
+		expect(Object.keys(QUESTIONS_EN)).toHaveLength(questions.length);
+		const field = fieldById(definition, 'q_101_1');
+		expect(field?.label).toEqual({
+			de: '101.1 Wurde ein DSB bestellt?',
+			en: '101.1 Has a data protection officer (DPO) been appointed?'
+		});
 	});
 
 	it('gives every question a stable, unique field', () => {
