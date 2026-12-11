@@ -4,6 +4,8 @@
 	laws in the Normen-Navigator link to the provision, in a new tab so a
 	half-filled form is not lost. Hover or keyboard focus opens a card with the
 	cited paragraph or point; the pointer can move into it, Esc closes it.
+	Other public sources (statutes, papers of the authorities, rulings) link to
+	their publisher in a new tab; sold standards stay plain text.
 -->
 <script lang="ts">
 	import { resolve } from '$app/paths';
@@ -12,6 +14,7 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { citationPath, provisionsOf } from '#lib/normen/cite.js';
 	import { pinpoint } from '#lib/normen/excerpt.js';
+	import { sourceUrl } from '#lib/normen/sources.js';
 	import ProvisionPreview from '#lib/normen/ui/ProvisionPreview.svelte';
 	import Icon from '#lib/ui/Icon.svelte';
 	import { cite } from '../i18n.js';
@@ -36,6 +39,7 @@
 	const path = $derived(citationPath(basis));
 	const refs = $derived(provisionsOf(basis));
 	const point = $derived(pinpoint(basis.ref));
+	const external = $derived(path ? null : sourceUrl(basis));
 
 	// the card mounts its content on first open only, so pages with many citations fetch nothing up front
 	let opened = $state(false);
@@ -149,6 +153,23 @@
 			</footer>
 		{/if}
 	</div>
+{:else if external}
+	<span class="anchor">
+		<!-- eslint-disable svelte/no-navigation-without-resolve -- the publisher's own site -->
+		<a
+			href={external}
+			class="citation-link"
+			target="_blank"
+			rel="noopener noreferrer"
+			title={m.normen_source_open()}
+			aria-describedby="{id}-hint"
+			><cite class="citation" data-wrap={wrap}>{cite(basis)}</cite><span class="new-tab"
+				><Icon name="external-link" size={12} /></span
+			></a
+		>
+		<!-- eslint-enable svelte/no-navigation-without-resolve -->
+		<span id="{id}-hint" hidden>{m.normen_source_open()}</span>
+	</span>
 {:else}
 	<cite class="citation" data-wrap={wrap}>{cite(basis)}</cite>
 {/if}
