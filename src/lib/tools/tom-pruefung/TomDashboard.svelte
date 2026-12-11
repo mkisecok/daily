@@ -139,7 +139,13 @@
 <section class="dashboard card" aria-labelledby="tomp-title">
 	<div class="head">
 		<h2 id="tomp-title"><Icon name="chart-dots" size={18} />{m.tomp_title()}</h2>
-		<button type="button" class="quiet no-print" onclick={downloadExcel} disabled={exporting}>
+		<button
+			type="button"
+			class="quiet no-print"
+			data-demo="excel"
+			onclick={downloadExcel}
+			disabled={exporting}
+		>
 			<Icon name="download" size={16} />{m.tomp_xlsx_download()}
 		</button>
 	</div>

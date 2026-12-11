@@ -68,7 +68,8 @@
 		<!-- the saved entry lies under the ring and the cursor, which point into it -->
 		{#if shown}
 			<section class="demo-result" aria-label={m.demo_result_title()}>
-				<div class="sheet">
+				<!-- the entry scrolls on its own, and the ring follows what it points at -->
+				<div class="sheet" onscroll={() => demo.track()}>
 					<p class="eyebrow">{m.demo_result_title()}</p>
 					<h2>{shown.record.title}</h2>
 					{#if shown.assessment}

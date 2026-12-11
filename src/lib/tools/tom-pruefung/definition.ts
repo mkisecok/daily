@@ -28,6 +28,38 @@ const CHANGED = L(
 	'Wortlaut gegenüber der Vorlage aktualisiert.',
 	'Wording updated from the source.'
 );
+/**
+ * the example's answers: a review that is mostly done, each section with its
+ * own pattern of yes (j), partly (t), no (n), not applicable (e) and open (o),
+ * repeated over its questions; resilience is still largely open
+ */
+const PATTERNS: Record<string, string> = {
+	'01': 'jjjtjjjjnjjj',
+	'02': 'jjtjjjejj',
+	'03': 'jtnjtjo',
+	'04': 'jjjjjjjt',
+	'05': 'jjjtjjnjjjjjtjje',
+	'06': 'jjtjj',
+	'07': 'jjjnjtjj',
+	'08': 'jtjoooooo',
+	'09': 'jeeejjjjee'
+};
+const ANSWER: Record<string, string> = { j: 'ja', t: 'teilweise', n: 'nein', e: 'entfaellt' };
+
+function exampleAnswers(): RecordData {
+	return Object.fromEntries(
+		SECTIONS.flatMap((section) => {
+			const pattern = PATTERNS[section.id];
+			return section.groups
+				.flatMap((group) => group.questions)
+				.flatMap((question, index) => {
+					const answer = ANSWER[pattern[index % pattern.length]];
+					return answer ? [[questionId(question.ref), answer]] : [];
+				});
+		})
+	);
+}
+
 const filled = (data: RecordData, id: string) => {
 	const value = data[id];
 	return typeof value === 'string' && value.trim() !== '';
@@ -250,6 +282,7 @@ export const definition: RecordToolDefinition = {
 		}
 	],
 	example: {
+		...exampleAnswers(),
 		auftragnehmer: 'Beispiel Rechenzentrum GmbH',
 		rolle: 'auftragsverarbeiter',
 		anlass: 'auswahl',
@@ -286,7 +319,16 @@ export const definition: RecordToolDefinition = {
 		s01_eigen_1: 'Ist die Fernwartung des Personalsystems nur nach Freigabe im Einzelfall möglich?',
 		s01_eigen_1_a: 'ja',
 		s01_eigen_1_a_notiz: 'Freigabe per Ticket, Sitzung wird protokolliert',
-		s01_empfehlung: 'Zu 101.17: Schulung bis Ende März 2027 nachholen und jährlich wiederholen.'
+		s01_empfehlung: 'Zu 101.17: Schulung bis Ende März 2027 nachholen und jährlich wiederholen.',
+		q_301_3: 'nein',
+		q_301_3_notiz: 'Pseudonymisierung erst im Data Warehouse, nicht im Quellsystem',
+		q_301_3_frist: '2027-06-30',
+		s05_eigen_1: 'Sind Admin-Zugänge zum Personalsystem mit zwei Faktoren gesichert?',
+		s05_eigen_1_a: 'teilweise',
+		s05_eigen_1_a_notiz: 'Für die Weboberfläche ja, für SSH-Zugänge noch nicht',
+		s05_eigen_1_a_frist: '2027-02-28',
+		s05_empfehlung: 'Zwei-Faktor-Anmeldung auf alle Admin-Zugänge ausweiten.',
+		s08_empfehlung: 'Abschnitt beim Vor-Ort-Termin im Januar fertig prüfen.'
 	}
 };
 

@@ -132,3 +132,25 @@ test('preview: a question tool demo answers a case and walks through the result'
 	await page.waitForLoadState('networkidle');
 	expect(await page.evaluate(storage)).toBe(before);
 });
+
+test('preview: the TOM review demo adds an own question and shows every chart and the Excel export', async ({
+	page
+}) => {
+	test.setTimeout(120_000);
+	await page.goto('werkzeuge/tom-pruefung/', { waitUntil: 'networkidle' });
+	const before = await page.evaluate(storage);
+	await page.getByRole('button', { name: "So funktioniert's" }).click();
+	const caption = page.locator('.demo-layer > .caption');
+	await expect(caption).toContainText('eigene Fragen', { timeout: 40_000 });
+	await expect(page.locator('#field-s01_eigen_2')).toHaveValue(
+		'Wird das Löschkonzept jährlich überprüft?',
+		{ timeout: 20_000 }
+	);
+	for (const text of ['Netz', 'Balken', 'Heatmap', 'Gesamt', 'als Tabelle', 'Excel-Datei']) {
+		await expect(caption).toContainText(text, { timeout: 40_000 });
+	}
+	await page.keyboard.press('Escape');
+	await expect(page.locator('.demo-layer')).toHaveCount(0);
+	await page.waitForLoadState('networkidle');
+	expect(await page.evaluate(storage)).toBe(before);
+});
