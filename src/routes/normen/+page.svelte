@@ -7,12 +7,24 @@
 	import { lawById } from '#lib/normen/laws.js';
 	import AskCard from '#lib/normen/ui/AskCard.svelte';
 	import { search, type SearchHit } from '#lib/normen/search.js';
+	import { DOCUMENTS, STATUTE_SOURCES, type SourceGroup } from '#lib/normen/sources.js';
 	import type { SearchEntry } from '#lib/server/normen.js';
 	import { text } from '#lib/tools/i18n.js';
+	import Icon from '#lib/ui/Icon.svelte';
 	import PageHero from '#lib/ui/PageHero.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
+
+	/** public sources the tools cite, linked at their publisher */
+	const SOURCE_GROUPS: { group: SourceGroup; title: () => string }[] = [
+		{ group: 'statute', title: m.normen_sources_statute },
+		{ group: 'authority', title: m.normen_sources_authority },
+		{ group: 'bsi', title: m.normen_sources_bsi },
+		{ group: 'eu', title: m.normen_sources_eu },
+		{ group: 'court', title: m.normen_sources_court }
+	];
+	const SOURCES = [...STATUTE_SOURCES, ...DOCUMENTS];
 
 	const LIMIT = 50;
 	const lang = getLocale() === 'en' ? 'en' : 'de';
@@ -103,7 +115,99 @@
 	{/each}
 </ol>
 
+<section class="sources" aria-labelledby="sources-title">
+	<h2 id="sources-title">{m.normen_sources_title()}</h2>
+	<p class="intro">{m.normen_sources_intro()}</p>
+	{#each SOURCE_GROUPS as { group, title } (group)}
+		<h3>{title()}</h3>
+		<ul>
+			{#each SOURCES.filter((source) => source.group === group) as source (source.url)}
+				<li>
+					<!-- eslint-disable-next-line svelte/no-navigation-without-resolve -- the publisher's own site -->
+					<a href={source.url} target="_blank" rel="noopener noreferrer"
+						><span class="abbr">{source.law}</span>
+						<span class="title">{text(source.title)}</span><Icon
+							name="external-link"
+							size={13}
+						/></a
+					>
+				</li>
+			{/each}
+		</ul>
+	{/each}
+</section>
+
 <style>
+	/* plain rows, like a bibliography: the abbreviation, then the title */
+	.sources {
+		max-width: calc(var(--measure) + 12rem);
+		margin-top: 3rem;
+
+		& h2 {
+			font-size: 19px;
+		}
+
+		& .intro {
+			max-width: var(--measure);
+			margin-top: 0.4rem;
+			font-size: 14px;
+			color: var(--ink2);
+		}
+
+		& h3 {
+			margin-top: 1.5rem;
+			font-size: 13px;
+			font-family: var(--sans);
+			font-weight: 600;
+			letter-spacing: 0.04em;
+			text-transform: uppercase;
+			color: var(--ink3);
+		}
+
+		& ul {
+			list-style: none;
+			margin-top: 0.35rem;
+		}
+
+		& li + li {
+			border-top: 1px solid var(--rule2);
+		}
+
+		& a {
+			display: grid;
+			grid-template-columns: 7.5rem minmax(0, 1fr) auto;
+			align-items: baseline;
+			gap: 0 1rem;
+			padding: 0.5rem 0;
+			font-size: 14px;
+			color: var(--ink);
+			text-decoration: none;
+
+			@media (max-width: 40rem) {
+				grid-template-columns: minmax(0, 1fr) auto;
+
+				& .abbr {
+					grid-column: 1 / -1;
+				}
+			}
+
+			& .abbr {
+				font-family: var(--mono);
+				font-size: 12px;
+				color: var(--ink3);
+			}
+
+			& :global(svg) {
+				color: var(--ink3);
+			}
+
+			&:hover .title {
+				color: var(--navy);
+				text-decoration: underline;
+			}
+		}
+	}
+
 	.status {
 		font-size: 13px;
 		color: var(--ink3);
