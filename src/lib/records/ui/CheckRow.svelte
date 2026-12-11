@@ -4,7 +4,8 @@
 	a compact Ja / Teilweise / Nein / Entfällt choice (Teilweise only for
 	points that offer it), and a note and due date that open on demand. They
 	open by themselves when the point is answered "Nein" or "Teilweise" or
-	already carries a note or date.
+	already carries a note or date. A question the user wrote shows their
+	wording, passed in as `label`.
 -->
 <script lang="ts">
 	import { resolve } from '$app/paths';
@@ -24,14 +25,18 @@
 		value = $bindable(),
 		note = $bindable(),
 		due = $bindable(),
-		error = undefined
+		error = undefined,
+		label = undefined
 	}: {
 		field: FieldDef & { type: 'check' };
 		value: FormValue;
 		note: FormValue;
 		due: FormValue;
 		error?: FieldError;
+		/** the wording to show instead of the field's label */
+		label?: string;
 	} = $props();
+	const title = $derived(label ?? text(field.label));
 
 	const id = $derived(`field-${field.id}`);
 	const opens = $derived(field.opens ? getTool(field.opens) : undefined);
@@ -55,7 +60,7 @@
 
 <div class="check" data-status={value || 'offen'} class:invalid={error}>
 	<div class="head">
-		<span class="label" id="{id}-label">{text(field.label)}</span>
+		<span class="label" id="{id}-label">{title}</span>
 		{#if field.cite}<span class="cite"><Citation basis={field.cite} wrap /></span>{/if}
 		{#if field.help}<p class="help">{text(field.help)}</p>{/if}
 		{#if opens}
@@ -66,7 +71,7 @@
 	</div>
 
 	<fieldset class="answer">
-		<legend class="visually-hidden">{text(field.label)}</legend>
+		<legend class="visually-hidden">{title}</legend>
 		{#each options as option (option.value)}
 			<label data-value={option.value}>
 				<input type="radio" name={id} value={option.value} bind:group={value} />
@@ -91,7 +96,11 @@
 		<div class="details" id="{id}-details">
 			<label class="note">
 				<!-- the date picker's label row, so both labels sit on one line -->
-				<span class="daily-label-row"><span class="daily-field-label">{m.check_note()}</span></span>
+				<span class="daily-label-row"
+					><span class="daily-field-label"
+						>{field.noteLabel ? text(field.noteLabel) : m.check_note()}</span
+					></span
+				>
 				<input type="text" bind:value={note} />
 			</label>
 			<div class="due">

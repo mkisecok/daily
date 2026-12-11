@@ -32,7 +32,9 @@ const ENTRY_PAGES: Record<string, number> = {
 	// 23 checkpoints, and a Rechtsstand line naming five laws
 	bestandsaufnahme: 4,
 	// the record, then its data flow on a landscape page of its own
-	vvt: 4
+	vvt: 4,
+	// 300 questions in nine sections, each listed with its answer or as open
+	'tom-pruefung': 16
 };
 
 /** at most this many pages for the handout of a training module */

@@ -293,15 +293,20 @@
 						{@const closing = section.columns === 2 ? lastRow(section.fields) : null}
 						<div class="fields" data-columns={section.columns ?? 1}>
 							{#each section.fields as field (field.id)}
+								{#if field.heading && !field.partOf && applies(field)}
+									<h3 class="subhead">{text(field.heading)}</h3>
+								{/if}
 								{#if field.partOf || !applies(field)}
 									<!-- shown inside its checklist point, or outside the chosen scope -->
 								{:else if field.type === 'check'}
+									{@const own = field.labelFrom ? values[field.labelFrom] : undefined}
 									<CheckRow
 										{field}
 										bind:value={values[field.id]}
 										bind:note={values[noteId(field.id)]}
 										bind:due={values[dueId(field.id)]}
 										error={errors[field.id]}
+										label={typeof own === 'string' && own.trim() ? own.trim() : undefined}
 									/>
 								{:else if section.columns === 2}
 									<div
@@ -421,6 +426,13 @@
 			& h2 {
 				font-size: 18px;
 				padding-bottom: 0.25rem;
+			}
+
+			/* a numbered sub-area inside a section, e.g. "101 Allgemeine Anforderungen" */
+			& .subhead {
+				margin-top: 1.25rem;
+				font-size: 15px;
+				color: var(--ink2);
 			}
 
 			& .intro {

@@ -44,6 +44,7 @@ export const TOOL_ICONS: Record<string, IconName> = {
 	'ki-register': 'database',
 	auditprogramm: 'calendar-stats',
 	pruefkatalog: 'checklist',
+	'tom-pruefung': 'shield-check',
 	feststellungen: 'flag',
 	auditbericht: 'report',
 	'guardrail-test': 'barrier-block',

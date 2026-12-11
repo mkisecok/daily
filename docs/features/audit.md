@@ -85,6 +85,30 @@ reproduced. Screenshots come from the public preview with each tool’s example;
 
 <p><img src="img/pruefkatalog-1.jpg" width="32%" alt="Prüfkatalog, screenshot 1"> <img src="img/pruefkatalog-2.jpg" width="32%" alt="Prüfkatalog, screenshot 2"> <img src="img/pruefkatalog-3.jpg" width="32%" alt="Prüfkatalog, screenshot 3"></p>
 
+## TOM-Prüfung nach Art. 32
+
+`tom-pruefung` · Register · beta · **✅ Keep**
+
+**Business need.** Checking the technical and organisational measures of a processor before the contract (Art. 28(1)) and during the engagement, or those of your own organisation, with a full question set and a picture of where the gaps are. Replaces the GMDS Excel workbook with its single radar chart.
+
+**What it does.** The 300 questions of the GMDS working group DIG checklist on Art. 32, in nine sections, one per worksheet of the source: organisational, contractual, pseudonymisation, encryption, confidentiality, integrity, availability, resilience and certification. Each numbered sub-area (101, 102 …) opens with a heading; each question is rated yes, partly, no or not applicable, with how it is implemented or where the evidence is, and a due date that becomes a deadline for a gap. Up to five own questions per section count in the evaluation like the source ones. The evaluation compares the fulfilment (yes ÷ rated) of each section with a target (80 % unless set) in four views the user switches between: radar, stacked bars with open questions, a heatmap of the sub-areas, and an overview ring with the weakest sub-areas; each view also reads as a table. The entry downloads as an Excel workbook: the evaluation, one sheet per section with every question, and the source and licence.
+
+**Source and licence.** The questions are CC BY-SA 4.0 by the GMDS working group "Datenschutz und IT-Sicherheit im Gesundheitswesen" (gesundheitsdatenschutz.org). Changed: outdated references updated (GeschGehG, § 3 TDDDG, record of processing activities, adequacy decision instead of Privacy Shield), placeholders removed, lead-ins of sub-questions kept as hints; changed questions say so. The tool intro and the export's licence sheet carry the credit, the licence link, the changes and the share-alike note. The questions stay in German, as in the source.
+
+**What you fill in.** Sections: Review; 01 to 09 (one per worksheet); Result.
+
+**What you get.** A saved entry with history, its rating with every gap, deadlines, the evaluation with four views, Excel download, print.
+
+**Technology.**
+
+- Frontend: generic record UI (`RecordForm`, record view, list) built from `src/lib/tools/tom-pruefung/definition.ts` (1,099 fields in 11 sections; the questions in `questions.ts`); sub-area headings and own questions use the record fields' `heading` and the check's `labelFrom`; the evaluation is `TomDashboard.svelte`, the workbook `excel.ts` (write-excel-file); an example entry (“Beispiel laden”); print view.
+- Backend: records via `/api/records` in Postgres (Drizzle), per organisation, with history; in the static preview in browser storage.
+- Business rules: `engine.ts` rates each entry (verdict, reasons, citations) and lists the deadlines; `model.ts` counts the answers per section and sub-area.
+
+**Legal basis.** DSGVO Art. 32, Art. 28 Abs. 1.
+
+**Review.** Part of the audit suite.
+
 ## Feststellungen
 
 `feststellungen` · Workflow · beta · **✅ Keep**

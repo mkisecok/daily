@@ -99,6 +99,7 @@ needs to change for it now.
 | KI-Tool einführen (`ki-einfuehrung`)                        | AI governance   | ✅ Keep             | The most frequent AI occasion.                                                                            |
 | Auditprogramm (`auditprogramm`)                             | Audit           | ✅ Keep             | Part of the audit suite.                                                                                  |
 | Prüfkatalog (`pruefkatalog`)                                | Audit           | ✅ Keep             | Part of the audit suite.                                                                                  |
+| TOM-Prüfung nach Art. 32 (`tom-pruefung`)                   | Audit           | ✅ Keep             | Replaces the GMDS Art. 32 Excel workbook; part of the audit suite.                                        |
 | Feststellungen (`feststellungen`)                           | Audit           | ✅ Keep             | Part of the audit suite; AI wording.                                                                      |
 | Auditbericht (`auditbericht`)                               | Audit           | ✅ Keep             | Part of the audit suite; prints the report.                                                               |
 | Guardrail-Test (`guardrail-test`)                           | AI governance   | ✅ Keep             | Only evidence tool for a chatbot's security; saves its run as an audit checklist.                         |

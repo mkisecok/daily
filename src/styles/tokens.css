@@ -80,6 +80,13 @@ html[data-theme='light'] {
 	--risk-mid-soft: #fff4cf;
 	--risk-high-soft: #fde9e8;
 	--risk-low-ink: #3f6e10;
+	/* answers to audit questions, warm earth tones; checked for colour blindness */
+	--answer-yes: #5b7f35;
+	--answer-partly: #c8912a;
+	--answer-no: #b4513a;
+	--answer-na: #b3ada2;
+	--answer-open: #ece4d4;
+	--answer-open-edge: #b8ab92;
 	--risk-mid-ink: #7a5a00;
 	--risk-high-ink: #a3161a;
 
@@ -166,6 +173,12 @@ html[data-theme='dark'] {
 	--risk-mid-soft: rgba(245, 196, 49, 0.14);
 	--risk-high-soft: rgba(239, 83, 80, 0.15);
 	--risk-low-ink: #9bd666;
+	--answer-yes: #3c7631;
+	--answer-partly: #c7922c;
+	--answer-no: #c94a34;
+	--answer-na: #8f8a80;
+	--answer-open: #26231e;
+	--answer-open-edge: #6b6150;
 	--risk-mid-ink: #f5c431;
 	--risk-high-ink: #ff8a80;
 

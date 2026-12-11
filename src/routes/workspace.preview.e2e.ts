@@ -496,7 +496,7 @@ test('preview: the privacy notice describes the preview, not the signed-in app',
 
 test('preview: the tool catalogue narrows by search and area', async ({ page }) => {
 	await page.goto('werkzeuge/', { waitUntil: 'networkidle' });
-	await expect(page.locator('li.tile')).toHaveCount(44);
+	await expect(page.locator('li.tile')).toHaveCount(45);
 
 	await page.getByRole('searchbox', { name: 'Werkzeuge durchsuchen' }).fill('Art. 35');
 	await expect(page.locator('.bento')).toBeHidden();
@@ -511,7 +511,7 @@ test('preview: the tool catalogue narrows by search and area', async ({ page }) 
 		.getByRole('button', { name: /^Audit/ });
 	await audit.click();
 	await expect(audit).toHaveAttribute('aria-pressed', 'true');
-	await expect(page.locator('li.tile')).toHaveCount(5);
+	await expect(page.locator('li.tile')).toHaveCount(6);
 
 	await page.getByRole('searchbox', { name: 'Werkzeuge durchsuchen' }).fill('xyz');
 	await expect(page.getByRole('status')).toHaveText('Kein Werkzeug passt zu „xyz“.');

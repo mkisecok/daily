@@ -62,6 +62,7 @@ Phase 0 is done when no row has an open finding of severity "wrong result".
 | KI-Tool einführen                                                                                      | `ki-einfuehrung`          | KI          |          |      |          |          | open   |
 | Auditprogramm                                                                                          | `auditprogramm`           | Audit       |          |      |          |          | open   |
 | Prüfkatalog                                                                                            | `pruefkatalog`            | Audit       |          |      |          |          | open   |
+| TOM-Prüfung nach Art. 32                                                                               | `tom-pruefung`            | Audit       |          |      |          |          | open   |
 | Feststellungen                                                                                         | `feststellungen`          | Audit       |          |      |          |          | open   |
 | Auditbericht                                                                                           | `auditbericht`            | Audit       |          |      |          |          | open   |
 | Guardrail-Test                                                                                         | `guardrail-test`          | KI          |          |      |          |          | open   |

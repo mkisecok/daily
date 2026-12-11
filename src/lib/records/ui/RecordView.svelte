@@ -11,7 +11,7 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import Citation from '#lib/tools/_shared/Citation.svelte';
 	import { text } from '#lib/tools/i18n.js';
-	import { formatCheck } from '../checks.js';
+	import { formatCheck, shownLabel } from '../checks.js';
 	import { formatValue, type Titles } from '../format.js';
 	import { allFields } from '../validate.js';
 	import type { FieldDef, RecordToolDefinition, StoredRecord } from '../types.js';
@@ -44,9 +44,10 @@
 			<dl>
 				{#each section.fields.filter((f) => !f.partOf && (!f.when || f.when(record.data))) as field (field.id)}
 					{@const value = record.data[field.id]}
+					{#if field.heading}<div class="subhead">{text(field.heading)}</div>{/if}
 					<div class="row">
 						<dt>
-							{text(field.label)}
+							{text(shownLabel(field, record.data))}
 							{#if field.cite}<Citation basis={field.cite} />{/if}
 						</dt>
 						<dd>
@@ -98,6 +99,15 @@
 				font-size: 18px;
 				padding-bottom: 0.35rem;
 			}
+		}
+
+		/* a numbered sub-area inside a section */
+		& .subhead {
+			padding: 1rem 0 0.35rem;
+			font-family: var(--serif);
+			font-size: 15px;
+			font-weight: 600;
+			color: var(--ink2);
 		}
 
 		& .row {

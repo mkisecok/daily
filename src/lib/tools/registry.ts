@@ -45,6 +45,7 @@ import { schulungsnachweis } from './schulungsnachweis/tool.js';
 import { dsfa } from './dsfa/tool.js';
 import { auditprogramm } from './auditprogramm/tool.js';
 import { pruefkatalog } from './pruefkatalog/tool.js';
+import { tomPruefung } from './tom-pruefung/tool.js';
 import { feststellungen } from './feststellungen/tool.js';
 import { auditbericht } from './auditbericht/tool.js';
 import { aimsGap } from './aims-gap/tool.js';
@@ -102,6 +103,7 @@ export const tools: readonly ToolManifest[] = [
 	kiEinfuehrung.manifest,
 	auditprogramm.manifest,
 	pruefkatalog.manifest,
+	tomPruefung.manifest,
 	feststellungen.manifest,
 	auditbericht.manifest,
 	guardrailTest.manifest,
@@ -186,6 +188,7 @@ const recordTools: Record<string, RecordTool> = {
 	[auditbericht.manifest.slug]: auditbericht,
 	[feststellungen.manifest.slug]: feststellungen,
 	[pruefkatalog.manifest.slug]: pruefkatalog,
+	[tomPruefung.manifest.slug]: tomPruefung,
 	[auditprogramm.manifest.slug]: auditprogramm,
 	[dsfa.manifest.slug]: dsfa,
 	[schulungsnachweis.manifest.slug]: schulungsnachweis,

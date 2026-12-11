@@ -1,5 +1,5 @@
 import { formatShortDate } from '../i18n/date.js';
-import { formatCheck } from '../records/checks.js';
+import { formatCheck, shownLabel } from '../records/checks.js';
 import { formatValue, type Titles } from '../records/format.js';
 import type { RecordToolDefinition, StoredRecord } from '../records/types.js';
 import { allFields } from '../records/validate.js';
@@ -51,7 +51,7 @@ export function printSections(
 				} else {
 					shown = formatValue(field, value, locale, titles);
 				}
-				const label = text(field.label, locale);
+				const label = text(shownLabel(field, record.data), locale);
 				if (shown) {
 					rows.push({
 						id: field.id,
