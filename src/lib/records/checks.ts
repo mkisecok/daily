@@ -107,14 +107,26 @@ export function formatCheck(
 	locale: string,
 	fields: FieldDef[]
 ): string {
-	const parts = [formatValue(field, data[field.id], locale)];
+	return [formatValue(field, data[field.id], locale), ...checkDetails(field, data, locale, fields)]
+		.filter(Boolean)
+		.join(' · ');
+}
+
+/** what a check carries besides its answer: the due date, then the note */
+export function checkDetails(
+	field: FieldDef,
+	data: RecordData,
+	locale: string,
+	fields: FieldDef[]
+): string[] {
+	const parts: string[] = [];
 	const due = fields.find((f) => f.id === dueId(field.id));
 	const note = data[noteId(field.id)];
 	if (due && data[due.id]) {
 		parts.push(`${locale === 'en' ? 'due' : 'Frist'} ${formatValue(due, data[due.id], locale)}`);
 	}
 	if (typeof note === 'string' && note) parts.push(note);
-	return parts.filter(Boolean).join(' · ');
+	return parts;
 }
 
 /** every point answered "nein" or "teilweise" that has a due date becomes a deadline */
