@@ -50,6 +50,7 @@ function sourceFields(section: Section): FieldDef[] {
 						? CHANGED
 						: undefined,
 				partial: true,
+				numbered: true,
 				noteLabel: NOTE,
 				heading: index === 0 ? numbered(group.ref, groupTitle(group)) : undefined
 			});

@@ -13,6 +13,7 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import Citation from '#lib/tools/_shared/Citation.svelte';
 	import { text } from '#lib/tools/i18n.js';
+	import NumberedText from './NumberedText.svelte';
 	import { getTool } from '#lib/tools/registry.js';
 	import Icon from '#lib/ui/Icon.svelte';
 	import DatePicker from '#lib/ui/form/DatePicker.svelte';
@@ -60,7 +61,9 @@
 
 <div class="check" data-status={value || 'offen'} class:invalid={error}>
 	<div class="head">
-		<span class="label" id="{id}-label">{title}</span>
+		<span class="label" id="{id}-label"
+			><NumberedText value={title} numbered={field.numbered && !label} /></span
+		>
 		{#if field.cite}<span class="cite"><Citation basis={field.cite} wrap /></span>{/if}
 		{#if field.help}<p class="help">{text(field.help)}</p>{/if}
 		{#if opens}
