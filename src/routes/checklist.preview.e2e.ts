@@ -41,7 +41,11 @@ test('preview: checklist points take ja/nein/entfällt, a note and a due date th
 	await expect(page).toHaveURL(/eintrag=/);
 
 	const view = page.locator('.record-view');
-	await expect(view).toContainText('Nein · Frist 20.12.2026 · Antrag bei der Post stellen');
+	const forwarding = view.locator('.row', { hasText: 'Nachsendeauftrag' });
+	await expect(forwarding.locator('.status')).toHaveText('Nein');
+	await expect(forwarding.locator('.details')).toHaveText(
+		'Frist 20.12.2026 · Antrag bei der Post stellen'
+	);
 	await expect(view).toContainText('Entfällt');
 	await expect(page.locator('section.deadlines')).toContainText(
 		'Lücke schließen: Nachsendeauftrag'
