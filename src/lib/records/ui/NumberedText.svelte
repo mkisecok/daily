@@ -12,7 +12,7 @@
 	const parts = $derived(numbered ? /^(\d+(?:\.\d+)*)\s+(.*)$/s.exec(value) : null);
 </script>
 
-{#if parts}<b class="number">{parts[1]}</b> {parts[2]}{:else}{value}{/if}
+{#if parts}<b class="number">{parts[1]}</b> <span class="words">{parts[2]}</span>{:else}{value}{/if}
 
 <style>
 	.number {
