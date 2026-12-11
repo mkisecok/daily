@@ -31,6 +31,7 @@
 		type SectionState
 	} from '#lib/ui/sections/tracker.svelte.js';
 	import { dueId, noteId } from '../checks.js';
+	import NumberedText from './NumberedText.svelte';
 	import { validateRecord } from '../validate.js';
 	import CheckRow from './CheckRow.svelte';
 	import FieldInput from './FieldInput.svelte';
@@ -294,7 +295,9 @@
 						<div class="fields" data-columns={section.columns ?? 1}>
 							{#each section.fields as field (field.id)}
 								{#if field.heading && !field.partOf && applies(field)}
-									<h3 class="subhead">{text(field.heading)}</h3>
+									<h3 class="subhead">
+										<NumberedText value={text(field.heading)} numbered={field.numbered} />
+									</h3>
 								{/if}
 								{#if field.partOf || !applies(field)}
 									<!-- shown inside its checklist point, or outside the chosen scope -->

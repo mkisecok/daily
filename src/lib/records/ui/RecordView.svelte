@@ -12,6 +12,7 @@
 	import Citation from '#lib/tools/_shared/Citation.svelte';
 	import { text } from '#lib/tools/i18n.js';
 	import { formatCheck, shownLabel } from '../checks.js';
+	import NumberedText from './NumberedText.svelte';
 	import { formatValue, type Titles } from '../format.js';
 	import { allFields } from '../validate.js';
 	import type { FieldDef, RecordToolDefinition, StoredRecord } from '../types.js';
@@ -44,10 +45,15 @@
 			<dl>
 				{#each section.fields.filter((f) => !f.partOf && (!f.when || f.when(record.data))) as field (field.id)}
 					{@const value = record.data[field.id]}
-					{#if field.heading}<div class="subhead">{text(field.heading)}</div>{/if}
+					{#if field.heading}<div class="subhead">
+							<NumberedText value={text(field.heading)} numbered={field.numbered} />
+						</div>{/if}
 					<div class="row">
 						<dt>
-							{text(shownLabel(field, record.data))}
+							<NumberedText
+								value={text(shownLabel(field, record.data))}
+								numbered={field.numbered}
+							/>
 							{#if field.cite}<Citation basis={field.cite} />{/if}
 						</dt>
 						<dd>

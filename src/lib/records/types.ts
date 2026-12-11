@@ -24,6 +24,8 @@ type FieldBase = {
 	when?: (data: RecordData) => boolean;
 	/** a heading above the field that opens a group of fields, e.g. a numbered sub-area */
 	heading?: Localized;
+	/** the label and heading open with a reference number, e.g. `101.1`, shown bold */
+	numbered?: boolean;
 };
 
 export type FieldDef = FieldBase &

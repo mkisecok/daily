@@ -49,6 +49,8 @@ export type CheckItem = {
 	noteLabel?: Localized;
 	/** a heading above the point, opening a group */
 	heading?: Localized;
+	/** the label and heading open with a reference number, shown bold */
+	numbered?: boolean;
 	/** whether the point applies to the record as entered so far */
 	when?: (data: RecordData) => boolean;
 };
@@ -70,6 +72,7 @@ export function checkFields(item: CheckItem): FieldDef[] {
 			...(item.labelFrom ? { labelFrom: item.labelFrom } : {}),
 			...(item.noteLabel ? { noteLabel: item.noteLabel } : {}),
 			...(item.heading ? { heading: item.heading } : {}),
+			...(item.numbered ? { numbered: true } : {}),
 			...(item.when ? { when: item.when } : {})
 		},
 		{
