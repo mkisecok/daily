@@ -6,6 +6,7 @@ import type {
 	RecordToolDefinition
 } from '../../records/types.js';
 import type { Localized } from '../types.js';
+import { groupTitle, questionHelp, questionText } from './questions.en.js';
 import { SECTIONS, type Section } from './questions.js';
 
 const L = (de: string, en: string): Localized => ({ de, en });
@@ -34,24 +35,25 @@ const filled = (data: RecordData, id: string) => {
 
 /** the source questions of a section, each under its numbered sub-area */
 function sourceFields(section: Section): FieldDef[] {
+	const numbered = (ref: string, words: Localized) => L(`${ref} ${words.de}`, `${ref} ${words.en}`);
 	return section.groups.flatMap((group) =>
-		group.questions.flatMap((question, index) =>
-			checkFields({
+		group.questions.flatMap((question, index) => {
+			const lead = question.help ? questionHelp(question.help) : undefined;
+			return checkFields({
 				id: questionId(question.ref),
-				label: L(`${question.ref} ${question.text}`, `${question.ref} ${question.text}`),
-				help: question.help
+				label: numbered(question.ref, questionText(question)),
+				help: lead
 					? question.changed
-						? L(`${question.help} ${CHANGED.de}`, `${question.help} ${CHANGED.en}`)
-						: L(question.help, question.help)
+						? L(`${lead.de} ${CHANGED.de}`, `${lead.en} ${CHANGED.en}`)
+						: lead
 					: question.changed
 						? CHANGED
 						: undefined,
 				partial: true,
 				noteLabel: NOTE,
-				heading:
-					index === 0 ? L(`${group.ref} ${group.title}`, `${group.ref} ${group.title}`) : undefined
-			})
-		)
+				heading: index === 0 ? numbered(group.ref, groupTitle(group)) : undefined
+			});
+		})
 	);
 }
 
@@ -114,8 +116,8 @@ export const definition: RecordToolDefinition = {
 	slug: 'tom-pruefung',
 	version: 1,
 	intro: L(
-		'Prüft die technischen und organisatorischen Maßnahmen nach Art. 32 DS-GVO, vor dem Vertrag mit einem Auftragsverarbeiter (Art. 28 Abs. 1) und im laufenden Auftrag. Die Fragen sind Anregungen: unpassende auf „Entfällt“ setzen, fehlende als eigene Frage ergänzen. Zu jeder Antwort gehört, wie die Maßnahme umgesetzt ist oder wo der Nachweis liegt. Fragen nach der „Checkliste zur Abbildung der Anforderungen bzgl. der Sicherheit der Verarbeitung entsprechend Art. 32 DS-GVO“ der GMDS-Arbeitsgruppe „Datenschutz und IT-Sicherheit im Gesundheitswesen“ (DIG), lizenziert unter CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0); geändert: veraltete Rechtsverweise aktualisiert, Platzhalter entfernt. Die geänderte Fragensammlung steht unter derselben Lizenz.',
-		'Reviews the technical and organisational measures under Art. 32 GDPR, before the contract with a processor (Art. 28(1)) and during the engagement. The questions are suggestions: set those that do not fit to “not applicable”, add missing ones as your own. Each answer needs how the measure is implemented or where the evidence is. Questions after the “Checkliste zur Abbildung der Anforderungen bzgl. der Sicherheit der Verarbeitung entsprechend Art. 32 DS-GVO” of the GMDS working group “Datenschutz und IT-Sicherheit im Gesundheitswesen” (DIG), licensed CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0); changed: outdated legal references updated, placeholders removed. The changed question set is shared under the same licence. The questions are in German, as in the source.'
+		'Prüft die technischen und organisatorischen Maßnahmen nach Art. 32 DS-GVO, vor dem Vertrag mit einem Auftragsverarbeiter (Art. 28 Abs. 1) und im laufenden Auftrag. Die Fragen sind Anregungen: unpassende auf „Entfällt“ setzen, fehlende als eigene Frage ergänzen. Zu jeder Antwort gehört, wie die Maßnahme umgesetzt ist oder wo der Nachweis liegt. Fragen nach der „Checkliste zur Abbildung der Anforderungen bzgl. der Sicherheit der Verarbeitung entsprechend Art. 32 DS-GVO“ der GMDS-Arbeitsgruppe „Datenschutz und IT-Sicherheit im Gesundheitswesen“ (DIG), lizenziert unter CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0); geändert: veraltete Rechtsverweise aktualisiert, Platzhalter entfernt, ins Englische übersetzt. Die geänderte Fragensammlung steht unter derselben Lizenz.',
+		'Reviews the technical and organisational measures under Art. 32 GDPR, before the contract with a processor (Art. 28(1)) and during the engagement. The questions are suggestions: set those that do not fit to “not applicable”, add missing ones as your own. Each answer needs how the measure is implemented or where the evidence is. Questions after the “Checkliste zur Abbildung der Anforderungen bzgl. der Sicherheit der Verarbeitung entsprechend Art. 32 DS-GVO” of the GMDS working group “Datenschutz und IT-Sicherheit im Gesundheitswesen” (DIG), licensed CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0); changed: outdated legal references updated, placeholders removed, translated into English. The changed question set is shared under the same licence; the German wording is the reference.'
 	),
 	sources: [
 		{ law: 'DSGVO', ref: 'Art. 32' },

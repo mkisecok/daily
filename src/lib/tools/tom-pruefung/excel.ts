@@ -4,6 +4,7 @@ import type { RecordView } from '../../records/types.js';
 import { m } from '#lib/paraglide/messages.js';
 import { text } from '../i18n.js';
 import { adviceId } from './definition.js';
+import { groupTitle } from './questions.en.js';
 import { groupStats, sectionStats, tally, target, type Answer, type Tally } from './model.js';
 
 const RULE = '#D9D2C5';
@@ -106,7 +107,7 @@ export function tomWorkbook(record: RecordView, locale: string): Sheet<Blob>[] {
 		[head(m.tomp_xlsx_subarea()), head(''), ...answerHeads, head(m.tomp_rated())],
 		...groupStats(record.data).map((group) => [
 			plain(group.ref),
-			plain(group.title),
+			plain(text(group.title, locale)),
 			...tallyCells(group.tally, goal)
 		])
 	];
@@ -137,14 +138,14 @@ export function tomWorkbook(record: RecordView, locale: string): Sheet<Blob>[] {
 				group = item.group;
 				const heading = item.own
 					? m.tomp_xlsx_own()
-					: `${group} ${section.groups.find((g) => g.ref === group)?.title ?? ''}`;
+					: `${group} ${text(groupTitle(section.groups.find((g) => g.ref === group)!), locale)}`;
 				rows.push([
 					{ value: heading, fontWeight: 'bold', backgroundColor: '#F7F4EE', columnSpan: 6 }
 				]);
 			}
 			rows.push([
 				plain(item.ref),
-				plain(item.text),
+				plain(text(item.text, locale)),
 				answerCell(item.answer),
 				plain(value(noteId(item.id))),
 				plain(value(dueId(item.id))),

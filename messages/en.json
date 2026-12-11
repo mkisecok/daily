@@ -1272,6 +1272,6 @@
 	"tomp_xlsx_target": "Target fulfilment: {target} %",
 	"tomp_xlsx_licence_1": "The questions follow the “Checkliste zur Abbildung der Anforderungen bzgl. der Sicherheit der Verarbeitung entsprechend Art. 32 DS-GVO” of the GMDS working group “Datenschutz und IT-Sicherheit im Gesundheitswesen” (DIG), gesundheitsdatenschutz.org.",
 	"tomp_xlsx_licence_2": "Licence: Creative Commons Attribution-ShareAlike 4.0 (CC BY-SA 4.0), https://creativecommons.org/licenses/by-sa/4.0/",
-	"tomp_xlsx_licence_3": "Changed: outdated legal references updated (among others GeschGehG instead of § 17 UWG, § 3 TDDDG instead of § 88 TKG, record of processing activities, adequacy decision instead of Privacy Shield), placeholders removed, lead-ins of sub-questions kept as hints. Changed questions are marked in the “Origin” column; own questions are added.",
+	"tomp_xlsx_licence_3": "Changed: outdated legal references updated (among others GeschGehG instead of § 17 UWG, § 3 TDDDG instead of § 88 TKG, record of processing activities, adequacy decision instead of Privacy Shield), placeholders removed, translated into English, lead-ins of sub-questions kept as hints. Changed questions are marked in the “Origin” column; own questions are added.",
 	"tomp_xlsx_licence_4": "This question set is shared under the same licence. The authors of the source do not endorse this version; they accept no liability."
 }

@@ -47,8 +47,8 @@ function assess(record: RecordView): QuestionnaireResult {
 				return {
 					questionId: item.id,
 					text: L(
-						`${item.ref} ${item.text}${suffix}${detail}`,
-						`${item.ref} ${item.text}${partly}${detail}`
+						`${item.ref} ${item.text.de}${suffix}${detail}`,
+						`${item.ref} ${item.text.en}${partly}${detail}`
 					)
 				};
 			})
