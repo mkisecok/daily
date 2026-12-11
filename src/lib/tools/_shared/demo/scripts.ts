@@ -181,7 +181,46 @@ const TOURS: Record<string, Tour> = {
 		form: [field('auditleiter', m.demo_ap_team), field('auditplan', m.demo_ap_plan)]
 	},
 	auditvorbereitung: { form: [field('zertifikat_bis', m.demo_av_cert)] },
-	vorgang: { form: [field('empfehlung', m.demo_vg_advice)], list: () => m.demo_vg_list() }
+	vorgang: { form: [field('empfehlung', m.demo_vg_advice)], list: () => m.demo_vg_list() },
+	'tom-pruefung': {
+		form: [
+			field('q_101_1', m.demo_t_answer, 3000),
+			field('q_101_17', m.demo_t_gap, 3000),
+			field('s01_eigen_1', m.demo_t_own, 3000),
+			async (demo) => {
+				// the next slot shows once the one before it is written
+				const wording = here<HTMLInputElement>('#field-s01_eigen_2');
+				if (!wording) return;
+				await demo.type(wording, m.demo_t_own_text(), m.demo_t_own_type());
+				const row = (await demo.find('#field-s01_eigen_2_a-label')).closest('.check');
+				const partly = row?.querySelector<HTMLElement>('label[data-value="teilweise"]');
+				if (partly) await demo.click(partly, m.demo_t_own_answer(), 1800);
+			}
+		],
+		result: [
+			async (demo) => demo.point(await inSheet(demo, '.dashboard'), m.demo_t_dashboard(), 3000),
+			async (demo) => {
+				// each view in turn, starting from the radar shown first
+				const views = [
+					...(await inSheet(demo, '.dashboard .views')).querySelectorAll<HTMLElement>('button')
+				];
+				const captions = [m.demo_t_radar, m.demo_t_bars, m.demo_t_heatmap, m.demo_t_overview];
+				const dashboard = await inSheet(demo, '.dashboard');
+				for (const [index, button] of views.entries()) {
+					// the whole chart in view, not just the button that switched it
+					button.click();
+					await demo.point(dashboard, captions[index]?.(), 3000);
+				}
+			},
+			async (demo) => {
+				const table = await inSheet<HTMLInputElement>(demo, '.dashboard .as-table input');
+				await demo.click(table, m.demo_t_table(), 2600);
+				table.click();
+				await demo.wait(400);
+			},
+			async (demo) => demo.point(await inSheet(demo, '[data-demo="excel"]'), m.demo_t_excel(), 3200)
+		]
+	}
 };
 
 /** a register or workflow: the form with the example, the entry it becomes, and the list */
