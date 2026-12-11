@@ -1,7 +1,7 @@
 <!--
 	@component
 	The SDM cube of a TOM catalogue entry: key figures, then the cube itself in 3D,
-	operations (or phases) × levels × goals of SDM V3.1a, D2.6, each block
+	operations (or phases) × levels × goals of SDM V3.1, D2.6, each block
 	coloured by its status; a slice pulls out beside it. The x axis switches
 	between the four phases and the nine groups of operations. Views a and b
 	follow as tables, which also carry the values in print and for screen

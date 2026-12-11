@@ -185,8 +185,8 @@ function assess(record: RecordView): QuestionnaireResult {
 		const list = (lang: 'de' | 'en') => unbacked.map((r) => r.title[lang]).join(', ');
 		notes.push(
 			L(
-				`${list('de')}: Das Risiko ist nach Maßnahmen niedriger eingestuft, aber keine Abhilfemaßnahme ist benannt. Risiken sinken nur durch Maßnahmen; Übernahme oder Übertragung sind nicht möglich (SDM V3.1a, D3.1).`,
-				`${list('en')}: the risk is rated lower after measures, but no measure is named. Only measures lower a risk; acceptance or transfer are not available (SDM V3.1a, D3.1).`
+				`${list('de')}: Das Risiko ist nach Maßnahmen niedriger eingestuft, aber keine Abhilfemaßnahme ist benannt. Risiken sinken nur durch Maßnahmen; Übernahme oder Übertragung sind nicht möglich (SDM V3.1, D3.1).`,
+				`${list('en')}: the risk is rated lower after measures, but no measure is named. Only measures lower a risk; acceptance or transfer are not available (SDM V3.1, D3.1).`
 			)
 		);
 	}

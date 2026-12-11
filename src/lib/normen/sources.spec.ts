@@ -40,7 +40,7 @@ describe('sources at their publisher', () => {
 		expect(sourceUrl({ law: 'DSK', ref: 'Kurzpapier Nr. 5, Schritt 4' })).toMatch(
 			/dsk_kpnr_5\.pdf$/
 		);
-		expect(sourceUrl({ law: 'DSK', ref: 'SDM V3.1a, D2.6' })).toMatch(/SDM-Methode-V31\.pdf$/);
+		expect(sourceUrl({ law: 'DSK', ref: 'SDM V3.1, D2.6' })).toMatch(/SDM-Methode-V31\.pdf$/);
 		expect(sourceUrl({ law: 'BSI', ref: 'ORP.2 Personal' })).toMatch(/Kompendium_Edition2023/);
 		expect(sourceUrl({ law: 'ISO 27001', ref: 'Kap. 9.2' })).toBeNull();
 	});

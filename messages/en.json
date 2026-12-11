@@ -914,7 +914,7 @@
 	"dsfa_xlsx_download": "Download Excel",
 	"dsfa_xlsx_failed": "The Excel file could not be created.",
 	"sdm_cube_title": "SDM cube",
-	"sdm_cube_source": "after SDM V3.1a, D2.6",
+	"sdm_cube_source": "after SDM V3.1, D2.6",
 	"sdm_cube_empty": "SDM cube: choose the operations of the processing and rate the protection goals per level, and it shows here with every gap.",
 	"sdm_cube_axis": "x axis",
 	"sdm_cube_axis_phasen": "4 phases",

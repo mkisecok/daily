@@ -914,7 +914,7 @@
 	"dsfa_xlsx_download": "Excel herunterladen",
 	"dsfa_xlsx_failed": "Die Excel-Datei konnte nicht erstellt werden.",
 	"sdm_cube_title": "SDM-Würfel",
-	"sdm_cube_source": "nach SDM V3.1a, D2.6",
+	"sdm_cube_source": "nach SDM V3.1, D2.6",
 	"sdm_cube_empty": "SDM-Würfel: Vorgänge der Verarbeitung auswählen und die Gewährleistungsziele je Ebene bewerten, dann zeigt er sich hier mit allen Lücken.",
 	"sdm_cube_axis": "x-Achse",
 	"sdm_cube_axis_phasen": "4 Phasen",

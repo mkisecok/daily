@@ -287,7 +287,7 @@
 - Backend: records via `/api/records` in Postgres (Drizzle), per organisation, with history; in the static preview in browser storage; deadlines via `/api/deadlines`, shown under Fristen and in reports.
 - Business rules: `engine.ts` rates each entry (verdict, reasons, citations) and derives the deadlines; `cube.ts` folds the ratings into the cube (the worse status wins) and `focus.ts` ranks what to fix first. Gaps rated in the cube are points to consider, never defects under Art. 32: they are the entry's own judgement.
 
-**Legal basis.** DSGVO Art. 32, DSK Standard-Datenschutzmodell V3.1a, D2.1–D2.6.
+**Legal basis.** DSGVO Art. 32, DSK Standard-Datenschutzmodell V3.1, D2.1–D2.6.
 
 **Review.** Core documentation; DSFA compares its risks against it. Took over the SDM cube.
 
