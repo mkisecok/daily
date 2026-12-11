@@ -3,7 +3,7 @@ import type { Localized } from '../types.js';
 
 const L = (de: string, en: string): Localized => ({ de, en });
 
-/** the nine groups of operations of SDM V3.1a, D2.1, each in its life-cycle phase */
+/** the nine groups of operations of SDM V3.1, D2.1, each in its life-cycle phase */
 export const VORGAENGE = [
 	{ id: 'sn', code: 'Sn', phase: 'kollektion', title: L('Sammeln', 'Collect') },
 	{ id: 'ab', code: 'Ab', phase: 'bereithaltung', title: L('Aufbereiten', 'Prepare') },
@@ -24,7 +24,7 @@ export const PHASEN = [
 	{ id: 'beseitigung', title: L('Beseitigung', 'Disposal') }
 ] as const;
 
-/** the three levels of SDM V3.1a, D2.3 */
+/** the three levels of SDM V3.1, D2.3 */
 export const EBENEN = [
 	{ id: 'e1', n: 1, title: L('Fachverfahren', 'Business process') },
 	{ id: 'e2', n: 2, title: L('Fachapplikation', 'Business application') },
@@ -54,7 +54,7 @@ export const LEVEL_STATUS: { value: Exclude<CellStatus, 'offen'>; label: Localiz
 ];
 
 /**
- * what a goal typically asks for on each level, after SDM V3.1a, part C and
+ * what a goal typically asks for on each level, after SDM V3.1, part C and
  * D2.6 b): the same goal takes a different form in the business process,
  * the application and the infrastructure
  */
@@ -275,7 +275,7 @@ export type Cube = {
 };
 
 /**
- * the SDM cube of SDM V3.1a, D2.6, folded into its three faces: operations
+ * the SDM cube of SDM V3.1, D2.6, folded into its three faces: operations
  * × goals on top, levels × goals on the side, operations × levels in front.
  * A face cell takes the worst status of the cells behind it.
  */

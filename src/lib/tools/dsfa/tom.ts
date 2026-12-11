@@ -19,7 +19,7 @@ export type GoalCoverage = {
 	status: CoverageStatus;
 };
 
-/** SDM V3.1a, D3.3: the initial risk sets the protection need of the data subjects */
+/** SDM V3.1, D3.3: the initial risk sets the protection need of the data subjects */
 export type ProtectionNeed = 'normal' | 'hoch';
 
 export type TomComparison = {

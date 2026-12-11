@@ -144,8 +144,8 @@ function cubeNotes(record: RecordView): Localized[] {
 	if (active.length === 0) {
 		notes.push(
 			L(
-				'Die Vorgänge der Verarbeitung auswählen; erst dann ergibt sich der SDM-Würfel (SDM V3.1a, D2.1).',
-				'Choose the operations of the processing; only then does the SDM cube take shape (SDM V3.1a, D2.1).'
+				'Die Vorgänge der Verarbeitung auswählen; erst dann ergibt sich der SDM-Würfel (SDM V3.1, D2.1).',
+				'Choose the operations of the processing; only then does the SDM cube take shape (SDM V3.1, D2.1).'
 			)
 		);
 	}
@@ -308,7 +308,7 @@ function assess(record: RecordView): QuestionnaireResult {
 	const cube = cubeNotes(record);
 	if (cube.length > 0) {
 		notes.push(...cube);
-		citations.push({ law: 'DSK', ref: 'SDM V3.1a, D2.6' });
+		citations.push({ law: 'DSK', ref: 'SDM V3.1, D2.6' });
 	}
 
 	const open = text(record.data.offene_massnahmen);

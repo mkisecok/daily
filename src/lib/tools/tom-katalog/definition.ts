@@ -42,7 +42,7 @@ function goal(
 					'Groups of operations for which this goal is not yet met, e.g. missing transparency when disclosing.'
 				),
 				options: VORGANG_OPTIONS,
-				cite: { law: 'DSK', ref: 'SDM V3.1a, D2.6 a' }
+				cite: { law: 'DSK', ref: 'SDM V3.1, D2.6 a' }
 			},
 			{ id: `${id}_details`, type: 'textarea', label: L('Einzelheiten', 'Details') }
 		]
@@ -279,7 +279,7 @@ export const definition: RecordToolDefinition = {
 	sources: [
 		{ law: 'DSGVO', ref: 'Art. 32' },
 		{ law: 'DSGVO', ref: 'Art. 25' },
-		{ law: 'DSK', ref: 'Standard-Datenschutzmodell V3.1a, D2.1–D2.6' }
+		{ law: 'DSK', ref: 'Standard-Datenschutzmodell V3.1, D2.1–D2.6' }
 	],
 	titleField: 'system',
 	sections: [
@@ -341,7 +341,7 @@ export const definition: RecordToolDefinition = {
 						'The nine groups of operations under Art. 4(2) GDPR; with each goal rated per level they make up the SDM cube. For a normal protection requirement it shows the four phases of the data life cycle, otherwise all nine groups.'
 					),
 					options: VORGANG_OPTIONS,
-					cite: { law: 'DSK', ref: 'SDM V3.1a, D2.1' }
+					cite: { law: 'DSK', ref: 'SDM V3.1, D2.1' }
 				}
 			]
 		},

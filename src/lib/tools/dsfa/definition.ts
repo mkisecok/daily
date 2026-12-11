@@ -472,7 +472,7 @@ const hasMeasures = (record: RecordView, risk: AssessedRisk) => {
 /**
  * risks rated lower after measures although no measure is named. Only
  * measures lower a risk; acceptance or transfer are not open to the
- * controller (SDM V3.1a, D3.1).
+ * controller (SDM V3.1, D3.1).
  */
 export function unbackedReductions(record: RecordView): AssessedRisk[] {
 	return assessRisks(record).filter(
@@ -507,7 +507,7 @@ export const definition: RecordToolDefinition = {
 		{ law: 'DSGVO', ref: 'Art. 36' },
 		{ law: 'DSK', ref: 'Kurzpapier Nr. 5' },
 		{ law: 'DSK', ref: 'Kurzpapier Nr. 18' },
-		{ law: 'DSK', ref: 'Standard-Datenschutzmodell V3.1a, D3' },
+		{ law: 'DSK', ref: 'Standard-Datenschutzmodell V3.1, D3' },
 		{ law: 'WP29', ref: 'WP 248 rev. 01' },
 		{ law: 'EDPB', ref: 'DSFA-Vorlage 2026' },
 		{ law: 'BfDI', ref: 'Muster mit Hinweisen DSFA und Anlage' }

@@ -1,6 +1,6 @@
 import type { Localized } from '../types.js';
 
-/** the seven protection goals of the Standard Data Protection Model (SDM V3.1a, D1) */
+/** the seven protection goals of the Standard Data Protection Model (SDM V3.1, D1) */
 export type SdmGoal =
 	| 'vertraulichkeit'
 	| 'integritaet'
@@ -64,7 +64,7 @@ function threat(
 /**
  * the elementary threats of BSI-Standard 200-3 (G 0.1–G 0.47) with the SDM
  * goals they can violate. Information security risks are one part of a DPIA
- * (SDM V3.1a, D3.1 risk types C and D; D3.2.2); the view stays that of the
+ * (SDM V3.1, D3.1 risk types C and D; D3.2.2); the view stays that of the
  * data subjects, not of the organisation.
  */
 export const BSI_THREATS: Threat[] = [
@@ -494,7 +494,7 @@ export const BSI_THREATS: Threat[] = [
 
 /**
  * data protection events that the BSI catalogue does not cover: the risks of
- * the planned processing itself (DSK Kurzpapier Nr. 18, IV.1 b; SDM V3.1a,
+ * the planned processing itself (DSK Kurzpapier Nr. 18, IV.1 b; SDM V3.1,
  * D3.1 risk types A and B)
  */
 export const DS_THREATS: Threat[] = [

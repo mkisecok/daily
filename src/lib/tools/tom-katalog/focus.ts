@@ -15,7 +15,7 @@ export type Focus = {
 
 /**
  * operations that lean on a goal: where the processing performs them, a weak
- * spot in that goal weighs more (SDM V3.1a, D2.6 a)
+ * spot in that goal weighs more (SDM V3.1, D2.6 a)
  */
 const LEANS_ON: Record<string, { ops: string[]; why: Localized }> = {
 	transparenz: {
