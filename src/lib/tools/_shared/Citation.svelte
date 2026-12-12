@@ -213,16 +213,16 @@
 			text-decoration: underline;
 		}
 
-		/* shown on hover and keyboard focus only, so the margins stay calm: the link opens a new tab */
+		/* always there, quiet until hover: marks the citation as a link and keeps its width fixed */
 		& .new-tab {
-			display: none;
+			display: inline-flex;
 			margin-left: 3px;
-			color: var(--navy);
+			color: var(--ink3);
 		}
 
 		&:hover .new-tab,
 		&:focus-visible .new-tab {
-			display: inline-flex;
+			color: var(--navy);
 		}
 	}
 
