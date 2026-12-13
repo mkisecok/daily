@@ -17,7 +17,7 @@ test('preview keeps records in the browser across reloads and can delete them', 
 	await choose(page.getByLabel('Rolle der Organisation'), 'betreiber');
 	await choose(page.locator('#field-status'), 'aktiv');
 	await pickDate(page, 'Wiedervorlage', '2030-01-15');
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page).toHaveURL(/eintrag=/);
 
 	await page.reload();
@@ -44,7 +44,7 @@ test('preview: a questionnaire result is evaluated again when it is attached', a
 	await page.getByLabel('Zweck und Einsatzbereich').fill('Vorsortierung von Bewerbungen');
 	await choose(page.getByLabel('Rolle der Organisation'), 'betreiber');
 	await choose(page.locator('#field-status'), 'aktiv');
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page).toHaveURL(/eintrag=/);
 
 	await page.getByRole('link', { name: /Prüfung durchführen/ }).click();
@@ -72,14 +72,14 @@ test('preview: a DSFA links to its VVT entry, which lists it back', async ({ pag
 	await chip(group('Kategorien betroffener Personen'), 'Beschäftigte');
 	await chip(group('Kategorien personenbezogener Daten'), 'Bild- und Tonaufnahmen');
 	await choose(page.locator('#field-status'), 'aktiv');
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page).toHaveURL(/eintrag=/);
 	const vvtUrl = page.url();
 
 	await page.goto('werkzeuge/dsfa/eintraege/?neu=1');
 	await page.getByLabel('Verarbeitungsvorgang').fill('DSFA Videoüberwachung');
 	await choose(page.locator('#field-vvt'), { label: 'Videoüberwachung Lager' });
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page.locator('.record-view')).toContainText('Videoüberwachung Lager');
 
 	await page.goto(vvtUrl);

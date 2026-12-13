@@ -144,6 +144,8 @@ export type StoredRecord = {
 	createdAt: string;
 	updatedAt: string;
 	archivedAt: string | null;
+	/** saved before its required fields were filled; a normal save completes it */
+	draft?: boolean;
 };
 
 export type FieldChanges = Record<string, [FieldValue | undefined, FieldValue | undefined]>;

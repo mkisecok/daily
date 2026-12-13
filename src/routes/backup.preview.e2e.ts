@@ -7,12 +7,12 @@ test('preview: a backup brings the entries and their links back into a cleared b
 }) => {
 	await page.goto('werkzeuge/vorgang/eintraege/?neu=1', { waitUntil: 'networkidle' });
 	await page.locator('#field-bezeichnung').fill('Videoüberwachung Lager');
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page).toHaveURL(/eintrag=/);
 	await page.goto('werkzeuge/bestandsaufnahme/eintraege/?neu=1', { waitUntil: 'networkidle' });
 	await page.locator('#field-organisation').fill('Lager Nord');
 	await choose(page.locator('#field-vorgang'), { label: 'Videoüberwachung Lager' });
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page).toHaveURL(/eintrag=/);
 
 	await page.goto('organisation/', { waitUntil: 'networkidle' });

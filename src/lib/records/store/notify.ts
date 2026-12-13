@@ -17,8 +17,9 @@ export function notifying(inner: Clearable, changed: () => void): Clearable {
 		list: (toolSlug, options) => inner.list(toolSlug, options),
 		get: (id) => inner.get(id),
 		deadlines: () => inner.deadlines(),
-		create: (toolSlug, input) => after(inner.create(toolSlug, input)),
-		update: (id, input, expectedVersion) => after(inner.update(id, input, expectedVersion)),
+		create: (toolSlug, input, options) => after(inner.create(toolSlug, input, options)),
+		update: (id, input, expectedVersion, options) =>
+			after(inner.update(id, input, expectedVersion, options)),
 		transition: (id, to, expectedVersion) => after(inner.transition(id, to, expectedVersion)),
 		attachAssessment: (id, field, answers, expectedVersion) =>
 			after(inner.attachAssessment(id, field, answers, expectedVersion)),

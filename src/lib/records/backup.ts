@@ -151,7 +151,8 @@ export function planRestore(
 			version: record.version,
 			createdAt: record.createdAt,
 			updatedAt: record.updatedAt,
-			archivedAt: record.archivedAt
+			archivedAt: record.archivedAt,
+			...(record.draft === true ? { draft: true } : {})
 		};
 	});
 

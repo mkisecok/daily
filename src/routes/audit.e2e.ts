@@ -16,7 +16,7 @@ test('an audit report composes the audit with its checklist and findings', async
 	await page.getByLabel('Gegenstand und Umfang').fill('Personalverwaltung');
 	await chip(page, 'DSGVO');
 	await pickDate(page, 'Geplant am', '2026-11-10');
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page.locator('.verdict .headline')).toHaveText('Audit geplant.');
 
 	await page.goto('/werkzeuge/feststellungen/eintraege?neu=1');
@@ -25,7 +25,7 @@ test('an audit report composes the audit with its checklist and findings', async
 	await choose(page.locator('#field-kategorie'), 'gering');
 	await page.getByLabel('Sachverhalt').fill('Löschfristen nicht dokumentiert');
 	await pickDate(page, 'Umsetzen bis', '2026-12-15');
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page.locator('.verdict .headline')).toHaveText('Geringfügige Abweichung offen.');
 	await expect(page.locator('.record-view')).toContainText(audit);
 
@@ -33,7 +33,7 @@ test('an audit report composes the audit with its checklist and findings', async
 	await page.getByLabel('Titel').fill(report);
 	await choose(page.locator('#field-audit'), { label: audit });
 	await page.getByLabel('Zusammenfassung').fill('Grundsätzlich wirksam, eine Abweichung');
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 
 	const composed = page.locator('.composed');
 	await expect(composed).toContainText(`Auditprogramm: ${audit}`);

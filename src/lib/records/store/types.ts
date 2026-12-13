@@ -14,6 +14,9 @@ export type StoreError =
 
 export type ListOptions = { archived?: boolean };
 
+/** `draft` saves without the required fields; a later normal save completes the record */
+export type WriteOptions = { draft?: boolean };
+
 export type StoreResult<T> = { ok: true; value: T } | StoreError;
 
 export type RecordDetail = { record: StoredRecord; events: RecordEvent[]; deadlines: Deadline[] };
@@ -27,11 +30,16 @@ export interface RecordStore {
 	/** records of one tool, newest change first; live ones, or only the archived ones */
 	list(toolSlug: string, options?: ListOptions): Promise<StoredRecord[]>;
 	get(id: string): Promise<RecordDetail | null>;
-	create(toolSlug: string, input: Record<string, unknown>): Promise<StoreResult<StoredRecord>>;
+	create(
+		toolSlug: string,
+		input: Record<string, unknown>,
+		options?: WriteOptions
+	): Promise<StoreResult<StoredRecord>>;
 	update(
 		id: string,
 		input: Record<string, unknown>,
-		expectedVersion: number
+		expectedVersion: number,
+		options?: WriteOptions
 	): Promise<StoreResult<StoredRecord>>;
 	transition(id: string, to: string, expectedVersion: number): Promise<StoreResult<StoredRecord>>;
 	/**

@@ -17,7 +17,7 @@ test('preview: the start page shows what is due and which cases are open', async
 	await page.locator('#field-bezeichnung').fill('Fehlversand Gehaltsabrechnung');
 	await pickDate(page, 'Kenntnis am', '2026-11-12T08:00');
 	await page.locator('#field-beschreibung').fill('Abrechnung an falsche Adresse.');
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page).toHaveURL(/eintrag=/);
 
 	await page.goto('', { waitUntil: 'networkidle' });

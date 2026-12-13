@@ -89,6 +89,22 @@ describe.skipIf(!url)('record repository (Postgres)', () => {
 		expect(detail?.deadlines.map((d) => d.dueAt)).toEqual(['2026-11-02T00:00:00.000Z']);
 	});
 
+	it('keeps a draft until a complete save and refuses to move it on', async () => {
+		const draft = await store.create('test-register', { due: '2026-11-03' }, { draft: true });
+		if (!draft.ok) throw new Error('draft failed');
+		expect(draft.value).toMatchObject({ draft: true, title: '—', version: 1 });
+		const id = draft.value.id;
+		expect((await store.get(id))?.record.draft).toBe(true);
+		expect(await store.transition(id, 'review', 1)).toEqual({ ok: false, error: 'not-allowed' });
+		const done = await store.update(id, { name: 'Fertig', due: '2026-11-03' }, 1);
+		expect(done).toMatchObject({ ok: true, value: { title: 'Fertig', version: 2 } });
+		expect(done.ok && done.value.draft).toBeUndefined();
+		expect(await store.update(id, { name: 'Fertig' }, 2, { draft: true })).toEqual({
+			ok: false,
+			error: 'not-allowed'
+		});
+	});
+
 	it('keeps records of other organisations apart', async () => {
 		const created = await store.create('test-register', { name: 'Geheim' });
 		if (!created.ok) throw new Error('create failed');

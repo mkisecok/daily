@@ -21,7 +21,7 @@ test('preview: introducing software links the DPIA screening and attaches its re
 		.locator('.check', { hasText: 'Zweck und Rechtsgrundlage' })
 		.getByText('Ja', { exact: true })
 		.click();
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page).toHaveURL(/eintrag=/);
 
 	await expect(page.locator('.verdict .headline')).toHaveText('Prüfung läuft.');
@@ -117,7 +117,7 @@ test('preview: video surveillance adds the storage part with recording and asks 
 		.locator('.check', { hasText: 'Speicherdauer festgelegt' })
 		.getByText('Nein', { exact: true })
 		.click();
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page).toHaveURL(/eintrag=/);
 
 	await expect(page.locator('.verdict .headline')).toHaveText('Noch nicht freigabefähig.');
@@ -153,7 +153,7 @@ test('preview: a website with tracking gets the consent part and asks for the co
 		.locator('.check', { hasText: 'Ablehnen schon auf der ersten Ebene' })
 		.getByText('Nein', { exact: true })
 		.click();
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page).toHaveURL(/eintrag=/);
 
 	await expect(page.locator('.verdict .headline')).toHaveText('Noch nicht startklar.');
@@ -170,7 +170,7 @@ test('preview: a complaint to the authority starts from the example and shows th
 	await page.getByRole('link', { name: 'Beispiel laden' }).click();
 	await expect(page.getByLabel('Betreff')).toHaveValue('Beschwerde wegen Auskunft (Beispiel)');
 	await expect(page.locator('#sec-vor_ort')).toContainText('Entfällt für den gewählten Umfang.');
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page).toHaveURL(/eintrag=/);
 
 	await expect(page.locator('.verdict .headline')).toHaveText('Noch nicht antwortbereit.');
@@ -196,7 +196,7 @@ test('preview: remote work adds the private-device part when own devices are all
 		.locator('.check', { hasText: 'Dienstliche Daten getrennt' })
 		.getByText('Nein', { exact: true })
 		.click();
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page).toHaveURL(/eintrag=/);
 
 	await expect(page.locator('.verdict .headline')).toHaveText('Noch nicht freigabefähig.');
@@ -224,7 +224,7 @@ test('preview: replacing a cloud provider adds the Data Act switching points', a
 		.locator('.check', { hasText: 'Schriftliche Bestätigung der Löschung' })
 		.getByText('Nein', { exact: true })
 		.click();
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page).toHaveURL(/eintrag=/);
 
 	await expect(page.locator('.verdict .headline')).toHaveText('Noch nicht freigabefähig.');
@@ -244,7 +244,7 @@ test('preview: a phone campaign asks for documented consent under § 7a UWG', as
 		.locator('.check', { hasText: 'fünf Jahre ab Erteilung' })
 		.getByText('Nein', { exact: true })
 		.click();
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page).toHaveURL(/eintrag=/);
 
 	await expect(page.locator('.verdict .headline')).toHaveText('Noch nicht versandbereit.');
@@ -265,7 +265,7 @@ test('preview: an asset deal shows the DSK case groups and flags a personal data
 	await expect(page.locator('#sec-gesellschaft')).toContainText(
 		'Entfällt für den gewählten Umfang.'
 	);
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page).toHaveURL(/eintrag=/);
 
 	await expect(page.locator('.verdict .headline')).toHaveText(
@@ -290,7 +290,7 @@ test('preview: winding up a business adds custody after liquidation', async ({ p
 	await expect(
 		page.locator('.check', { hasText: 'zehn Jahre einem Gesellschafter' })
 	).toBeVisible();
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page).toHaveURL(/eintrag=/);
 
 	await expect(page.locator('.verdict .headline')).toHaveText('Noch nicht abschließbar.');
@@ -303,7 +303,7 @@ test('preview: an event with photos and children shows the consent gaps', async 
 		waitUntil: 'networkidle'
 	});
 	await expect(page.locator('#sec-stream')).toContainText('Entfällt für den gewählten Umfang.');
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page).toHaveURL(/eintrag=/);
 
 	await expect(page.locator('.verdict .headline')).toHaveText('Handlungsbedarf vor dem Termin.');
@@ -317,7 +317,7 @@ test('preview: a whistleblowing office shows the deadline and anonymity gaps', a
 		waitUntil: 'networkidle'
 	});
 	await expect(page.locator('#sec-dritte')).not.toContainText('Entfällt für den gewählten Umfang.');
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page).toHaveURL(/eintrag=/);
 
 	await expect(page.locator('.verdict .headline')).toHaveText(
@@ -335,7 +335,7 @@ test('preview: a surveillance audit shows the open findings and the missing revi
 		waitUntil: 'networkidle'
 	});
 	await expect(page.locator('#sec-kunde')).toContainText('Entfällt für den gewählten Umfang.');
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page).toHaveURL(/eintrag=/);
 
 	await expect(page.locator('.verdict .headline')).toHaveText('Handlungsbedarf vor dem Audit.');

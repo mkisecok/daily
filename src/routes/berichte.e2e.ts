@@ -12,7 +12,7 @@ test('the data protection report lists this year’s records with status and ass
 	await page.getByLabel('Bezeichnung').fill(title);
 	await pickDate(page, 'Kenntnis am', '2026-10-14T09:00');
 	await page.getByLabel('Was ist geschehen?').fill('Test für den Bericht');
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page).toHaveURL(/eintrag=/);
 
 	await page.getByRole('link', { name: 'Berichte' }).click();

@@ -15,7 +15,7 @@ test('preview: an entry is duplicated without its dates, results and checklist a
 		.locator('.check', { hasText: 'Zweck und Rechtsgrundlage' })
 		.getByText('Ja', { exact: true })
 		.click();
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page).toHaveURL(/eintrag=/);
 
 	await page.getByRole('link', { name: 'Duplizieren' }).click();
@@ -31,7 +31,7 @@ test('preview: an entry is duplicated without its dates, results and checklist a
 		page.locator('.check', { hasText: 'Zweck und Rechtsgrundlage' }).locator('input[value="ja"]')
 	).not.toBeChecked();
 
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page).toHaveURL(/eintrag=/);
 	await expect(page.getByRole('heading', { name: 'Personio (Kopie)' })).toBeVisible();
 });

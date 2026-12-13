@@ -22,7 +22,7 @@ test('notes: today, Markdown with citations, a note from a provision, search', a
 		);
 	await page.getByRole('button', { name: 'Vorschau öffnen' }).click();
 	await expect(page.locator('.preview a.norm')).toHaveText('Art. 6 Abs. 1 lit. f DSGVO');
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page.getByRole('status')).toHaveText('Gespeichert.');
 	await expect(page.locator('.note h3')).toHaveText(`Termin ${stamp}`);
 	await expect(page.locator('.note a.norm')).toHaveAttribute('href', '/normen/dsgvo/art-6');
@@ -35,7 +35,7 @@ test('notes: today, Markdown with citations, a note from a provision, search', a
 	await page.goto('/normen/bdsg/p-26');
 	await page.getByRole('link', { name: 'Notiz zu dieser Vorschrift' }).click();
 	await expect(page.locator('.editor input[type="text"]').first()).toHaveValue(/^§ 26 BDSG – /);
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page.locator('.note a.norm')).toHaveText('§ 26 BDSG');
 
 	await page.getByRole('link', { name: 'Alle Notizen' }).click();

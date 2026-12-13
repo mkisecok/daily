@@ -44,6 +44,6 @@ describe('store change notifications', () => {
 		const inner = fakeStore();
 		const store = notifying(inner, () => {});
 		expect(await store.create('x', { a: 1 })).toBe(ok);
-		expect(inner.create).toHaveBeenCalledWith('x', { a: 1 });
+		expect(inner.create).toHaveBeenCalledWith('x', { a: 1 }, undefined);
 	});
 });

@@ -37,7 +37,7 @@ test('preview: checklist points take ja/nein/entfällt, a note and a due date th
 	await leftovers.getByText('Entfällt').click();
 	await expect(leftovers.locator('input[value="entfaellt"]')).toBeChecked();
 
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page).toHaveURL(/eintrag=/);
 
 	const view = page.locator('.record-view');

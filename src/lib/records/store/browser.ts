@@ -135,13 +135,18 @@ export function createBrowserStore(
 		if (!tool) return { ok: false, error: 'unknown-tool' };
 		const planned = plan(tool, current);
 		if (isError(planned)) return planned;
-		if (kind === 'updated' && Object.keys(planned.changes).length === 0) {
+		if (
+			kind === 'updated' &&
+			Object.keys(planned.changes).length === 0 &&
+			planned.draft === (current.draft === true)
+		) {
 			return { ok: true, value: current };
 		}
 		const broken = checkReferences(tool.definition, planned.data, toolOf(saved));
 		if (broken) return broken;
 		const next: StoredRecord = {
 			...current,
+			draft: planned.draft,
 			data: planned.data,
 			title: planned.title,
 			state: planned.state,
@@ -149,6 +154,8 @@ export function createBrowserStore(
 			version: current.version + 1,
 			updatedAt: now().toISOString()
 		};
+		// only a draft carries the flag
+		if (!next.draft) delete next.draft;
 		saved.records[index] = next;
 		saved.events.push(event(id, kind, planned, current.state, planned.state));
 		save(saved);
@@ -185,10 +192,10 @@ export function createBrowserStore(
 			};
 		},
 
-		async create(toolSlug, input) {
+		async create(toolSlug, input, options) {
 			const tool = getTool(toolSlug);
 			if (!tool) return { ok: false, error: 'unknown-tool' };
-			const planned = planCreate(tool.definition, input);
+			const planned = planCreate(tool.definition, input, options?.draft === true);
 			if (isError(planned)) return planned;
 			const saved = load();
 			const broken = checkReferences(tool.definition, planned.data, toolOf(saved));
@@ -204,7 +211,8 @@ export function createBrowserStore(
 				version: 1,
 				createdAt: at,
 				updatedAt: at,
-				archivedAt: null
+				archivedAt: null,
+				...(planned.draft ? { draft: true } : {})
 			};
 			saved.records.push(record);
 			saved.events.push(event(record.id, 'created', planned, null, planned.state));
@@ -212,9 +220,9 @@ export function createBrowserStore(
 			return { ok: true, value: record };
 		},
 
-		update(id, input, expectedVersion) {
+		update(id, input, expectedVersion, options) {
 			return write(id, 'updated', (tool, current) =>
-				planUpdate(tool.definition, current, input, expectedVersion)
+				planUpdate(tool.definition, current, input, expectedVersion, options?.draft === true)
 			);
 		},
 

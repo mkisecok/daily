@@ -35,46 +35,55 @@ export type Planned = {
 	title: string;
 	state: string | null;
 	changes: FieldChanges;
+	/** whether the record stays a draft after the write */
+	draft: boolean;
 };
 
+/** a new record; as a `draft` its required fields may stay empty */
 export function planCreate(
 	definition: RecordToolDefinition,
-	input: Record<string, unknown>
+	input: Record<string, unknown>,
+	draft = false
 ): Planned | StoreError {
-	const { data, errors } = validateRecord(definition, input);
+	const { data, errors } = validateRecord(definition, input, { draft });
 	if (Object.keys(errors).length > 0) return { ok: false, error: 'invalid', errors };
 	return {
 		data,
 		title: titleOf(definition, data),
 		state: initialState(definition),
-		changes: diffRecord({}, data)
+		changes: diffRecord({}, data),
+		draft
 	};
 }
 
 /**
  * edits from the record form. Assessment fields are not part of the form, so
- * they keep their stored value unless the input names them.
+ * they keep their stored value unless the input names them. A draft may be
+ * saved as a draft again; a complete record never turns back into one.
  */
 export function planUpdate(
 	definition: RecordToolDefinition,
 	current: StoredRecord,
 	input: Record<string, unknown>,
-	expectedVersion: number
+	expectedVersion: number,
+	draft = false
 ): Planned | StoreError {
 	if (current.archivedAt) return { ok: false, error: 'not-allowed' };
+	if (draft && !current.draft) return { ok: false, error: 'not-allowed' };
 	if (current.version !== expectedVersion) return { ok: false, error: 'conflict', current };
 	const merged: Record<string, unknown> = { ...input };
 	for (const field of allFields(definition)) {
 		if (field.type === 'assessment' && !(field.id in input))
 			merged[field.id] = current.data[field.id];
 	}
-	const { data, errors } = validateRecord(definition, merged);
+	const { data, errors } = validateRecord(definition, merged, { draft });
 	if (Object.keys(errors).length > 0) return { ok: false, error: 'invalid', errors };
 	return {
 		data,
 		title: titleOf(definition, data),
 		state: current.state,
-		changes: diffRecord(current.data, data)
+		changes: diffRecord(current.data, data),
+		draft
 	};
 }
 
@@ -86,9 +95,17 @@ export function planTransition(
 ): Planned | StoreError {
 	if (current.archivedAt) return { ok: false, error: 'not-allowed' };
 	if (current.version !== expectedVersion) return { ok: false, error: 'conflict', current };
+	// a draft moves on once it is complete
+	if (current.draft) return { ok: false, error: 'not-allowed' };
 	const result = applyTransition(definition, current, to);
 	if (!result.ok) return result;
-	return { data: current.data, title: current.title, state: result.state, changes: {} };
+	return {
+		data: current.data,
+		title: current.title,
+		state: result.state,
+		changes: {},
+		draft: false
+	};
 }
 
 /** stores a snapshot in an assessment field; `derived` sets further fields from it */
@@ -102,17 +119,19 @@ export function planAssessment(
 	if (current.archivedAt) return { ok: false, error: 'not-allowed' };
 	if (fieldById(definition, field)?.type !== 'assessment')
 		return { ok: false, error: 'not-allowed' };
-	const { data, errors } = validateRecord(definition, {
-		...current.data,
-		...derived,
-		[field]: snapshot
-	});
+	const draft = current.draft === true;
+	const { data, errors } = validateRecord(
+		definition,
+		{ ...current.data, ...derived, [field]: snapshot },
+		{ draft }
+	);
 	if (Object.keys(errors).length > 0) return { ok: false, error: 'invalid', errors };
 	return {
 		data,
 		title: titleOf(definition, data),
 		state: current.state,
-		changes: diffRecord(current.data, data)
+		changes: diffRecord(current.data, data),
+		draft
 	};
 }
 

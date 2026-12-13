@@ -5,7 +5,7 @@ async function saveExample(page: Page) {
 	await page.goto('werkzeuge/tom-katalog/eintraege/?neu=1&beispiel=1', {
 		waitUntil: 'networkidle'
 	});
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page.getByRole('heading', { name: 'Kundensystem (CRM) (Beispiel)' })).toBeVisible();
 }
 
@@ -34,7 +34,7 @@ test('preview: the SDM cube pulls a slice out and links to rating the cell', asy
 	await expect(slice.getByRole('heading', { name: 'Fachapplikation' })).toBeVisible();
 
 	await slice.getByRole('link', { name: 'Im Formular öffnen' }).click();
-	await expect(page.getByRole('button', { name: 'Speichern' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Speichern', exact: true })).toBeVisible();
 	await expect(page.getByText('Ebene 2: Fachapplikation').nth(3)).toBeInViewport();
 });
 
@@ -106,7 +106,7 @@ test('preview: the SDM result ranks what to fix first and counts the ratings', a
 		'Integrität'
 	]);
 	await focus.locator('li').first().getByRole('link', { name: 'Bewertung bearbeiten' }).click();
-	await expect(page.getByRole('button', { name: 'Speichern' })).toBeVisible();
+	await expect(page.getByRole('button', { name: 'Speichern', exact: true })).toBeVisible();
 });
 
 test('preview: a cell of the SDM cube is rated in place and stays rated', async ({ page }) => {

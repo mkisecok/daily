@@ -29,7 +29,7 @@
 	import RecordView from '#lib/records/ui/RecordView.svelte';
 	import StateBar from '#lib/records/ui/StateBar.svelte';
 	import type { FormValues } from '#lib/records/ui/inputs.js';
-	import { fieldById, type ValidationErrors } from '#lib/records/validate.js';
+	import { fieldById, validateRecord, type ValidationErrors } from '#lib/records/validate.js';
 	import { formatShortDate, formatTime } from '#lib/i18n/date.js';
 	import { text } from '#lib/tools/i18n.js';
 	import { getRecordTool } from '#lib/tools/registry.js';
@@ -225,26 +225,42 @@
 		}
 	}
 
-	async function create(input: Record<string, unknown>) {
-		const result = await run(() => store.create(slug, input));
+	/** how many required fields a draft still leaves empty */
+	const openRequired = (record: StoredRecord) =>
+		Object.values(validateRecord(data.definition, record.data).errors).filter(
+			(error) => error === 'required'
+		).length;
+
+	/** a new entry; as a `draft` its required fields may stay open */
+	async function create(input: Record<string, unknown>, asDraft = false) {
+		const result = await run(() => store.create(slug, input, { draft: asDraft }));
 		if (!result) return;
 		if (!result.ok) {
 			fail(result);
 			return;
 		}
 		clearDraft(newDraftKey);
+		// a draft says so on the entry itself
 		await goto(resolve(recordPath(result.value.id)));
 	}
 
-	async function save(record: StoredRecord, input: Record<string, unknown>, values: FormValues) {
-		const result = await run(() => store.update(record.id, input, record.version));
+	async function save(
+		record: StoredRecord,
+		input: Record<string, unknown>,
+		values: FormValues,
+		asDraft = false
+	) {
+		const result = await run(() =>
+			store.update(record.id, input, record.version, { draft: asDraft })
+		);
 		if (!result) return;
 		if (result.ok) {
 			clearDraft(draftKey.record(slug, record.id));
 			errors = {};
 			draft = null;
 			editing = false;
-			message = { text: m.records_saved(), tone: 'status' };
+			// a draft says so on the entry itself
+			message = asDraft ? null : { text: m.records_saved(), tone: 'status' };
 		} else {
 			fail(result);
 			// keep the input; the form reopens on the newer version with it
@@ -438,7 +454,8 @@
 			{busy}
 			choices={data.choices}
 			draftKey={newDraftKey}
-			onsave={create}
+			onsave={(input) => create(input)}
+			ondraft={(input) => create(input, true)}
 			oncancel={() => goto(resolve(listPath))}
 			assist={Assist ? assist : undefined}
 		/>
@@ -480,12 +497,20 @@
 				{#if data.definition.workflow}
 					<span class="badge navy">{stateLabel(data.definition, record.state, locale)}</span>
 				{/if}
+				{#if record.draft}
+					<span class="badge">{m.records_draft()}</span>
+				{/if}
 				{#if record.archivedAt}
 					<span class="archived badge wax">
 						{m.records_archived({ date: formatShortDate(record.archivedAt, locale) })}
 					</span>
 				{/if}
 			</div>
+			{#if record.draft && !editing && !record.archivedAt}
+				<p class="pending no-print" role="status">
+					<span>{m.records_draft_open({ count: openRequired(record) })}</span>
+				</p>
+			{/if}
 			{#if pending && pendingDropped !== record.id && !record.archivedAt}
 				<p class="pending no-print" role="status">
 					<span>{m.draft_pending({ time: pending })}</span>
@@ -556,6 +581,7 @@
 					draftKey={draftKey.record(slug, record.id)}
 					version={record.version}
 					onsave={(input, values) => save(record, input, values)}
+					ondraft={record.draft ? (input, values) => save(record, input, values, true) : undefined}
 					assist={Assist ? assist : undefined}
 					oncancel={() => {
 						pendingDropped = record.id;
@@ -588,7 +614,7 @@
 			{/if}
 
 			<!-- on paper the Vorgangsblatt above takes the place of these screen parts -->
-			{#if data.definition.workflow}
+			{#if data.definition.workflow && !record.draft}
 				<div class="no-print">
 					<StateBar
 						events={detail.events}

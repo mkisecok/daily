@@ -105,7 +105,7 @@ async function produce(page: Page, slug: string) {
 	const example = record.definition.example ? '&beispiel=1' : '';
 	await page.goto(`werkzeuge/${slug}/eintraege/?neu=1${example}`, { waitUntil: 'networkidle' });
 	await fillRequired(page, slug);
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page).toHaveURL(/eintrag=/);
 }
 
@@ -160,7 +160,7 @@ test('print: a register prints as a Registerauszug with one sheet per entry', as
 	for (const name of ['Zugriffsrechte', 'Zutrittskontrolle']) {
 		await page.goto('werkzeuge/pruefkatalog/eintraege/?neu=1', { waitUntil: 'networkidle' });
 		await page.locator('#field-titel').fill(name);
-		await page.getByRole('button', { name: 'Speichern' }).click();
+		await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 		await expect(page).toHaveURL(/eintrag=/);
 	}
 	await page.goto('werkzeuge/pruefkatalog/eintraege/', { waitUntil: 'networkidle' });
@@ -180,7 +180,7 @@ test('print: a register prints as a Registerauszug with one sheet per entry', as
 test('print: the VVT prints as the record under Art. 30 DSGVO', async ({ page }) => {
 	await page.setViewportSize({ width: A4_TEXT, height: 1000 });
 	await page.goto('werkzeuge/vvt/eintraege/?neu=1&beispiel=1', { waitUntil: 'networkidle' });
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page).toHaveURL(/eintrag=/);
 	await page.goto('werkzeuge/vvt/eintraege/', { waitUntil: 'networkidle' });
 	await page.emulateMedia({ media: 'print' });
@@ -211,7 +211,7 @@ test('print: deadlines print as a list with dates', async ({ page }) => {
 		waitUntil: 'networkidle'
 	});
 	await pickDate(page, 'Start geplant am', '2027-02-01');
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page).toHaveURL(/eintrag=/);
 	await page.goto('fristen', { waitUntil: 'networkidle' });
 	await expect(page.getByRole('button', { name: 'Drucken' })).toBeVisible();
@@ -244,7 +244,7 @@ test('print: a note, a law article and a report print in the frame', async ({ pa
 	await page.setViewportSize({ width: A4_TEXT, height: 1000 });
 	await page.goto('notizen?neu=1', { waitUntil: 'networkidle' });
 	await page.getByLabel('Titel').fill('Druck-Notiz');
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page.locator('article.note')).toBeVisible();
 	await printsAsDocument(page, 'Notiz');
 	await expect(page.locator('[data-print-frame] h1')).toHaveText('Druck-Notiz');
@@ -266,13 +266,13 @@ test('print: a data breach prints as a notification under Art. 33 DSGVO', async 
 	// line b names the DPO from the organisation's details
 	await page.goto('organisation/', { waitUntil: 'networkidle' });
 	await page.locator('#field-dsb').fill('Dr. Petra Schmidt\ndsb@beispiel.de');
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page.locator('.notice')).toContainText('Gespeichert.');
 	await page.goto('werkzeuge/datenpanne/eintraege/?neu=1', { waitUntil: 'networkidle' });
 	await page.locator('#field-bezeichnung').fill('Fehlversand Gehaltsabrechnung');
 	await pickDate(page, 'Kenntnis am', '2026-11-10T08:00');
 	await page.locator('#field-beschreibung').fill('Abrechnung an falsche E-Mail-Adresse geschickt.');
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page).toHaveURL(/eintrag=/);
 	await page.emulateMedia({ media: 'print' });
 
@@ -298,11 +298,11 @@ test('print: a VVT entry prints its privacy notice under Art. 13 DSGVO', async (
 	await page.goto('organisation/', { waitUntil: 'networkidle' });
 	await page.locator('#field-anschrift').fill('Musterstraße 1, 70173 Stuttgart');
 	await page.locator('#field-dsb').fill('Dr. Petra Schmidt, dsb@beispiel.de');
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page.locator('.notice')).toContainText('Gespeichert.');
 
 	await page.goto('werkzeuge/vvt/eintraege/?neu=1&beispiel=1', { waitUntil: 'networkidle' });
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page).toHaveURL(/eintrag=/);
 	// the button prints the notice, and the entry sheet comes back after printing
 	await page.evaluate(() => (window.print = () => {}));
@@ -340,7 +340,7 @@ test('print: an answered access request prints as the reply under Art. 15 DSGVO'
 		waitUntil: 'networkidle'
 	});
 	await expect(page.locator('#sec-auskunft')).toContainText('Inhalt der Auskunft');
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page).toHaveURL(/eintrag=/);
 	await page.emulateMedia({ media: 'print' });
 
@@ -361,7 +361,7 @@ test('print: an answered access request prints as the reply under Art. 15 DSGVO'
 test('print: a DSFA prints as a report in the order of Art. 35 Abs. 7 DSGVO', async ({ page }) => {
 	await page.setViewportSize({ width: A4_TEXT, height: 1000 });
 	await page.goto('werkzeuge/dsfa/eintraege/?neu=1&beispiel=1', { waitUntil: 'networkidle' });
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page).toHaveURL(/eintrag=/);
 	await page.emulateMedia({ media: 'print' });
 
@@ -443,14 +443,14 @@ test('print: an audit report prints in the order of ISO 19011 with its audit, fi
 	await page.goto('werkzeuge/auditprogramm/eintraege/?neu=1&beispiel=1', {
 		waitUntil: 'networkidle'
 	});
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page).toHaveURL(/eintrag=/);
 
 	await page.goto('werkzeuge/feststellungen/eintraege/?neu=1&beispiel=1', {
 		waitUntil: 'networkidle'
 	});
 	await choose(page.locator('#field-audit'), { label: audit });
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page).toHaveURL(/eintrag=/);
 
 	await page.goto('werkzeuge/pruefkatalog/eintraege/?neu=1', { waitUntil: 'networkidle' });
@@ -460,7 +460,7 @@ test('print: an audit report prints in the order of ISO 19011 with its audit, fi
 	await page.locator('input[name="field-q_dsgvo_1"][value="ja"]').check();
 	await page.locator('input[name="field-q_dsgvo_5"][value="nein"]').check();
 	await choose(page.locator('#field-ergebnis'), 'teilweise');
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page).toHaveURL(/eintrag=/);
 
 	await page.goto('werkzeuge/auditbericht/eintraege/?neu=1', { waitUntil: 'networkidle' });
@@ -469,7 +469,7 @@ test('print: an audit report prints in the order of ISO 19011 with its audit, fi
 	await page.locator('#field-zusammenfassung').fill('Wirksam mit einer wesentlichen Abweichung.');
 	await choose(page.locator('#field-gesamturteil'), 'abweichungen');
 	await page.locator('#field-verteiler').fill('Geschäftsführung, Leitung Personal');
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page).toHaveURL(/eintrag=/);
 	await page.emulateMedia({ media: 'print' });
 

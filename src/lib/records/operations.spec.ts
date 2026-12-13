@@ -89,8 +89,14 @@ describe('planTransition', () => {
 			data: current.data,
 			title: 'Eins',
 			state: 'review',
-			changes: {}
+			changes: {},
+			draft: false
 		});
+	});
+
+	it('keeps a draft in its state until it is complete', () => {
+		const current = record({ data: { name: null, kind: 'a' }, draft: true });
+		expect(planTransition(def, current, 'review', 3)).toEqual({ ok: false, error: 'not-allowed' });
 	});
 
 	it('refuses stale versions, archived records and missing fields', () => {
