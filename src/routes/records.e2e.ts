@@ -44,14 +44,14 @@ test('KI-Register: create, edit, history, CSV and handoff from the risk classifi
 	await expect(page).toHaveURL(/\/werkzeuge\/ki-register\/eintraege$/);
 
 	await page.getByRole('link', { name: 'Neuer Eintrag' }).click();
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page.getByText('Bitte die markierten Felder prüfen.')).toBeVisible();
 
 	await page.getByLabel('Bezeichnung').fill(name);
 	await page.getByLabel('Zweck und Einsatzbereich').fill('Vorsortierung von Bewerbungen');
 	await choose(page.getByLabel('Rolle der Organisation'), 'betreiber');
 	await choose(page.locator('#field-status'), 'aktiv');
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 
 	await expect(page).toHaveURL(/eintrag=/);
 	await expect(page.getByRole('heading', { level: 2, name })).toBeVisible();
@@ -59,7 +59,7 @@ test('KI-Register: create, edit, history, CSV and handoff from the risk classifi
 
 	await page.getByRole('button', { name: 'Bearbeiten' }).click();
 	await page.getByLabel('Anbieter (Hersteller)').fill('Beispiel GmbH');
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page.getByRole('status')).toHaveText('Gespeichert.');
 	await expect(page.locator('.history')).toContainText('Anbieter (Hersteller)');
 	await expect(page.locator('.history')).toContainText('Beispiel GmbH');
@@ -94,7 +94,7 @@ test('Datenpanne: 72-hour deadline on Fristen and the workflow to closure', asyn
 	await page.getByLabel('Bezeichnung').fill(title);
 	await pickDate(page, 'Kenntnis am', berlinInput(aware));
 	await page.getByLabel('Was ist geschehen?').fill('Liste an falschen Empfänger gesendet.');
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page.locator('[aria-current="step"]')).toHaveText('Erfasst');
 
 	await page.getByRole('link', { name: 'Fristen' }).click();
@@ -106,7 +106,7 @@ test('Datenpanne: 72-hour deadline on Fristen and the workflow to closure', asyn
 	await choose(page.getByLabel('Risiko für die Rechte und Freiheiten'), 'kein');
 	await page.getByLabel('Begründung der Bewertung').fill('Empfänger ist Auftragsverarbeiter.');
 	await page.getByLabel('Ergriffene und vorgeschlagene Maßnahmen').fill('Löschung bestätigt.');
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page.locator('.verdict .headline')).toHaveText(
 		'Voraussichtlich keine Meldepflicht.'
 	);
@@ -139,7 +139,7 @@ test('VVT: completeness check and DSFA screening handoff', async ({ page }) => {
 	await chip(group('Kategorien personenbezogener Daten'), 'Kontaktdaten');
 	await chip(group('Kategorien von Empfängern'), 'Interne Stellen');
 	await choose(page.locator('#field-status'), 'aktiv');
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 
 	await expect(page.locator('.verdict .headline')).toHaveText('Eintrag unvollständig.');
 	await expect(page.locator('.verdict .reasons')).toContainText('Fristen für die Löschung');
@@ -170,7 +170,7 @@ test('Betroffenenanfrage: reply deadline on Fristen and closing as answered', as
 	await page.getByLabel('Bezeichnung').fill(title);
 	await pickDate(page, 'Eingang am', berlinInput(new Date()));
 	await chip(page, 'Auskunft (Art. 15)');
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page.locator('.verdict .headline')).toContainText('Antwort fällig bis');
 	await expect(page.locator('.verdict .notes')).toContainText('Auskunft (Art. 15)');
 
@@ -188,7 +188,7 @@ test('Betroffenenanfrage: reply deadline on Fristen and closing as answered', as
 	await page.getByRole('button', { name: 'Bearbeiten' }).click();
 	await page.getByLabel('Durchgeführte Maßnahmen').fill('Auskunft mit Kopie erteilt');
 	await pickDate(page, 'Antwort versandt am', berlinInput(new Date()));
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page.locator('.verdict .headline')).toHaveText('Fristgerecht beantwortet.');
 	await step(page, 'Als beantwortet abschließen');
 	await expect(page.locator('[aria-current="step"]')).toHaveText('Beantwortet');
@@ -208,7 +208,7 @@ test('AVV-Prüfung reports a missing clause; a training refresher appears on Fri
 		await page.locator(`input[name="field-${id}"][value="true"]`).check();
 	}
 	await page.locator('input[name="field-lit_g"][value="false"]').check();
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page.locator('.verdict .headline')).toHaveText(
 		'Vertrag erfüllt Art. 28 nicht vollständig.'
 	);
@@ -219,7 +219,7 @@ test('AVV-Prüfung reports a missing clause; a training refresher appears on Fri
 	await page.getByLabel('Titel').fill(training);
 	await pickDate(page, 'Datum', '2026-01-15');
 	await page.getByLabel('Wiederholung nach').fill('12');
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page.locator('.verdict .headline')).toHaveText('Schulung ohne Nachweis.');
 
 	await page.getByRole('link', { name: 'Fristen' }).click();
@@ -257,7 +257,7 @@ test('DSFA: a high residual risk blocks sign-off until the authority is consulte
 	await choose(page.locator('#field-vertraulichkeit_s'), '4');
 	await page.locator('#field-vertraulichkeit_massnahmen').fill('Verschlüsselung');
 	await page.getByLabel('Entscheidung des Verantwortlichen').fill('Freigabe unter Auflagen');
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 
 	await expect(page.locator('.verdict .headline')).toHaveText(
 		'Hohes Restrisiko: Aufsichtsbehörde vorher konsultieren.'
@@ -277,7 +277,7 @@ test('dialogs: archiving needs the typed word, Esc cancels, citations explain th
 	await page.getByLabel('Bezeichnung').fill(title);
 	await pickDate(page, 'Kenntnis am', berlinInput(new Date()));
 	await page.getByLabel('Was ist geschehen?').fill('Test');
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page).toHaveURL(/eintrag=/);
 
 	const citation = page.locator('.citation-link').first();

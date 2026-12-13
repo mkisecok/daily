@@ -150,11 +150,13 @@ function coerce(field: FieldDef, raw: unknown): { value: FieldValue; error?: Fie
 /**
  * validates and normalises input for a tool's records. Unknown keys are
  * dropped; every field of the definition is present in `data` (null when
- * empty). Used by both stores and re-run on the server.
+ * empty). Used by both stores and re-run on the server. A draft may leave
+ * required fields empty; malformed values are still refused.
  */
 export function validateRecord(
 	definition: RecordToolDefinition,
-	input: Record<string, unknown>
+	input: Record<string, unknown>,
+	{ draft = false }: { draft?: boolean } = {}
 ): { data: RecordData; errors: ValidationErrors } {
 	const data: RecordData = {};
 	const errors: ValidationErrors = {};
@@ -162,7 +164,7 @@ export function validateRecord(
 		const { value, error } = coerce(field, input[field.id]);
 		data[field.id] = value;
 		if (error) errors[field.id] = error;
-		else if (field.required && isEmpty(value)) errors[field.id] = 'required';
+		else if (!draft && field.required && isEmpty(value)) errors[field.id] = 'required';
 	}
 	return { data, errors };
 }

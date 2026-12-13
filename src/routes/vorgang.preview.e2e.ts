@@ -13,7 +13,7 @@ test('preview: a matter gets a running number, its advice, a next step and linke
 	await choose(page.locator('#field-umsetzung'), 'nicht_gefolgt');
 	await page.locator('#field-naechster_schritt').fill('Lageplan anfordern');
 	await pickDate(page, 'Bis wann', '2026-11-16');
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page).toHaveURL(/eintrag=/);
 	const matter = page.url();
 
@@ -25,7 +25,7 @@ test('preview: a matter gets a running number, its advice, a next step and linke
 	await page.goto('werkzeuge/bestandsaufnahme/eintraege/?neu=1', { waitUntil: 'networkidle' });
 	await page.locator('#field-organisation').fill('Lager Nord');
 	await choose(page.locator('#field-vorgang'), { label: 'Videoüberwachung Lager' });
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page).toHaveURL(/eintrag=/);
 
 	await page.goto(matter, { waitUntil: 'networkidle' });

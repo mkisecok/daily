@@ -132,7 +132,9 @@ export const records = pgTable(
 		updatedBy: uuid('updated_by').references(() => users.id, { onDelete: 'set null' }),
 		createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 		updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
-		archivedAt: timestamp('archived_at', { withTimezone: true })
+		archivedAt: timestamp('archived_at', { withTimezone: true }),
+		/** saved before its required fields were filled; the next complete save clears it */
+		draft: boolean('draft').notNull().default(false)
 	},
 	(table) => [
 		index('records_org_tool_idx').on(table.organisationId, table.toolSlug, table.updatedAt)

@@ -142,6 +142,34 @@ describe('browser store', () => {
 		expect(detail?.events[2]).toMatchObject({ fromState: 'open', toState: 'review' });
 	});
 
+	it('saves a draft without its required fields and completes it on a normal save', async () => {
+		const store = browserStore();
+		const draft = await store.create('test-register', { due: '2026-12-01' }, { draft: true });
+		if (!draft.ok) throw new Error('draft failed');
+		expect(draft.value).toMatchObject({ draft: true, title: '—' });
+		const id = draft.value.id;
+		// malformed values are refused even in a draft
+		expect(await store.update(id, { due: '2026-02-31' }, 1, { draft: true })).toMatchObject({
+			error: 'invalid',
+			errors: { due: 'invalid' }
+		});
+		expect((await store.deadlines()).map((d) => d.recordId)).toEqual([id]);
+		expect(await store.transition(id, 'review', 1)).toEqual({ ok: false, error: 'not-allowed' });
+		// completing needs the required fields
+		expect(await store.update(id, { due: '2026-12-01' }, 1)).toMatchObject({
+			error: 'invalid',
+			errors: { name: 'required' }
+		});
+		const done = await store.update(id, { name: 'Fertig', due: '2026-12-01' }, 1);
+		expect(done.ok && done.value.draft).toBeUndefined();
+		expect(done).toMatchObject({ ok: true, value: { title: 'Fertig', version: 2 } });
+		// a complete entry never turns back into a draft
+		expect(await store.update(id, { name: 'Fertig' }, 2, { draft: true })).toEqual({
+			ok: false,
+			error: 'not-allowed'
+		});
+	});
+
 	it('lists open deadlines across records and drops archived ones', async () => {
 		const store = browserStore();
 		const a = await store.create('test-register', { name: 'A', due: '2026-10-30' });

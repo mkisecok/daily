@@ -7,7 +7,8 @@
 	again after a reload. Forms of three or more sections get an index of
 	their sections with how far each is filled, beside the form on wide
 	screens and in the save bar on narrow ones; the save bar stays at the
-	bottom of the window. An `assist` snippet, such as reading a contract or
+	bottom of the window. With `ondraft`, a form whose required fields are
+	still open can be saved as a draft. An `assist` snippet, such as reading a contract or
 	drafting a letter with AI, sits above the sections, sees the current input
 	and may fill fields through `apply`.
 -->
@@ -47,6 +48,7 @@
 		draftKey,
 		version,
 		onsave,
+		ondraft,
 		oncancel,
 		assist
 	}: {
@@ -64,6 +66,8 @@
 		version?: number;
 		/** `values` is the raw form state, for keeping the input after a conflict */
 		onsave: (input: Record<string, unknown>, values: FormValues) => void | Promise<void>;
+		/** saves the input as a draft, without the required fields; offered while some are open */
+		ondraft?: (input: Record<string, unknown>, values: FormValues) => void | Promise<void>;
 		oncancel: () => void;
 		/**
 		 * a helper above the sections; `apply` sets fields as if typed, nothing is
@@ -245,14 +249,18 @@
 		}
 	}
 
-	async function submit(event: SubmitEvent) {
-		event.preventDefault();
+	async function send(action: NonNullable<typeof ondraft>) {
 		leaving = true;
 		try {
-			await onsave(fromInputs(definition, values), $state.snapshot(values));
+			await action(fromInputs(definition, values), $state.snapshot(values));
 		} finally {
 			leaving = false;
 		}
+	}
+
+	function submit(event: SubmitEvent) {
+		event.preventDefault();
+		return send(onsave);
 	}
 </script>
 
@@ -348,6 +356,11 @@
 				</p>
 				{#if showIndex}
 					<SectionIndex items={indexItems} {tracker} placement="menu" />
+				{/if}
+				{#if ondraft && totals.required > 0}
+					<button type="button" class="quiet as-draft" disabled={busy} onclick={() => send(ondraft)}
+						>{m.records_save_draft()}</button
+					>
 				{/if}
 				<button type="submit" disabled={busy}>{m.records_save()}</button>
 				<button type="button" class="quiet" onclick={cancel} disabled={busy}>
@@ -511,13 +524,18 @@
 			}
 		}
 
-		/* phones: sections, save and cancel in one row; the counts move into the menu */
+		/* phones: sections, save and cancel in one row, saving as a draft below; the counts move into the menu */
 		@media (max-width: 40rem) {
-			flex-wrap: nowrap;
+			flex-wrap: wrap;
 			gap: 0.5rem;
 
 			& > button {
 				flex: 0 0 auto;
+			}
+
+			& > .as-draft {
+				flex: 1 1 100%;
+				order: 1;
 			}
 
 			& .progress {

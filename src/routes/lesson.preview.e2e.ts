@@ -73,7 +73,7 @@ test('preview: a session of a training module is recorded as a pre-filled Schulu
 	await expect(page.locator('#field-titel')).toHaveValue('Datenpannen erkennen und melden');
 	await expect(page.locator('#field-zielgruppe')).toHaveValue('Alle Beschäftigten');
 	await expect(page.locator('#field-notizen')).toHaveValue(/Stand 1, mit 4 Wiederholungsfragen/);
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page).toHaveURL(/eintrag=/);
 	await expect(page.locator('.record-view')).toContainText('Datenpannen erkennen und melden');
 	await expect(page.locator('.record-view')).toContainText('Präsenz');
@@ -98,7 +98,7 @@ test('preview: the organisation details fill the module once entered', async ({ 
 	await expect(page).toHaveURL(/organisation\/?\?fuer=schulung-datenpanne/);
 	await page.locator('#field-meldeweg').fill('datenpanne@beispiel.de oder Telefon 0711 123-99');
 	await page.locator('#field-dsb').fill('Dr. Petra Schmidt, dsb@beispiel.de');
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page.locator('.notice')).toContainText('Gespeichert.');
 	await page.getByRole('link', { name: 'Zurück zur Schulung →' }).click();
 

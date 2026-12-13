@@ -13,12 +13,17 @@ export const GET: RequestHandler = async ({ url, locals }) => {
 	return json(await store.list(tool, { archived: url.searchParams.get('archiviert') === '1' }));
 };
 
-/** `POST /api/records` with `{ tool, data }` */
+/** `POST /api/records` with `{ tool, data, draft? }` */
 export const POST: RequestHandler = async ({ request, locals }) => {
 	const body = await readBody(request);
 	if (typeof body.tool !== 'string') error(400, 'tool missing');
 	const data = body.data;
 	if (!data || typeof data !== 'object' || Array.isArray(data)) error(400, 'data missing');
 	const store = await storeFor(locals);
-	return respond(await store.create(body.tool, data as Record<string, unknown>), true);
+	return respond(
+		await store.create(body.tool, data as Record<string, unknown>, {
+			draft: body.draft === true
+		}),
+		true
+	);
 };

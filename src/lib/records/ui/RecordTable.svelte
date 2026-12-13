@@ -95,7 +95,11 @@
 		<tbody>
 			{#each records as record (record.id)}
 				<tr>
-					<th scope="row"><a href={resolve(hrefFor(record))}>{record.title}</a></th>
+					<th scope="row"
+						><a href={resolve(hrefFor(record))}>{record.title}</a>{#if record.draft}<span
+								class="draft">{m.records_draft()}</span
+							>{/if}</th
+					>
 					{#each columns as column (column.id)}
 						<td data-label={text(column.label)}
 							>{formatValue(column, record.data[column.id], locale, titles) || '—'}</td
@@ -159,6 +163,14 @@
 
 		& tbody th a {
 			color: var(--ink);
+		}
+
+		/* quiet: a draft is work in progress, not a warning */
+		& .draft {
+			margin-left: 0.5rem;
+			font-size: 12px;
+			font-weight: 400;
+			color: var(--ink3);
 		}
 
 		& .date {

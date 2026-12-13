@@ -40,7 +40,7 @@ test('preview: notes stay in the browser and reports read the browser records', 
 	await page.getByLabel('Bezeichnung').fill('Vorschau-Panne');
 	await pickDate(page, 'Kenntnis am', '2026-10-14T09:00');
 	await page.getByLabel('Was ist geschehen?').fill('Test');
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page).toHaveURL(/eintrag=/);
 
 	await page.goto('berichte/?art=datenschutz&von=2026-01-01&bis=2026-12-31');
@@ -122,7 +122,7 @@ test('preview: cards keep to the three card sizes', async ({ page }) => {
 
 test('preview: every table on screen uses the shared table style', async ({ page }) => {
 	await page.goto('werkzeuge/vvt/eintraege/?neu=1&beispiel=1', { waitUntil: 'networkidle' });
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page).toHaveURL(/eintrag=/);
 	for (const path of ['werkzeuge/vvt/eintraege/', 'datenschutz/']) {
 		await page.goto(path, { waitUntil: 'networkidle' });
@@ -242,7 +242,7 @@ test('preview: the calendar fills a date field and the record keeps it', async (
 	const iso = await day.getAttribute('data-value');
 	await day.click();
 	await expect(field.locator('[data-segment="day"]')).toHaveText('15');
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page).toHaveURL(/eintrag=/);
 	const [year, month] = (iso ?? '').split('-');
 	await expect(page.locator('.record-view')).toContainText(`15.${month}.${year}`);
@@ -291,7 +291,7 @@ test('preview: clearing a reference field removes the link when saved', async ({
 	await page.getByLabel('Gegenstand und Umfang').fill('Personal');
 	await chip(page, 'DSGVO');
 	await pickDate(page, 'Geplant am', '2026-11-10');
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page).toHaveURL(/eintrag=/);
 
 	await page.goto('werkzeuge/feststellungen/eintraege/?neu=1');
@@ -300,13 +300,13 @@ test('preview: clearing a reference field removes the link when saved', async ({
 	await choose(page.locator('#field-kategorie'), 'gering');
 	await page.getByLabel('Sachverhalt').fill('Test');
 	await pickDate(page, 'Umsetzen bis', '2026-12-15');
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page.locator('.record-view')).toContainText('Vorschau-Audit');
 
 	await page.getByRole('button', { name: 'Bearbeiten' }).click();
 	await page.locator('#field-audit').fill('');
 	await page.getByLabel('Sachverhalt').click();
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page.locator('.record-view')).not.toContainText('Vorschau-Audit');
 });
 
@@ -443,7 +443,7 @@ test('preview: the sidebar counter follows saves and clearing without navigation
 	await page.getByLabel('Bezeichnung').fill('Zählertest');
 	await pickDate(page, 'Kenntnis am', today);
 	await page.getByLabel('Was ist geschehen?').fill('Test');
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(counter).toHaveText('1');
 
 	await page.getByRole('link', { name: 'Zur Übersicht' }).click();
@@ -790,7 +790,7 @@ test('preview: a tool and its result show the law they are based on', async ({ p
 	await page.goto('werkzeuge/hinweisgebersystem/eintraege/?neu=1&beispiel=1', {
 		waitUntil: 'networkidle'
 	});
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page.locator('.verdict .rechtsstand')).toContainText(
 		'DSGVO in der Fassung vom 04.05.2016'
 	);

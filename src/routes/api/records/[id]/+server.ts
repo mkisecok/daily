@@ -10,13 +10,17 @@ export const GET: RequestHandler = async ({ params, locals }) => {
 	return json(detail);
 };
 
-/** `PUT` with `{ data, expectedVersion }`; 409 with the current record on conflict */
+/** `PUT` with `{ data, expectedVersion, draft? }`; 409 with the current record on conflict */
 export const PUT: RequestHandler = async ({ params, request, locals }) => {
 	const body = await readBody(request);
 	const data = body.data;
 	if (!data || typeof data !== 'object' || Array.isArray(data)) error(400, 'data missing');
 	const store = await storeFor(locals);
-	return respond(await store.update(params.id, data as Record<string, unknown>, readVersion(body)));
+	return respond(
+		await store.update(params.id, data as Record<string, unknown>, readVersion(body), {
+			draft: body.draft === true
+		})
+	);
 };
 
 /** archives the record; records are never deleted (Art. 5(2) DSGVO) */

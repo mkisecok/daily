@@ -4,7 +4,7 @@ import { expect, test, type Page } from '@playwright/test';
 async function createTopic(page: Page, title: string) {
 	await page.goto('werkzeuge/pruefkatalog/eintraege/?neu=1');
 	await page.getByLabel('Prüfthema').fill(title);
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page.getByRole('heading', { level: 2, name: title })).toBeVisible();
 }
 
@@ -85,16 +85,16 @@ test('preview: a version conflict keeps the input', async ({ page, context }) =>
 	await other.goto(url);
 	await other.getByRole('button', { name: 'Bearbeiten' }).click();
 	await other.getByLabel('Prüfthema').fill('Thema aus dem anderen Tab');
-	await other.getByRole('button', { name: 'Speichern' }).click();
+	await other.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(other.getByRole('status')).toHaveText('Gespeichert.');
 	await other.close();
 
 	await page.getByLabel('Prüfthema').fill('Meine Fassung');
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page.getByRole('alert')).toContainText('inzwischen geändert');
 	await expect(page.getByLabel('Prüfthema')).toHaveValue('Meine Fassung');
 
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page.getByRole('heading', { level: 2, name: 'Meine Fassung' })).toBeVisible();
 	await expect(page.locator('.history')).toContainText('Thema aus dem anderen Tab');
 });

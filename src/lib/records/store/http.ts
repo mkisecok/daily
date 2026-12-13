@@ -47,8 +47,14 @@ export function createHttpStore(urls: HttpUrls, fetchFn: typeof fetch = fetch): 
 			return (await response.json()) as RecordDetail;
 		},
 
-		create: (tool, data) => call(urls.records, 'POST', { tool, data }),
-		update: (id, data, expectedVersion) => call(urls.record(id), 'PUT', { data, expectedVersion }),
+		create: (tool, data, options) =>
+			call(urls.records, 'POST', { tool, data, ...(options?.draft ? { draft: true } : {}) }),
+		update: (id, data, expectedVersion, options) =>
+			call(urls.record(id), 'PUT', {
+				data,
+				expectedVersion,
+				...(options?.draft ? { draft: true } : {})
+			}),
 		transition: (id, to, expectedVersion) =>
 			call(`${urls.record(id)}/transition`, 'POST', { to, expectedVersion }),
 		attachAssessment: (id, field, answers, expectedVersion) =>

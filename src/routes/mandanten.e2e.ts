@@ -30,7 +30,7 @@ test('client organisations keep records apart and the sidebar names the workspac
 	await page.getByLabel('Zweck und Einsatzbereich').fill('Nur beim Mandanten');
 	await choose(page.getByLabel('Rolle der Organisation'), 'betreiber');
 	await choose(page.locator('#field-status'), 'geplant');
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page).toHaveURL(/eintrag=/);
 
 	await page.goto('/mandanten');

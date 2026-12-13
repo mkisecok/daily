@@ -46,13 +46,13 @@ for (const register of registers) {
 
 		await page.goto(`werkzeuge/${register.slug}/eintraege/?neu=1`);
 		await register.fill(page, title);
-		await page.getByRole('button', { name: 'Speichern' }).click();
+		await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 		await expect(page).toHaveURL(/eintrag=/);
 		await expect(page.getByRole('heading', { level: 2, name: title })).toBeVisible();
 
 		await page.getByRole('button', { name: 'Bearbeiten' }).click();
 		await page.getByLabel(register.titleLabel, { exact: true }).fill(renamed);
-		await page.getByRole('button', { name: 'Speichern' }).click();
+		await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 		await expect(page.getByRole('heading', { level: 2, name: renamed })).toBeVisible();
 
 		await page.goto(`werkzeuge/${register.slug}/eintraege/`);

@@ -124,7 +124,7 @@ test('preview: the printed register fills in the controller and lists what links
 	await page.goto('organisation/', { waitUntil: 'networkidle' });
 	await page.locator('#field-anschrift').fill('Musterstraße 1, 70173 Stuttgart');
 	await page.locator('#field-dsb').fill('Dr. Petra Schmidt, dsb@beispiel.de');
-	await page.getByRole('button', { name: 'Speichern' }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
 	await expect(page.locator('.notice')).toContainText('Gespeichert.');
 
 	await page.goto('werkzeuge/vvt/eintraege/', { waitUntil: 'networkidle' });

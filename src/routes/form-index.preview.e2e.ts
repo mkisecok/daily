@@ -18,7 +18,7 @@ test('preview: a long form has a section index and a save bar that stays in view
 	await expect(page.locator('.save-bar .required')).toBeHidden();
 
 	// the save bar is reachable without scrolling to the end of a form with over 90 fields
-	await expect(page.getByRole('button', { name: 'Speichern' })).toBeInViewport();
+	await expect(page.getByRole('button', { name: 'Speichern', exact: true })).toBeInViewport();
 
 	await items.nth(4).click();
 	await expect(items.nth(4)).toHaveAttribute('aria-current', 'location');
@@ -46,7 +46,7 @@ test('preview: a form of two sections has its index too', async ({ page }) => {
 	await page.goto('werkzeuge/auditbericht/eintraege/?neu=1', { waitUntil: 'networkidle' });
 	const index = page.getByRole('navigation', { name: 'Abschnitte' });
 	await expect(index.getByRole('button')).toHaveText([/Bericht/, /Verteilung und Freigabe/]);
-	await expect(page.getByRole('button', { name: 'Speichern' })).toBeInViewport();
+	await expect(page.getByRole('button', { name: 'Speichern', exact: true })).toBeInViewport();
 });
 
 test('preview: a questionnaire has an index of its sections with the answers counted', async ({
