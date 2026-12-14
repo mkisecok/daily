@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { RecordData } from '../../records/types.js';
-import { validateRecord } from '../../records/validate.js';
+import { fieldById, validateRecord } from '../../records/validate.js';
 import { definition, engine, TEMPLATES } from './engine.js';
 import { questionId } from './definition.js';
 
@@ -165,5 +165,16 @@ describe('Prüfkatalog', () => {
 		expect(result.notes).toEqual([]);
 		expect(result.explanation.de).toContain('Vorlage wählen');
 		expect(result.citations!.map((c) => c.law)).toEqual(['ISO 19011', 'ISO 27001']);
+	});
+});
+
+describe('the retired TOM template', () => {
+	it('is no longer offered, but checklists that chose it keep it', () => {
+		const field = fieldById(definition, 'vorlage');
+		const tom = field?.type === 'select' ? field.options.find((o) => o.value === 'tom') : undefined;
+		expect(tom?.retired).toBe(true);
+		const kept = validateRecord(definition, { titel: 'Alt', vorlage: 'tom' }, { draft: true });
+		expect(kept.errors).toEqual({});
+		expect(kept.data.vorlage).toBe('tom');
 	});
 });
