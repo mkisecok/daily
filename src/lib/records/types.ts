@@ -111,6 +111,12 @@ export type RecordToolDefinition = {
 	 * its audit and the audit's findings.
 	 */
 	composes?: string[];
+	/**
+	 * tools whose new entries can be started from an entry of this one,
+	 * already pointing to it, e.g. the checklist and findings of an audit.
+	 * Each must have a reference field to this tool.
+	 */
+	follows?: string[];
 	/** a text field a new entry gets the next running number in, e.g. "2026-11-007" */
 	numbering?: string;
 	/** a filled-in fictional entry the new form can start from ("Beispiel laden") */

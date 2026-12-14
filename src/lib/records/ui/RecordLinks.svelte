@@ -1,7 +1,8 @@
 <!--
 	@component
 	Records of other tools that point to this one, e.g. the findings of an
-	audit, grouped by tool and linked.
+	audit, grouped by tool and linked; below them, the tools whose new entry
+	can start from this one, already pointing to it.
 -->
 <script lang="ts">
 	import { resolve } from '$app/paths';
@@ -10,15 +11,19 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { text } from '#lib/tools/i18n.js';
 	import { stateLabel } from '../format.js';
+	import type { Localized } from '#lib/tools/types.js';
 	import type { Backlinks } from '../links.js';
 
 	let {
 		backlinks,
-		hrefFor
+		hrefFor,
+		follows = []
 	}: {
 		backlinks: Backlinks;
 		/** route path to a record of a tool; resolved here */
 		hrefFor: (tool: string, id: string) => RoutePath;
+		/** new entries that can start from this one: tool name and route path */
+		follows?: { name: Localized; href: RoutePath }[];
 	} = $props();
 
 	const locale = getLocale();
@@ -41,6 +46,16 @@
 			{/each}
 		</ul>
 	{/each}
+	{#if follows.length > 0}
+		<div class="follows">
+			<span id="follows-label">{m.records_follows()}</span>
+			<ul aria-labelledby="follows-label">
+				{#each follows as follow (follow.href)}
+					<li><a href={resolve(follow.href)}>{text(follow.name)}</a></li>
+				{/each}
+			</ul>
+		</div>
+	{/if}
 </section>
 
 <style>
@@ -71,6 +86,25 @@
 			border-bottom: 1px solid var(--rule2);
 
 			&:last-child {
+				border-bottom: 0;
+			}
+		}
+
+		& .follows {
+			margin-top: 1rem;
+			color: var(--ink2);
+			font-size: 15px;
+
+			& ul {
+				display: flex;
+				flex-wrap: wrap;
+				gap: 0 1.25rem;
+				margin-top: 0.25rem;
+			}
+
+			& li {
+				min-height: 44px;
+				padding: 0;
 				border-bottom: 0;
 			}
 		}

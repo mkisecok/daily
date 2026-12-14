@@ -418,7 +418,7 @@ export const definition: RecordToolDefinition = {
 					id: 'internes_audit',
 					type: 'reference',
 					tool: 'auditprogramm',
-					label: L('Internes Audit (Auditprogramm)', 'Internal audit (audit programme)')
+					label: L('Zugehöriges Audit im Auditprogramm', 'Related audit in the audit programme')
 				}
 			]
 		},

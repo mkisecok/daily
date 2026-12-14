@@ -704,8 +704,17 @@
 					preview={data.preview}
 				/>
 
-				{#if data.backlinks.length > 0}
-					<RecordLinks backlinks={data.backlinks} hrefFor={referenceHref} />
+				{#if data.backlinks.length > 0 || data.follows.length > 0}
+					<RecordLinks
+						backlinks={data.backlinks}
+						hrefFor={referenceHref}
+						follows={data.follows.map((f) => ({
+							name: f.name,
+							href: localized(
+								`/werkzeuge/${f.tool}/eintraege?neu=1&bezug=${f.field}:${detail.record.id}`
+							)
+						}))}
+					/>
 				{/if}
 
 				<RecordHistory definition={data.definition} events={detail.events} titles={data.titles} />

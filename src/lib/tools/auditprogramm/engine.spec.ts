@@ -3,6 +3,7 @@ import type { RecordData } from '../../records/types.js';
 import { validateRecord } from '../../records/validate.js';
 import { applyTransition } from '../../records/workflow.js';
 import { definition, engine } from './engine.js';
+import { getRecordTool } from '../registry.js';
 
 function view(data: RecordData, state = 'geplant') {
 	return { state, data: validateRecord(definition, data).data };
@@ -93,5 +94,17 @@ describe('Auditprogramm', () => {
 				.join()
 		).not.toContain('6.4.10');
 		expect(notes({ ...audit, form: 'remote' })).toContain('Anhang A.16');
+	});
+});
+
+describe('entries that follow on from an audit', () => {
+	it('each point back to the audit', () => {
+		for (const slug of definition.follows ?? []) {
+			const next = getRecordTool(slug);
+			const back = next?.definition.sections
+				.flatMap((section) => section.fields)
+				.some((field) => field.type === 'reference' && field.tool === 'auditprogramm');
+			expect(back, slug).toBe(true);
+		}
 	});
 });

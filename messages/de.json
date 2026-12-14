@@ -406,6 +406,7 @@
 	"org_ai_owner_only": "Nur Inhaber der Organisation können das ändern.",
 	"records_print_organisation": "Verantwortlicher: {name}",
 	"records_links": "Verknüpfte Einträge",
+	"records_follows": "Neuen Eintrag zu diesem anlegen:",
 	"records_composed": "Grundlage des Berichts",
 	"normen_intro": "Die Texte von DSGVO, KI-Verordnung, Data Act, BDSG, TDDDG und BetrVG mit Querverweisen und den Werkzeugen, die eine Vorschrift zitieren. Verbindlich sind allein die im Amtsblatt der EU und im Bundesgesetzblatt veröffentlichten Fassungen.",
 	"normen_search": "In allen Gesetzen suchen",
