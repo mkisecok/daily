@@ -18,7 +18,7 @@ const allDone = (data: RecordData, blocks = BLOCKS): RecordData => ({
 	...Object.fromEntries(ids(data, blocks).map((id) => [id, 'ja']))
 });
 
-describe('Audit als geprüfte Stelle vorbereiten', () => {
+describe('Externes Audit vorbereiten', () => {
 	it('applies frame and follow-up always and the rest by scope', () => {
 		expect(ids({})).toHaveLength(6);
 		expect(ids({ umfang: ['iso27001'] })).toContain('i_soa');

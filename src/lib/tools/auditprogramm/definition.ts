@@ -21,8 +21,8 @@ export const definition: RecordToolDefinition = {
 	slug: 'auditprogramm',
 	version: 2,
 	intro: L(
-		'Ein Eintrag je Audit des Programms: Ziele, Umfang, Kriterien, Auditteam, Auditplan und Termine, nach DIN EN ISO 19011. Für Datenschutzaudits und KI-Audits, auch nach Kap. 9.2 von ISO 27001 und ISO 42001. Prüfkatalog, Feststellungen und Auditbericht verweisen auf das Audit und erscheinen hier als verknüpfte Einträge. Die Auswahl der Audits folgt dem Risiko; Auditoren dürfen ihre eigene Arbeit nicht prüfen.',
-		'One entry per audit of the programme: objectives, scope, criteria, audit team, audit plan and dates, following ISO 19011. For data protection audits and AI audits, including under clause 9.2 of ISO 27001 and ISO 42001. Checklist, findings and audit report refer to the audit and appear here as linked entries. Audits are selected by risk; auditors must not audit their own work.'
+		'Ein Eintrag je Audit des Programms: Ziele, Umfang, Kriterien, Auditteam, Auditplan und Termine, nach DIN EN ISO 19011. Für Datenschutzaudits und KI-Audits, auch nach Kap. 9.2 von ISO 27001 und ISO 42001. Prüfkatalog, Feststellungen und Auditbericht verweisen auf das Audit und erscheinen hier als verknüpfte Einträge. Die Auswahl der Audits folgt dem Risiko; Auditoren dürfen ihre eigene Arbeit nicht prüfen. Werden Sie selbst geprüft, etwa zur Zertifizierung oder von einem Kunden, hilft „Externes Audit vorbereiten“.',
+		'One entry per audit of the programme: objectives, scope, criteria, audit team, audit plan and dates, following ISO 19011. For data protection audits and AI audits, including under clause 9.2 of ISO 27001 and ISO 42001. Checklist, findings and audit report refer to the audit and appear here as linked entries. Audits are selected by risk; auditors must not audit their own work. When you are audited yourself, e.g. for certification or by a customer, use “Prepare for an external audit”.'
 	),
 	sources: [
 		{ law: 'ISO 19011', ref: 'Kap. 5, 6' },
@@ -31,6 +31,7 @@ export const definition: RecordToolDefinition = {
 		{ law: 'DSGVO', ref: 'Art. 39 Abs. 1 lit. b' }
 	],
 	titleField: 'titel',
+	follows: ['pruefkatalog', 'tom-pruefung', 'feststellungen', 'auditbericht', 'auditvorbereitung'],
 	sections: [
 		{
 			id: 'audit',

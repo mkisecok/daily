@@ -9,6 +9,7 @@ import type { Details } from '#lib/organisation/slots.js';
 import { getStore } from '#lib/records/store/index.js';
 import { TIME } from '#lib/time/tool.js';
 import type { Option, RecordData } from '#lib/records/types.js';
+import type { Localized } from '#lib/tools/types.js';
 import { fieldById } from '#lib/records/validate.js';
 import { getLocale } from '#lib/paraglide/runtime.js';
 import { lessonEntry, LESSON_REGISTER } from '#lib/tools/lesson-entry.js';
@@ -26,6 +27,20 @@ export const entries: EntryGenerator = () =>
 	tools
 		.filter((tool) => tool.status !== 'planned' && getRecordTool(tool.slug))
 		.map((tool) => ({ slug: tool.slug }));
+
+/** a tool whose new entry can start from this one, and the field that points back */
+export type Follow = { tool: string; name: Localized; field: string };
+
+/** the tools that follow on from an entry of `slug`, as its definition names them */
+function followsOf(slug: string, names: string[] = []): Follow[] {
+	return names.flatMap((name) => {
+		const next = getRecordTool(name);
+		const field = next?.definition.sections
+			.flatMap((section) => section.fields)
+			.find((f) => f.type === 'reference' && f.tool === slug);
+		return next && field ? [{ tool: name, name: next.manifest.name, field: field.id }] : [];
+	});
+}
 
 /** where a new entry starts from: nothing, a copy of another entry, or the tool's example */
 export type Start =
@@ -55,6 +70,7 @@ export const load: PageLoad = async ({ params, data, url, depends }) => {
 		titles: {} as Titles,
 		choices: {} as Record<string, Option[]>,
 		backlinks: [] as Backlinks,
+		follows: [] as Follow[],
 		composed: [] as Composed[],
 		/** the organisation's details, for a document that names its contacts */
 		details: {} as Details
@@ -101,6 +117,7 @@ export const load: PageLoad = async ({ params, data, url, depends }) => {
 			titles,
 			choices,
 			backlinks,
+			follows: followsOf(tool.slug, definition.follows),
 			composed: composed.filter((c): c is Composed => c !== null),
 			details: organisation.details
 		};

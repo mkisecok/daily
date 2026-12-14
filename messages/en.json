@@ -406,6 +406,7 @@
 	"org_ai_owner_only": "Only owners of the organisation can change this.",
 	"records_print_organisation": "Controller: {name}",
 	"records_links": "Linked entries",
+	"records_follows": "Start a new entry for this one:",
 	"records_composed": "Basis of the report",
 	"normen_intro": "The texts of the GDPR, the AI Act, the Data Act, the BDSG, the TDDDG and the BetrVG with cross-references and the tools that cite a provision. Only the versions published in the Official Journal of the EU and the Federal Law Gazette are authentic.",
 	"normen_search": "Search all laws",
