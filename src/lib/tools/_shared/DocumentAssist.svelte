@@ -15,7 +15,7 @@
 	import type { FormValues } from '#lib/records/ui/inputs.js';
 	import { formatValue } from '#lib/records/format.js';
 	import type { FieldValue } from '#lib/records/types.js';
-	import { fieldById } from '#lib/records/validate.js';
+	import { fieldById, isEmpty } from '#lib/records/validate.js';
 	import { text } from '#lib/tools/i18n.js';
 	import Icon from '#lib/ui/Icon.svelte';
 	import { noteId } from '../../records/checks.js';
@@ -24,6 +24,8 @@
 	import type { Suggestion } from './reading.js';
 
 	let { definition, apply, data }: AssistProps = $props();
+	/** ids of its own, since a form may carry more than one helper */
+	const uid = $props.id();
 
 	const reading = $derived(documentReadings[definition.slug]!);
 	/** the wording that differs by document */
@@ -45,6 +47,15 @@
 			short: m.tomp_ai_err_short,
 			long: m.tomp_ai_err_long,
 			unbacked: m.tomp_ai_unbacked
+		},
+		dsfa: {
+			title: m.dsfa_ai_title,
+			intro: m.dsfa_ai_intro,
+			choose: m.dsfa_ai_choose,
+			asking: m.dsfa_ai_asking,
+			short: m.dsfa_ai_err_short,
+			long: m.dsfa_ai_err_long,
+			unbacked: m.dsfa_ai_unbacked
 		},
 		pruefkatalog: {
 			title: m.pk_ai_title,
@@ -162,7 +173,10 @@
 			return;
 		}
 		const suggestions = read.flatMap((a) => a.suggestions);
-		chosen = Object.fromEntries(suggestions.map((s) => [s.field, s.backed]));
+		// a field already filled is not overwritten unless the user ticks it
+		chosen = Object.fromEntries(
+			suggestions.map((s) => [s.field, s.backed && isEmpty(data[s.field])])
+		);
 		phase = {
 			kind: 'review',
 			name,
@@ -229,8 +243,8 @@
 </script>
 
 {#if !reading.when || reading.when(data)}
-	<section class="assist card" aria-labelledby="assist-title">
-		<h2 id="assist-title"><Icon name="sparkles" size={18} /> {T.title()}</h2>
+	<section class="assist card" aria-labelledby="{uid}-title">
+		<h2 id="{uid}-title"><Icon name="sparkles" size={18} /> {T.title()}</h2>
 		<p class="measure">{T.intro()}</p>
 
 		{#if phase.kind === 'review'}
@@ -290,8 +304,8 @@
 				</label>
 			</div>
 			{#if reading.paste}
-				<label class="daily-label" for="assist-paste">{m.ki_ai_paste()}</label>
-				<textarea id="assist-paste" rows="4" bind:value={pasted}></textarea>
+				<label class="daily-label" for="{uid}-paste">{m.ki_ai_paste()}</label>
+				<textarea id="{uid}-paste" rows="4" bind:value={pasted}></textarea>
 				<div class="toolbar">
 					<button
 						type="button"

@@ -16,16 +16,17 @@ export type AssistProps = {
 };
 
 /**
- * an AI helper above a record form, by tool slug. Shown only when the
- * deployment has a model and the active organisation switched AI on.
+ * the AI helpers above a record form, by tool slug, in their order on the
+ * page. Shown only when the deployment has a model and the active
+ * organisation switched AI on.
  */
-export const recordAssists: Partial<Record<string, Component<AssistProps>>> = {
-	'avv-pruefung': DocumentAssist,
-	betroffenenanfrage: DraftAssist,
-	datenpanne: DraftAssist,
-	dsfa: DraftAssist,
-	feststellungen: DraftAssist,
-	'ki-register': DocumentAssist,
-	pruefkatalog: DocumentAssist,
-	'tom-pruefung': DocumentAssist
+export const recordAssists: Partial<Record<string, Component<AssistProps>[]>> = {
+	'avv-pruefung': [DocumentAssist],
+	betroffenenanfrage: [DraftAssist],
+	datenpanne: [DraftAssist],
+	dsfa: [DocumentAssist, DraftAssist],
+	feststellungen: [DraftAssist],
+	'ki-register': [DocumentAssist],
+	pruefkatalog: [DocumentAssist],
+	'tom-pruefung': [DocumentAssist]
 };

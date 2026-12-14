@@ -64,7 +64,7 @@
 	);
 	const Dashboard = $derived(recordDashboards[data.definition.slug]);
 	const Panel = $derived(recordPanels[data.definition.slug]);
-	const Assist = $derived(data.aiDrafts ? recordAssists[data.definition.slug] : undefined);
+	const Assists = $derived((data.aiDrafts && recordAssists[data.definition.slug]) || []);
 	// a register with a document of its own prints that instead of the Registerauszug
 	const RegisterPrint = $derived(registerPrints[data.definition.slug] ?? PrintRegister);
 	// an entry with a document of its own prints that instead of the Vorgangsblatt
@@ -328,9 +328,9 @@
 </script>
 
 {#snippet assist(apply: (patch: FormValues) => void, current: RecordData)}
-	{#if Assist}
+	{#each Assists as Assist, index (index)}
 		<Assist definition={data.definition} {apply} data={current} details={data.details} />
-	{/if}
+	{/each}
 {/snippet}
 
 <svelte:window
@@ -457,7 +457,7 @@
 			onsave={(input) => create(input)}
 			ondraft={(input) => create(input, true)}
 			oncancel={() => goto(resolve(listPath))}
-			assist={Assist ? assist : undefined}
+			assist={Assists.length > 0 ? assist : undefined}
 		/>
 	{/key}
 {:else if data.view === 'detail'}
@@ -582,7 +582,7 @@
 					version={record.version}
 					onsave={(input, values) => save(record, input, values)}
 					ondraft={record.draft ? (input, values) => save(record, input, values, true) : undefined}
-					assist={Assist ? assist : undefined}
+					assist={Assists.length > 0 ? assist : undefined}
 					oncancel={() => {
 						pendingDropped = record.id;
 						editing = false;

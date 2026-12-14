@@ -5,6 +5,7 @@ import * as avv from './avv-pruefung/contract.js';
 import * as kiRegister from './ki-register/reading.js';
 import * as evidence from './pruefkatalog/evidence.js';
 import * as annex from './tom-pruefung/annex.js';
+import * as dsfa from './dsfa/reading.js';
 
 /** what a document reading asks and how it reads the answer */
 export type Reading = {
@@ -88,5 +89,15 @@ export const documentReadings: Partial<Record<string, Reading>> = {
 		maxChars: annex.MAX_ANNEX_CHARS,
 		paste: true,
 		noteFor: annex.noteFor
+	},
+	dsfa: {
+		purpose: 'dsfa-document',
+		system: dsfa.SYSTEM,
+		pointsFor: dsfa.pointsFor,
+		variantsOf: () => dsfa.PART_IDS,
+		suggestionsFrom: dsfa.suggestionsFrom,
+		minChars: 300,
+		maxChars: dsfa.MAX_DSFA_CHARS,
+		paste: true
 	}
 };
