@@ -37,6 +37,15 @@
 			long: m.ki_ai_err_long,
 			unbacked: m.ki_ai_unbacked
 		},
+		'tom-pruefung': {
+			title: m.tomp_ai_title,
+			intro: m.tomp_ai_intro,
+			choose: m.tomp_ai_choose,
+			asking: m.tomp_ai_asking,
+			short: m.tomp_ai_err_short,
+			long: m.tomp_ai_err_long,
+			unbacked: m.tomp_ai_unbacked
+		},
 		pruefkatalog: {
 			title: m.pk_ai_title,
 			intro: m.pk_ai_intro,
@@ -71,6 +80,8 @@
 				file: boolean;
 				suggestions: Suggestion[];
 				replaced: number;
+				/** parts of the checklist that could not be read */
+				missed: number;
 		  }
 		| { kind: 'applied'; count: number };
 
@@ -105,29 +116,62 @@
 		await ask(document, name, true);
 	}
 
-	async function ask(document: string, name: string, file = false) {
-		phase = { kind: 'busy', text: T.asking() };
+	/** parts of a long checklist asked at once; the rest wait their turn */
+	const AT_ONCE = 3;
+
+	type Answer =
+		{ ok: true; suggestions: Suggestion[]; pseudonymised: number } | { ok: false; error?: string };
+
+	async function askPart(document: string, variant: string | undefined): Promise<Answer> {
 		try {
 			const response = await fetch('/api/ai/lesen', {
 				method: 'POST',
 				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify({
-					tool: definition.slug,
-					text: document,
-					variant: reading.variantOf?.(data)
-				})
+				body: JSON.stringify({ tool: definition.slug, text: document, variant })
 			});
 			const body = await response.json().catch(() => null);
-			if (!body?.ok) {
-				phase = { kind: 'error', text: errorText(body?.error) };
-				return;
-			}
-			const suggestions: Suggestion[] = body.suggestions;
-			chosen = Object.fromEntries(suggestions.map((s) => [s.field, s.backed]));
-			phase = { kind: 'review', name, file, suggestions, replaced: body.pseudonymised };
+			return body?.ok ? body : { ok: false, error: body?.error };
 		} catch {
-			phase = { kind: 'error', text: m.doc_ai_err_failed() };
+			return { ok: false };
 		}
+	}
+
+	/** reads the document against every part of the checklist and joins the suggestions */
+	async function ask(document: string, name: string, file = false) {
+		const parts = reading.variantsOf ? reading.variantsOf(data) : [undefined];
+		const total = parts.length;
+		let done = 0;
+		const progress = () =>
+			total > 1 ? `${T.asking()} ${m.doc_ai_progress({ done, total })}` : T.asking();
+		phase = { kind: 'busy', text: progress() };
+		const answers: Answer[] = [];
+		let next = 0;
+		async function worker() {
+			while (next < total) {
+				const index = next++;
+				answers[index] = await askPart(document, parts[index]);
+				done++;
+				phase = { kind: 'busy', text: progress() };
+			}
+		}
+		await Promise.all(Array.from({ length: Math.min(AT_ONCE, total) }, worker));
+		const read = answers.filter((a): a is Extract<Answer, { ok: true }> => a.ok);
+		if (read.length === 0) {
+			const failed = answers.find((a) => !a.ok);
+			phase = { kind: 'error', text: errorText(failed && !failed.ok ? failed.error : undefined) };
+			return;
+		}
+		const suggestions = read.flatMap((a) => a.suggestions);
+		chosen = Object.fromEntries(suggestions.map((s) => [s.field, s.backed]));
+		phase = {
+			kind: 'review',
+			name,
+			file,
+			suggestions,
+			// every part sends the same text, so its count of placeholders is the same
+			replaced: Math.max(...read.map((a) => a.pseudonymised)),
+			missed: total - read.length
+		};
 	}
 
 	function label(field: string) {
@@ -193,6 +237,7 @@
 			<p class="status" role="status">
 				{m.doc_ai_found({ count: phase.suggestions.length, name: phase.name })}
 				{#if phase.replaced > 0}{m.doc_ai_pseudonymised({ count: phase.replaced })}{/if}
+				{#if phase.missed > 0}{m.doc_ai_missed({ count: phase.missed })}{/if}
 			</p>
 			<ul class="suggestions">
 				{#each phase.suggestions as s (s.field)}
