@@ -17,13 +17,15 @@ export type Point = {
 	ask: string;
 	/** allowed values of a select or multiselect */
 	values?: string[];
+	/** a checklist point that may also be met in part: "teilweise" */
+	partial?: boolean;
 };
 
 export function questionsFor(points: Point[]): string {
 	return points
 		.map(
 			(p) =>
-				`${p.id}: ${p.ask}${p.values ? ` Values${p.kind === 'multiselect' ? ' (a list of any of)' : ''}: ${p.values.join(', ')}.` : ''}${p.kind === 'check' || p.kind === 'boolean' ? ' Values: ja, nein.' : ''}`
+				`${p.id}: ${p.ask}${p.values ? ` Values${p.kind === 'multiselect' ? ' (a list of any of)' : ''}: ${p.values.join(', ')}.` : ''}${p.kind === 'check' && p.partial ? ' Values: ja, teilweise, nein.' : p.kind === 'check' || p.kind === 'boolean' ? ' Values: ja, nein.' : ''}`
 		)
 		.join('\n');
 }
@@ -58,6 +60,7 @@ function formValue(point: Point, value: unknown): FormValue {
 	const v = typeof value === 'string' ? value.trim().toLowerCase() : value;
 	switch (point.kind) {
 		case 'check':
+			if (v === 'teilweise' && point.partial) return 'teilweise';
 			return v === 'ja' || v === true ? 'ja' : v === 'nein' || v === false ? 'nein' : null;
 		case 'boolean':
 			return v === 'ja' || v === true ? 'true' : v === 'nein' || v === false ? 'false' : null;

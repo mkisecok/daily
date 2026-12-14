@@ -116,3 +116,53 @@ describe('readDocument, with an AI system description', () => {
 		});
 	});
 });
+
+describe('readDocument, with evidence for a checklist', () => {
+	const evidence = documentReadings.pruefkatalog!;
+	const POLICY =
+		'Löschkonzept der Muster GmbH, Version 2, Stand 03/2026. ' +
+		'Kapitel 4: Personaldaten werden zehn Jahre nach Austritt gelöscht; die Löschläufe werden jährlich protokolliert. '.repeat(
+			3
+		);
+
+	it('asks the questions of the chosen template, and none without one', async () => {
+		let sent = '';
+		const fetchFn: typeof fetch = async (_url, init) => {
+			sent = String(init?.body);
+			return Response.json({
+				choices: [
+					{
+						message: {
+							content: JSON.stringify({
+								q_dsgvo_5: {
+									value: 'teilweise',
+									where: 'Kapitel 4',
+									quote: 'die Löschläufe werden jährlich protokolliert'
+								},
+								q_dsgvo_6: { value: 'nein', quote: null },
+								q_kivo_1: { value: 'ja', quote: 'die Löschläufe werden jährlich protokolliert' }
+							})
+						}
+					}
+				]
+			});
+		};
+		const deps = { db: fakeDb(true), config, fetchFn };
+		expect(await readDocument(deps, scope, evidence, POLICY)).toEqual({
+			ok: false,
+			error: 'no-questions'
+		});
+		const result = await readDocument(deps, scope, evidence, POLICY, 'dsgvo');
+		expect(sent).toContain('q_dsgvo_5: Is there a retention schedule');
+		expect(sent).toContain('Values: ja, teilweise, nein.');
+		expect(sent).not.toContain('q_kivo_1');
+		// a question of another template is dropped; silence is no evidence, so a bare "no" is not backed
+		expect(result).toMatchObject({
+			ok: true,
+			suggestions: [
+				{ field: 'q_dsgvo_5', value: 'teilweise', where: 'Kapitel 4', backed: true },
+				{ field: 'q_dsgvo_6', value: 'nein', backed: false }
+			]
+		});
+	});
+});
