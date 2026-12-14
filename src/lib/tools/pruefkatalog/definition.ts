@@ -8,7 +8,10 @@ const L = (de: string, en: string): Localized => ({ de, en });
  * question sets per audit topic, in Daily's own words. Standards are cited
  * by clause number only; their text is not reproduced.
  */
-export const TEMPLATES: Record<string, { label: Localized; questions: Localized[] }> = {
+export const TEMPLATES: Record<
+	string,
+	{ label: Localized; questions: Localized[]; retired?: boolean }
+> = {
 	dsgvo: {
 		label: L('DSGVO-Grundlagen', 'GDPR basics'),
 		questions: [
@@ -38,7 +41,9 @@ export const TEMPLATES: Record<string, { label: Localized; questions: Localized[
 			)
 		]
 	},
+	// the TOM-Prüfung asks this in depth; kept only for checklists that chose it
 	tom: {
+		retired: true,
 		label: L('Technische und organisatorische Maßnahmen', 'Technical and organisational measures'),
 		questions: [
 			L(
@@ -484,10 +489,14 @@ export const definition: RecordToolDefinition = {
 					id: 'vorlage',
 					type: 'select',
 					label: L('Vorlage', 'Template'),
-					options: Object.entries(TEMPLATES).map(([value, t]) => ({ value, label: t.label })),
+					options: Object.entries(TEMPLATES).map(([value, t]) => ({
+						value,
+						label: t.label,
+						retired: t.retired
+					})),
 					help: L(
-						'Eine Vorlage bringt die üblichen Fragen zum Thema mit; eigene Fragen darunter ergänzen.',
-						'A template brings the usual questions on the topic; add your own below.'
+						'Eine Vorlage bringt die üblichen Fragen zum Thema mit; eigene Fragen darunter ergänzen. Technische und organisatorische Maßnahmen prüft die TOM-Prüfung ausführlicher.',
+						'A template brings the usual questions on the topic; add your own below. Technical and organisational measures are reviewed in more depth by the TOM review.'
 					)
 				},
 				{ id: 'bereich', type: 'text', label: L('Geprüfter Bereich', 'Area audited') },

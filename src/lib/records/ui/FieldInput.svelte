@@ -37,6 +37,9 @@
 			undefined
 	);
 
+	/** the options to choose from: a retired one only where it is already chosen */
+	const offered = (options: Option[], chosen: string[]) =>
+		options.filter((o) => !o.retired || chosen.includes(o.value));
 	/** single-value controls work on strings; an empty one stands for no value */
 	const asText = () => (typeof value === 'string' ? value : value == null ? '' : String(value));
 	const setText = (next: string) => (value = next);
@@ -54,7 +57,10 @@
 		</span>
 		<Chips
 			bind:value={asList, setList}
-			items={field.options.map((o) => ({ value: o.value, label: text(o.label) }))}
+			items={offered(field.options, asList()).map((o) => ({
+				value: o.value,
+				label: text(o.label)
+			}))}
 			labelledBy="{id}-label"
 			{describedBy}
 		/>
@@ -112,7 +118,10 @@
 			<Select
 				{id}
 				bind:value={asText, setText}
-				items={field.options.map((o) => ({ value: o.value, label: text(o.label) }))}
+				items={offered(field.options, [asText()]).map((o) => ({
+					value: o.value,
+					label: text(o.label)
+				}))}
 				placeholder={m.records_select()}
 				{describedBy}
 				invalid={!!error}

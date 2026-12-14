@@ -8,7 +8,12 @@ import type {
 
 /* ---------- definitions (what a tool's records look like) ---------- */
 
-export type Option = { value: string; label: Localized };
+export type Option = {
+	value: string;
+	label: Localized;
+	/** no longer offered; kept so that entries which chose it still show it */
+	retired?: boolean;
+};
 
 type FieldBase = {
 	id: string;
