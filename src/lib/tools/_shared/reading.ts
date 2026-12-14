@@ -137,3 +137,15 @@ export function readSuggestions(
 	const order = (field: string) => points.findIndex((p) => p.id === field);
 	return out.sort((x, y) => order(x.field) - order(y.field));
 }
+
+/**
+ * the note of a checklist point taken over from a document: where it came
+ * from, the place and the quote, so the record and its history show the source
+ */
+export function sourceNote(suggestion: Suggestion, locale: string, source?: string): string {
+	const label = locale === 'en' ? 'AI suggestion' : 'KI-Vorschlag';
+	const from = source ? `${label} ${locale === 'en' ? 'from' : 'aus'} ${source}` : label;
+	const where = suggestion.where ? ` (${suggestion.where})` : '';
+	const quote = suggestion.quote ? `: „${suggestion.quote}“` : '';
+	return `${from}${where}${quote}`.slice(0, 1000);
+}

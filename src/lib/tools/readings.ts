@@ -4,6 +4,7 @@ import { isJoint } from './avv-pruefung/definition.js';
 import * as avv from './avv-pruefung/contract.js';
 import * as kiRegister from './ki-register/reading.js';
 import * as evidence from './pruefkatalog/evidence.js';
+import * as annex from './tom-pruefung/annex.js';
 
 /** what a document reading asks and how it reads the answer */
 export type Reading = {
@@ -11,12 +12,16 @@ export type Reading = {
 	purpose: string;
 	system: string;
 	/**
-	 * the questions; with `variantOf`, those of the variant the entry chose,
-	 * such as a checklist template, and null for an unknown one
+	 * the questions; with `variantsOf`, those of one variant, such as a
+	 * checklist template or a section of a long checklist, and null for an
+	 * unknown one
 	 */
 	pointsFor: (variant?: string) => Point[] | null;
-	/** the part of the entry the questions depend on */
-	variantOf?: (data: RecordData) => string | undefined;
+	/**
+	 * the variants a document is read against, one call each, so a long
+	 * checklist is asked in parts; one call without a variant when absent
+	 */
+	variantsOf?: (data: RecordData) => string[];
 	suggestionsFrom: (reply: string, document: string, points: Point[]) => Suggestion[] | null;
 	minChars: number;
 	maxChars: number;
@@ -60,7 +65,10 @@ export const documentReadings: Partial<Record<string, Reading>> = {
 		purpose: 'audit-evidence',
 		system: evidence.SYSTEM,
 		pointsFor: evidence.pointsFor,
-		variantOf: template,
+		variantsOf: (data) => {
+			const chosen = template(data);
+			return chosen ? [chosen] : [];
+		},
 		suggestionsFrom: evidence.suggestionsFrom,
 		minChars: 200,
 		maxChars: evidence.MAX_EVIDENCE_CHARS,
@@ -69,5 +77,16 @@ export const documentReadings: Partial<Record<string, Reading>> = {
 		evidenceField: 'nachweise',
 		// the questions come from the template, so there is nothing to ask before one is chosen
 		when: (data) => evidence.pointsFor(template(data)) !== null
+	},
+	'tom-pruefung': {
+		purpose: 'tom-annex',
+		system: annex.SYSTEM,
+		pointsFor: annex.pointsFor,
+		variantsOf: () => annex.PARTS,
+		suggestionsFrom: annex.suggestionsFrom,
+		minChars: 200,
+		maxChars: annex.MAX_ANNEX_CHARS,
+		paste: true,
+		noteFor: annex.noteFor
 	}
 };

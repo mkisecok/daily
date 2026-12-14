@@ -166,3 +166,49 @@ describe('readDocument, with evidence for a checklist', () => {
 		});
 	});
 });
+
+describe('readDocument, with a TOM annex', () => {
+	const tom = documentReadings['tom-pruefung']!;
+	const ANNEX =
+		'Anlage 2 zum AV-Vertrag: Technische und organisatorische Maßnahmen. ' +
+		'5.1 Der Zutritt zu den Serverräumen ist durch ein elektronisches Schließsystem mit Protokollierung gesichert. '.repeat(
+			3
+		);
+
+	it('asks the questions of one section only and drops answers to others', async () => {
+		let sent = '';
+		const fetchFn: typeof fetch = async (_url, init) => {
+			sent = String(init?.body);
+			return Response.json({
+				choices: [
+					{
+						message: {
+							content: JSON.stringify({
+								q_501_1: {
+									value: 'ja',
+									where: '5.1',
+									quote: 'elektronisches Schließsystem mit Protokollierung'
+								},
+								q_101_1: { value: 'ja', quote: 'elektronisches Schließsystem mit Protokollierung' }
+							})
+						}
+					}
+				]
+			});
+		};
+		const result = await readDocument(
+			{ db: fakeDb(true), config, fetchFn },
+			scope,
+			tom,
+			ANNEX,
+			'05'
+		);
+		expect(sent).toContain('q_501_1: 501.1 ');
+		expect(sent).not.toContain('q_101_1');
+		expect(result).toMatchObject({
+			ok: true,
+			suggestions: [{ field: 'q_501_1', value: 'ja', where: '5.1', backed: true }]
+		});
+		expect(result.ok && result.suggestions).toHaveLength(1);
+	});
+});

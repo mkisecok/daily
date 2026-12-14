@@ -17,7 +17,8 @@ describe('evidence for a checklist', () => {
 		const reading = documentReadings.pruefkatalog!;
 		expect(reading.when?.({ vorlage: null })).toBe(false);
 		expect(reading.when?.({ vorlage: 'kivo' })).toBe(true);
-		expect(reading.variantOf?.({ vorlage: 'kivo' })).toBe('kivo');
+		expect(reading.variantsOf?.({ vorlage: 'kivo' })).toEqual(['kivo']);
+		expect(reading.variantsOf?.({ vorlage: null })).toEqual([]);
 	});
 
 	it('notes the document, the place and the quote', () => {

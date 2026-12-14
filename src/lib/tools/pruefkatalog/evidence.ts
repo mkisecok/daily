@@ -6,6 +6,8 @@
  * without a quote is not backed and cannot be taken over.
  */
 import { readSuggestions, type Point, type Suggestion } from '../_shared/reading.js';
+
+export { sourceNote as noteFor } from '../_shared/reading.js';
 import { questionId, TEMPLATES } from './definition.js';
 
 export const SYSTEM = `You support an auditor in a data protection or AI audit. You read one document handed in as evidence and rate fixed audit questions only by what this document shows.
@@ -38,13 +40,4 @@ export function suggestionsFrom(
 	points: Point[]
 ): Suggestion[] | null {
 	return readSuggestions(points, reply, document, { negativeBacked: false });
-}
-
-/** the note of a question taken over: the document, the place and the quote */
-export function noteFor(suggestion: Suggestion, locale: string, source?: string): string {
-	const label = locale === 'en' ? 'AI suggestion from' : 'KI-Vorschlag aus';
-	const from = source ? `${label} ${source}` : label.replace(/ (from|aus)$/, '');
-	const where = suggestion.where ? ` (${suggestion.where})` : '';
-	const quote = suggestion.quote ? `: „${suggestion.quote}“` : '';
-	return `${from}${where}${quote}`.slice(0, 1000);
 }
