@@ -25,5 +25,6 @@ export const recordAssists: Partial<Record<string, Component<AssistProps>>> = {
 	datenpanne: DraftAssist,
 	dsfa: DraftAssist,
 	feststellungen: DraftAssist,
-	'ki-register': DocumentAssist
+	'ki-register': DocumentAssist,
+	pruefkatalog: DocumentAssist
 };

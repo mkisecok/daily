@@ -11,7 +11,7 @@ import type { RequestHandler } from './$types';
 export const prerender = false;
 
 /**
- * `POST /api/ai/lesen` with `{ tool, text }`: suggestions for a record form
+ * `POST /api/ai/lesen` with `{ tool, text, variant? }`: suggestions for a record form
  * from a document's text, such as a processor contract for the AVV check,
  * for the active organisation. 403 while AI is off for it; nothing is
  * stored here, the form saves what the user takes over.
@@ -28,7 +28,8 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 			{ db, config: ai },
 			{ organisationId: locals.organisation.id, userId: locals.user.id },
 			reading,
-			body.text
+			body.text,
+			typeof body.variant === 'string' ? body.variant : undefined
 		);
 		return json(result, { status: result.ok ? 200 : 422 });
 	} catch (cause) {

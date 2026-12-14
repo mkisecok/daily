@@ -1,7 +1,8 @@
 <!--
 	@component
 	Reads a document into a record form with AI: a processor contract into the
-	AVV check, a vendor's product description into the AI register. A file is
+	AVV check, a vendor's product description into the AI register, a piece of
+	evidence against the questions of a checklist's template. A file is
 	read in the browser; text can also be pasted where the tool allows it. The
 	server pseudonymises the text before the model sees it. Each suggestion
 	shows its section and the quote it rests on; only suggestions whose quote
@@ -25,24 +26,52 @@
 	let { definition, apply, data }: AssistProps = $props();
 
 	const reading = $derived(documentReadings[definition.slug]!);
-	const ki = $derived(definition.slug === 'ki-register');
 	/** the wording that differs by document */
-	const T = $derived({
-		title: ki ? m.ki_ai_title : m.avv_ai_title,
-		intro: ki ? m.ki_ai_intro : m.avv_ai_intro,
-		choose: ki ? m.ki_ai_choose : m.avv_ai_choose,
-		asking: ki ? m.ki_ai_asking : m.avv_ai_asking,
-		short: ki ? m.ki_ai_err_short : m.avv_ai_err_short,
-		long: ki ? m.ki_ai_err_long : m.avv_ai_err_long,
-		unbacked: ki ? m.ki_ai_unbacked : m.avv_ai_unbacked
-	});
+	const WORDING = {
+		'ki-register': {
+			title: m.ki_ai_title,
+			intro: m.ki_ai_intro,
+			choose: m.ki_ai_choose,
+			asking: m.ki_ai_asking,
+			short: m.ki_ai_err_short,
+			long: m.ki_ai_err_long,
+			unbacked: m.ki_ai_unbacked
+		},
+		pruefkatalog: {
+			title: m.pk_ai_title,
+			intro: m.pk_ai_intro,
+			choose: m.pk_ai_choose,
+			asking: m.pk_ai_asking,
+			short: m.pk_ai_err_short,
+			long: m.pk_ai_err_long,
+			unbacked: m.pk_ai_unbacked
+		}
+	};
+	const T = $derived(
+		WORDING[definition.slug as keyof typeof WORDING] ?? {
+			title: m.avv_ai_title,
+			intro: m.avv_ai_intro,
+			choose: m.avv_ai_choose,
+			asking: m.avv_ai_asking,
+			short: m.avv_ai_err_short,
+			long: m.avv_ai_err_long,
+			unbacked: m.avv_ai_unbacked
+		}
+	);
 	let pasted = $state('');
 
 	type Phase =
 		| { kind: 'idle' }
 		| { kind: 'busy'; text: string }
 		| { kind: 'error'; text: string }
-		| { kind: 'review'; name: string; suggestions: Suggestion[]; replaced: number }
+		| {
+				kind: 'review';
+				name: string;
+				/** a file was read, not pasted text: its name is listed as evidence */
+				file: boolean;
+				suggestions: Suggestion[];
+				replaced: number;
+		  }
 		| { kind: 'applied'; count: number };
 
 	let phase = $state<Phase>({ kind: 'idle' });
@@ -73,16 +102,20 @@
 			phase = { kind: 'error', text: m.doc_ai_err_file({ name }) };
 			return;
 		}
-		await ask(document, name);
+		await ask(document, name, true);
 	}
 
-	async function ask(document: string, name: string) {
+	async function ask(document: string, name: string, file = false) {
 		phase = { kind: 'busy', text: T.asking() };
 		try {
 			const response = await fetch('/api/ai/lesen', {
 				method: 'POST',
 				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify({ tool: definition.slug, text: document })
+				body: JSON.stringify({
+					tool: definition.slug,
+					text: document,
+					variant: reading.variantOf?.(data)
+				})
 			});
 			const body = await response.json().catch(() => null);
 			if (!body?.ok) {
@@ -91,7 +124,7 @@
 			}
 			const suggestions: Suggestion[] = body.suggestions;
 			chosen = Object.fromEntries(suggestions.map((s) => [s.field, s.backed]));
-			phase = { kind: 'review', name, suggestions, replaced: body.pseudonymised };
+			phase = { kind: 'review', name, file, suggestions, replaced: body.pseudonymised };
 		} catch {
 			phase = { kind: 'error', text: m.doc_ai_err_failed() };
 		}
@@ -124,13 +157,29 @@
 			patch[s.field] = s.value;
 			// the quote goes into the point's note, so the record and its history show the source
 			if (reading.noteFor && fieldById(definition, s.field)?.type === 'check') {
-				patch[noteId(s.field)] = reading.noteFor(s, getLocale());
+				// a note written before stays; the source follows it, on the one line a note has
+				const before = data[noteId(s.field)];
+				const note = reading.noteFor(s, getLocale(), phase.name);
+				patch[noteId(s.field)] =
+					typeof before === 'string' && before.trim() && !before.includes(note)
+						? `${before.trim()} · ${note}`
+						: note;
+			}
+		}
+		// a document read from a file joins the evidence of the entry, once
+		const listed = reading.evidenceField ? data[reading.evidenceField] : null;
+		if (reading.evidenceField && phase.file && Object.keys(patch).length > 0) {
+			const lines = typeof listed === 'string' && listed.trim() ? listed.split('\n') : [];
+			if (!lines.includes(phase.name)) {
+				patch[reading.evidenceField] = [...lines, phase.name].join('\n');
 			}
 		}
 		apply(patch);
 		phase = {
 			kind: 'applied',
-			count: Object.keys(patch).filter((id) => !id.endsWith('_notiz')).length
+			count: Object.keys(patch).filter(
+				(id) => !id.endsWith('_notiz') && id !== reading.evidenceField
+			).length
 		};
 	}
 </script>
