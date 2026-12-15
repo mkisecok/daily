@@ -2,18 +2,40 @@ import { dateAfterMonths, dayAt } from '../../records/deadlines.js';
 import type { DeadlineSpec, RecordEngine, RecordView } from '../../records/types.js';
 import { fieldById } from '../../records/validate.js';
 import type { LegalBasis, Localized, QuestionnaireResult, Reason } from '../types.js';
-import { definition } from './definition.js';
+import { definition, isPlanned } from './definition.js';
 
 const L = (de: string, en: string): Localized => ({ de, en });
 
 const topics = (record: RecordView): string[] =>
 	Array.isArray(record.data.themen) ? record.data.themen : [];
 
-/** the repetition: the training date plus the interval, at 9:00 German time */
+/** a start time as `hh:mm`, or null when the field holds something else */
+function startTime(value: unknown): string | null {
+	const match = typeof value === 'string' ? /^(\d{1,2})[:.](\d{2})$/.exec(value.trim()) : null;
+	if (!match || Number(match[1]) > 23 || Number(match[2]) > 59) return null;
+	return `${match[1].padStart(2, '0')}:${match[2]}`;
+}
+
+/**
+ * a planned session: its date and start time (9:00 when none is given);
+ * a held one: the training date plus the interval, at 9:00 German time
+ */
 function deadlines(record: RecordView): DeadlineSpec[] {
 	const date = record.data.datum;
+	if (typeof date !== 'string') return [];
+	if (isPlanned(record.data)) {
+		return [
+			{
+				kind: 'termin',
+				label: L('Schulung', 'Training session'),
+				dueAt: dayAt(date, startTime(record.data.uhrzeit) ?? undefined),
+				cite: { law: 'DSGVO', ref: 'Art. 39 Abs. 1 lit. b' }
+			}
+		];
+	}
+
 	const months = record.data.wiederholung_monate;
-	if (typeof date !== 'string' || typeof months !== 'number') return [];
+	if (typeof months !== 'number') return [];
 	return [
 		{
 			kind: 'wiederholung',
@@ -42,7 +64,10 @@ function aiLabel(id: string): Localized {
 	return option?.label ?? L(id, id);
 }
 
-function assess(record: RecordView): QuestionnaireResult {
+/** no evaluation for a planned session: evidence and content are judged once it was held */
+function assess(record: RecordView): QuestionnaireResult | null {
+	if (isPlanned(record.data)) return null;
+
 	const notes: Localized[] = [];
 	const reasons: Reason[] = [];
 	const citations: LegalBasis[] = [

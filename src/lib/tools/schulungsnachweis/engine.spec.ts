@@ -80,4 +80,44 @@ describe('Schulungsnachweis', () => {
 		expect(out.headline.de).toBe('Kompetenz für die Aufsicht nicht belegt.');
 		expect(out.reasons).toHaveLength(2);
 	});
+
+	describe('a planned session', () => {
+		const planned: RecordData = {
+			titel: 'Seminar Vertrieb',
+			datum: '2027-01-15',
+			status: 'geplant',
+			uhrzeit: '14:00',
+			module: ['schulung-anfragen', 'schulung-ki'],
+			wiederholung_monate: '12'
+		};
+
+		it('is a deadline at its date and start time, not a repetition', () => {
+			expect(engine.deadlines!(view(planned))).toEqual([
+				expect.objectContaining({ kind: 'termin', dueAt: '2027-01-15T13:00:00.000Z' })
+			]);
+		});
+
+		it('starts at 9:00 when the time is missing or not a time', () => {
+			for (const uhrzeit of ['', 'nachmittags', '25:00']) {
+				expect(engine.deadlines!(view({ ...planned, uhrzeit }))[0].dueAt, uhrzeit).toBe(
+					'2027-01-15T08:00:00.000Z'
+				);
+			}
+			expect(engine.deadlines!(view({ ...planned, uhrzeit: '9.30' }))[0].dueAt).toBe(
+				'2027-01-15T08:30:00.000Z'
+			);
+		});
+
+		it('is not evaluated until it was held', () => {
+			expect(engine.assess!(view(planned))).toBeNull();
+			expect(assess({ ...planned, status: 'gehalten', nachweis: 'liste' }).outcome).toBe(
+				'dokumentiert'
+			);
+		});
+
+		it('is valid with its modules, and an entry without a status still counts as held', () => {
+			expect(validateRecord(definition, planned).errors).toEqual({});
+			expect(engine.deadlines!(view(session))[0].kind).toBe('wiederholung');
+		});
+	});
 });
