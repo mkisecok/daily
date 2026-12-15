@@ -60,8 +60,11 @@
 		box-shadow: none;
 	}
 
-	/* nothing to click or type on paper */
-	button,
+	/*
+	 * nothing to click or type on paper; a part marked data-print-keep shows
+	 * its buttons, as they hold what it prints, such as the cells of a chart
+	 */
+	button:not([data-print-keep] *),
 	input,
 	select,
 	textarea {

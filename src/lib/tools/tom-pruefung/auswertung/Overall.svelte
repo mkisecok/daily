@@ -132,7 +132,9 @@
 				>{m.tomp_met_of({ target: board.goal })}</text
 			>
 		</svg>
-		<p class="note">{m.tomp_ring_note()}</p>
+		<p class="note">
+			{m.tomp_ring_note()} <span class="no-print">{m.tomp_ring_click()}</span>
+		</p>
 		<p class="progress">
 			{m.tomp_answered({ count: answered, total: total.total })}
 			<span class="bar"
@@ -242,7 +244,7 @@
 				{m.tomp_undated({ count: undated })}
 				<button
 					type="button"
-					class="link"
+					class="link no-print"
 					onclick={() => board.select({ kind: 'answer', id: 'nein' })}>{m.tomp_show()}</button
 				>
 			</p>

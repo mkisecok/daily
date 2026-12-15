@@ -112,11 +112,20 @@
 			flex-direction: column;
 			min-width: 0;
 
+			/* a flex column, or space below the content, adds an empty page after a long landscape annex */
+			@media print {
+				display: block;
+			}
+
 			& > main {
 				flex: 1;
 				width: 100%;
 				padding-top: 2rem;
 				padding-bottom: 4rem;
+
+				@media print {
+					padding-bottom: 0;
+				}
 
 				&:focus {
 					outline: none;

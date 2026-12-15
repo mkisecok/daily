@@ -97,11 +97,11 @@ reproduced. Screenshots come from the public preview with each tool’s example;
 
 **What you fill in.** Sections: Review; 01 to 09 (one per worksheet); Result.
 
-**What you get.** A saved entry with history, its rating with every gap, deadlines, the evaluation with four views, Excel download, print.
+**What you get.** A saved entry with history, its rating with every gap, deadlines, the evaluation with five views, Excel download, print with or without the evaluation (with it, each view follows on landscape pages of its own: Netz with the summary line, Gesamt, Heatmap, Sonnenrad, and the follow-ups as a table).
 
 **Technology.**
 
-- Frontend: generic record UI (`RecordForm`, record view, list) built from `src/lib/tools/tom-pruefung/definition.ts` (1,099 fields in 11 sections; the questions in `questions.ts`); sub-area headings and own questions use the record fields' `heading` and the check's `labelFrom`; the evaluation is `TomDashboard.svelte` with its views in `auswertung/`, the workbook `excel.ts` (write-excel-file); an example entry (“Beispiel laden”); print view.
+- Frontend: generic record UI (`RecordForm`, record view, list) built from `src/lib/tools/tom-pruefung/definition.ts` (1,099 fields in 11 sections; the questions in `questions.ts`); sub-area headings and own questions use the record fields' `heading` and the check's `labelFrom`; the evaluation is `TomDashboard.svelte` with its views in `auswertung/`, the workbook `excel.ts` (write-excel-file); an example entry (“Beispiel laden”); print view, where the entry page's Drucken menu chooses with or without the evaluation for every tool with a dashboard.
 - Backend: records via `/api/records` in Postgres (Drizzle), per organisation, with history; in the static preview in browser storage.
 - Business rules: `engine.ts` rates each entry (verdict, reasons, citations) and lists the deadlines; `model.ts` counts the answers per section and sub-area.
 

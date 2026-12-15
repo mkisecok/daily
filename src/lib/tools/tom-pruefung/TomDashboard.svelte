@@ -7,7 +7,8 @@
 	"Sonnenrad" as one round picture, "Rückfragen" as a letter to the
 	contractor. Clicking anything explains it in the panel beside the chart; a
 	threshold slider brings weak areas forward. The sections also read as a
-	table, and the review downloads as an Excel workbook.
+	table, and the review downloads as an Excel workbook. On paper every view
+	gets landscape pages of its own, the summary line on the first.
 -->
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages.js';
@@ -40,10 +41,16 @@
 	let table = $state(false);
 
 	const board = new Board();
+	// the pages on paper read the same answers, with nothing picked or hovered
+	const paper = new Board();
+	// an area no question has: no section stands out on paper
+	paper.select({ kind: 'area', id: '' });
 	let started = false;
 	$effect.pre(() => {
-		board.sections = review(record.data);
-		board.goal = target(record.data);
+		const sections = review(record.data);
+		const goal = target(record.data);
+		board.sections = paper.sections = sections;
+		board.goal = paper.goal = goal;
 		if (started) return;
 		started = true;
 		board.threshold = board.goal;
@@ -54,11 +61,21 @@
 		if (weakest) board.select({ kind: 'section', id: weakest.section.id });
 	});
 
+	$effect.pre(() => {
+		paper.threshold = board.threshold;
+	});
+
 	const total = $derived(board.total);
 	const need = $derived(toTarget(total, board.goal));
 	const gaps = $derived(board.areas.filter((area) => board.below(area.tally.rate)).length);
 	const dues = $derived(
 		board.entries.filter((entry) => entry.due).toSorted((a, b) => a.due.localeCompare(b.due))
+	);
+	// on paper: every point to ask the contractor about
+	const asks = $derived(
+		board.entries.filter(
+			(entry) => entry.answer === 'teilweise' || entry.answer === 'nein' || entry.answer === 'offen'
+		)
 	);
 	const pickAnswer = (answer: Answer) => board.select({ kind: 'answer', id: answer });
 
@@ -102,7 +119,7 @@
 	</div>
 	{#if failed}<p class="failed" role="alert">{m.tomp_xlsx_failed()}</p>{/if}
 
-	<p class="summary">
+	<p class="summary no-print">
 		<span class:under={board.under(total.rate)}
 			><b>{percent(total.rate)}</b>
 			{m.tomp_met_of({ target: board.goal })}{#if need}, {m.tomp_sum_need({
@@ -154,7 +171,7 @@
 		>
 	</div>
 
-	<div class="frame" bind:this={board.frame}>
+	<div class="frame no-print" bind:this={board.frame}>
 		<div class="stage" class:wide={view === 'asks'}>
 			<div>
 				{#if table}
@@ -207,6 +224,75 @@
 				{#if board.tip.warn}<span class="warn">{board.tip.warn}</span>{/if}
 			</div>
 		{/if}
+	</div>
+
+	<!-- on paper: every view on pages of its own, read once more from the same board -->
+	<div class="paper" aria-hidden="true" data-print-keep>
+		{#each VIEWS as option, index (option.id)}
+			<section class="sheet" class:flow={option.id === 'heat' || option.id === 'asks'}>
+				<p class="eyebrow">{m.tomp_title()} · {index + 1} / {VIEWS.length}</p>
+				<h3>{option.label()}</h3>
+				{#if index === 0}
+					<p class="line">
+						<b class:under={board.under(total.rate)}>{percent(total.rate)}</b>
+						{m.tomp_met_of({ target: board.goal })}{#if need}, {m.tomp_sum_need({
+								count: need
+							})}{/if} · {#each ['nein', 'teilweise', 'offen'] as const as answer, i (answer)}{i
+								? ', '
+								: ''}<b>{total[answer]}</b>
+							{LABEL[answer]()}{/each} · {m.tomp_sum_gaps({
+							count: gaps,
+							total: board.areas.length,
+							threshold: board.threshold
+						})}{#if dues.length}
+							· {m.tomp_sum_next({ date: day(dues[0]!.due) })}{/if}
+					</p>
+				{/if}
+				{#if option.id === 'radar'}
+					<Radar board={paper} />
+				{:else if option.id === 'overall'}
+					<Overall board={paper} />
+				{:else if option.id === 'heat'}
+					<Heat board={paper} />
+				{:else if option.id === 'sun'}
+					<Sun board={paper} />
+				{:else}
+					<p class="line">{m.tomp_print_asks({ count: asks.length })}</p>
+					<table class="print-table asks">
+						<thead>
+							<tr>
+								<th scope="col">{m.tomp_print_ref()}</th>
+								<th scope="col">{m.tomp_print_question()}</th>
+								<th scope="col">{m.tomp_print_answer()}</th>
+								<th scope="col">{m.tomp_print_note()}</th>
+								<th scope="col">{m.tomp_print_due()}</th>
+							</tr>
+						</thead>
+						{#each board.sections as stats (stats.section.id)}
+							{@const list = asks.filter((entry) => entry.section === stats.section)}
+							{#if list.length}
+								<tbody>
+									<tr class="group">
+										<th colspan="5" scope="rowgroup"
+											>{stats.section.id} {text(stats.section.title)}</th
+										>
+									</tr>
+									{#each list as entry (entry.id)}
+										<tr>
+											<td class="ref">{entry.ref}</td>
+											<td>{text(entry.text)}</td>
+											<td class="answer" data-answer={entry.answer}>{LABEL[entry.answer]()}</td>
+											<td>{entry.note}</td>
+											<td class="due">{entry.due ? day(entry.due) : ''}</td>
+										</tr>
+									{/each}
+								</tbody>
+							{/if}
+						{/each}
+					</table>
+				{/if}
+			</section>
+		{/each}
 	</div>
 </section>
 
@@ -395,6 +481,112 @@
 
 		& td.under {
 			font-weight: 600;
+		}
+	}
+
+	/* the pages of the evaluation exist only on paper */
+	.paper {
+		display: none;
+	}
+
+	@media print {
+		/* an annex to the entry, on landscape pages after it */
+		@page tom-dashboard {
+			size: A4 landscape;
+			margin: 12mm 14mm 14mm;
+		}
+
+		.dashboard {
+			page: tom-dashboard;
+			break-before: page;
+			margin-top: 0;
+			print-color-adjust: exact;
+
+			& .head {
+				display: none;
+			}
+		}
+
+		.paper {
+			display: block;
+		}
+
+		.sheet {
+			break-inside: avoid;
+
+			& + .sheet {
+				break-before: page;
+			}
+
+			/* a long list may run on to the next page */
+			&.flow {
+				break-inside: auto;
+			}
+
+			& .eyebrow {
+				font-size: 8pt;
+				color: #6e6960;
+				letter-spacing: 0.04em;
+				text-transform: uppercase;
+			}
+
+			& h3 {
+				margin: 0.5mm 0 2mm;
+				font-family: var(--serif);
+				font-size: 15pt;
+			}
+
+			& .line {
+				margin-bottom: 3mm;
+				font-size: 10pt;
+				color: #3d3a35;
+
+				& .under {
+					color: var(--wax);
+				}
+			}
+
+			/* a chart fills the page's height, not its width */
+			& :global(svg[viewBox]) {
+				max-height: 125mm;
+			}
+
+			/* the radar's switch between sections and sub-areas */
+			& :global(.axes) {
+				display: none;
+			}
+
+			/* buttons print as what they show */
+			& :global(button) {
+				cursor: default;
+			}
+
+			& .asks {
+				font-size: 8.5pt;
+
+				& .group th {
+					padding-top: 3mm;
+					font-family: var(--serif);
+					font-size: 10pt;
+				}
+
+				& .ref,
+				& .due {
+					white-space: nowrap;
+				}
+
+				& .ref {
+					font-family: var(--mono);
+				}
+
+				& .answer {
+					font-weight: 600;
+
+					&[data-answer='nein'] {
+						color: var(--wax);
+					}
+				}
+			}
 		}
 	}
 
