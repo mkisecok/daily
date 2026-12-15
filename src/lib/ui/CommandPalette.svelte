@@ -1,7 +1,7 @@
 <!--
 	@component
-	Command palette ("Suchen oder springen"): areas, all tools and a few
-	actions, ranked as you type; Enter or a click jumps there. Opens with
+	Command palette ("Suchen oder springen"): areas, all tools, the training
+	modules and a few actions, ranked as you type; Enter or a click jumps there. Opens with
 	Ctrl/⌘+K anywhere and with "/" outside text fields; Esc and the backdrop
 	close it. Built on Bits UI Command in a native `<dialog>`.
 -->
@@ -12,6 +12,7 @@
 	import { localized, type RoutePath } from '#lib/i18n/links.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { cite, text } from '#lib/tools/i18n.js';
+	import { lessonTools } from '#lib/tools/lesson-tools.js';
 	import { listedTools } from '#lib/tools/registry.js';
 	import Icon from './Icon.svelte';
 	import type { IconName } from './icons.js';
@@ -50,6 +51,26 @@
 			icon: 'tool' as const,
 			path: localized(`/werkzeuge/${tool.slug}`)
 		})),
+		...lessonTools.map(({ manifest }) => ({
+			id: `module:${manifest.slug}`,
+			group: m.trainings_modules(),
+			label: text(manifest.name),
+			keywords: [text(manifest.summary), m.nav_trainings()],
+			icon: 'school' as const,
+			path: localized(`/schulungen/modul/${manifest.slug}`)
+		})),
+		...(withRecords
+			? [
+					{
+						id: 'action:plan-training',
+						group: m.command_actions(),
+						label: m.plan_title(),
+						keywords: [m.nav_trainings(), 'Schulung', 'training'],
+						icon: 'school' as const,
+						path: localized('/schulungen/planen')
+					}
+				]
+			: []),
 		{
 			id: 'action:pseudonymise',
 			group: m.command_actions(),

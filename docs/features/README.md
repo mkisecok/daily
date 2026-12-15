@@ -10,7 +10,7 @@ which technology carries it. Each tool has three screenshots from the public pre
 - [Data protection tools](datenschutz.md) (26)
 - [AI governance tools](ki.md) (9)
 - [Audit tools](audit.md) (5)
-- [Training tools](schulung.md) (4)
+- [Schulungen](schulung.md): the training modules, an area of its own outside the tool catalogue
 - [AI features across tools](#ai-features)
 - [Tool review: keep, merge or delete](review.md)
 - [Deployment status](#deployment-status)

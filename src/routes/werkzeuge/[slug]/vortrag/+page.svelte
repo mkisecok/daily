@@ -11,7 +11,7 @@
 	let { data }: PageProps = $props();
 
 	const steps = $derived(lessonDeck({ manifest: data.tool, lesson: data.lesson }));
-	const lessonHref = $derived(resolve(localized(`/werkzeuge/${data.tool.slug}`)));
+	const lessonHref = $derived(resolve(localized(`/schulungen/modul/${data.tool.slug}`)));
 	const recordHref = $derived(
 		resolve(localized(`/werkzeuge/${LESSON_REGISTER}/eintraege?neu=1&schulung=${data.tool.slug}`))
 	);
@@ -25,7 +25,7 @@
 	{steps}
 	details={data.details}
 	label={text(data.tool.name)}
-	exitHref={localized(`/werkzeuge/${data.tool.slug}`)}
+	exitHref={localized(`/schulungen/modul/${data.tool.slug}`)}
 	stepHref={(n) => localized(`/werkzeuge/${data.tool.slug}/vortrag?folie=${n}`)}
 >
 	{#snippet end()}

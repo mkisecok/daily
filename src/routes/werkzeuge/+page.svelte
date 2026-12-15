@@ -286,11 +286,6 @@
 			--area: var(--area-audit);
 			--area-soft: var(--area-audit-soft);
 		}
-
-		&[data-area='schulung'] {
-			--area: var(--area-schulung);
-			--area-soft: var(--area-schulung-soft);
-		}
 	}
 
 	.icon {

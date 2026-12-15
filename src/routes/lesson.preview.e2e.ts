@@ -4,9 +4,8 @@ test('preview: a training module is presented slide by slide and prints as a han
 	page
 }) => {
 	await page.setViewportSize({ width: 1280, height: 900 });
-	await page.goto('werkzeuge/', { waitUntil: 'networkidle' });
-	await page.locator('.chips').getByRole('button', { name: 'Schulung' }).click();
-	await page.getByRole('link', { name: /Datenpannen erkennen und melden/ }).click();
+	await page.goto('schulungen/', { waitUntil: 'networkidle' });
+	await page.getByRole('link', { name: 'Datenpannen erkennen und melden', exact: true }).click();
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText(
 		'Datenpannen erkennen und melden'
 	);
@@ -89,7 +88,7 @@ test('preview: the presenter fits a phone without sideways scrolling', async ({ 
 
 test('preview: the organisation details fill the module once entered', async ({ page }) => {
 	await page.setViewportSize({ width: 1280, height: 900 });
-	await page.goto('werkzeuge/schulung-datenpanne/', { waitUntil: 'networkidle' });
+	await page.goto('schulungen/modul/schulung-datenpanne/', { waitUntil: 'networkidle' });
 	const details = page.locator('.details');
 	await expect(details).toContainText('0 von 3 eingetragen');
 	await expect(details).toContainText('Fehlt: Meldeweg für Datenpannen');
@@ -111,7 +110,7 @@ test('preview: the organisation details fill the module once entered', async ({ 
 	await expect(slide).toContainText('Datenschutzbeauftragte: Dr. Petra Schmidt, dsb@beispiel.de');
 	await expect(slide.locator('mark')).toHaveText(['[Vertretung oder IT-Bereitschaft]']);
 
-	await page.goto('werkzeuge/schulung-datenpanne/', { waitUntil: 'networkidle' });
+	await page.goto('schulungen/modul/schulung-datenpanne/', { waitUntil: 'networkidle' });
 	await page.emulateMedia({ media: 'print' });
 	await expect(page.locator('.handout')).toContainText('Meldeweg: datenpanne@beispiel.de');
 
@@ -120,5 +119,22 @@ test('preview: the organisation details fill the module once entered', async ({ 
 	await page.goto('organisation/', { waitUntil: 'networkidle' });
 	await expect(page.locator('#field-meldeweg')).toHaveValue(
 		'datenpanne@beispiel.de oder Telefon 0711 123-99'
+	);
+});
+
+test('preview: trainings left the tool catalogue and their old addresses redirect', async ({
+	page
+}) => {
+	await page.goto('werkzeuge/', { waitUntil: 'networkidle' });
+	await expect(page.locator('.chips').getByRole('button', { name: 'Schulung' })).toHaveCount(0);
+	await expect(page.locator('.tile', { hasText: 'Schulungsnachweis' })).toHaveCount(0);
+	await expect(page.locator('.tile', { hasText: 'Datenpannen erkennen und melden' })).toHaveCount(
+		0
+	);
+
+	await page.goto('werkzeuge/schulung-datenpanne/', { waitUntil: 'networkidle' });
+	await expect(page).toHaveURL(/schulungen\/modul\/schulung-datenpanne/);
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText(
+		'Datenpannen erkennen und melden'
 	);
 });
