@@ -1,4 +1,5 @@
 import type { RecordToolDefinition } from '../../records/types.js';
+import { DEPARTMENT_SOURCES } from '../../records/names.js';
 
 const L = (de: string, en: string) => ({ de, en });
 
@@ -86,7 +87,12 @@ export const definition: RecordToolDefinition = {
 					required: true,
 					listColumn: true
 				},
-				{ id: 'abteilung', type: 'text', label: L('Abteilung', 'Department') },
+				{
+					id: 'abteilung',
+					type: 'text',
+					label: L('Abteilung', 'Department'),
+					suggest: DEPARTMENT_SOURCES
+				},
 				{
 					id: 'verantwortlich',
 					type: 'text',
