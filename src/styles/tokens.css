@@ -2,8 +2,8 @@
  * design tokens — the "Kanzlei" identity, palette "Tinte und Königsblau"
  *
  * Paper and ink, hairline rules, serif headings, mono for article numbers and
- * dates. Three signal colours, and they are the wordmark's letters, each with
- * one job:
+ * dates. Three signal colours, each with one job (the wordmark has its own
+ * `--brand-*` colours):
  *
  *   primary  L   law    act: primary buttons, chosen options, checked boxes, done
  *   navy     D   data   navigate and inform: links, citations, focus, tooltips
@@ -38,6 +38,11 @@ html[data-theme='light'] {
 	--primary: #1e40af;
 	--primary-strong: #1e3a8a;
 	--primary-soft: rgba(30, 64, 175, 0.09);
+
+	/* the logo's own colours: the column D, the AI spark and the L; only the wordmark uses them */
+	--brand-data: #002147;
+	--brand-ai: #6b1d2f;
+	--brand-law: #4b5320;
 
 	--area-datenschutz: #1d4ed8;
 	--area-datenschutz-soft: #e9efff;
@@ -139,6 +144,11 @@ html[data-theme='dark'] {
 	--primary: #7c9cff;
 	--primary-strong: #a3b9ff;
 	--primary-soft: rgba(124, 156, 255, 0.15);
+
+	/* the D turns white on graphite; a light blue looked washed out */
+	--brand-data: #f7f8fa;
+	--brand-ai: #d99aa5;
+	--brand-law: #b8c07f;
 
 	--area-datenschutz: #7aa2ff;
 	--area-datenschutz-soft: rgba(122, 162, 255, 0.14);
