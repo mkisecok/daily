@@ -146,7 +146,15 @@ test('preview: the TOM review demo adds an own question and shows every chart an
 		'Wird das Löschkonzept jährlich überprüft?',
 		{ timeout: 20_000 }
 	);
-	for (const text of ['Netz', 'Balken', 'Heatmap', 'Gesamt', 'als Tabelle', 'Excel-Datei']) {
+	for (const text of [
+		'Netz',
+		'Gesamt',
+		'Heatmap',
+		'Sonnenrad',
+		'Rückfragen',
+		'als Tabelle',
+		'Excel-Datei'
+	]) {
 		await expect(caption).toContainText(text, { timeout: 40_000 });
 	}
 	await page.keyboard.press('Escape');

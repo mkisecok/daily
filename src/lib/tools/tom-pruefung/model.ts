@@ -1,7 +1,7 @@
 import { checkStatus, type CheckStatus } from '../../records/checks.js';
 import type { RecordData } from '../../records/types.js';
 import type { Localized } from '../types.js';
-import { OWN_SLOTS, ownId, ownTextId, questionId } from './definition.js';
+import { adviceId, OWN_SLOTS, ownId, ownTextId, questionId } from './definition.js';
 import { groupTitle, questionText } from './questions.en.js';
 import { SECTIONS, type Section } from './questions.js';
 
@@ -118,5 +118,76 @@ export function groupStats(data: RecordData) {
 					}
 				]
 			: groups;
+	});
+}
+
+/** answers still to turn into yes before the rate reaches the target; 0 once it does */
+export function toTarget(count: Tally, goal: number): number {
+	return Math.max(0, Math.ceil((goal / 100) * count.rated - count.ja - 1e-9));
+}
+
+/** the rate reached if every partly answer were met */
+export const reachable = (count: Tally) =>
+	count.rated ? (count.ja + count.teilweise) / count.rated : null;
+
+/** a question as the evaluation shows it, with where it sits and what the reviewer wrote */
+export type Entry = Item & {
+	section: Section;
+	/** the sub-area as counted, e.g. `101`, or `01-E` for the own questions */
+	area: string;
+	areaTitle: Localized;
+	note: string;
+	/** ISO date, empty when none is set */
+	due: string;
+};
+
+export type AreaStats = {
+	section: Section;
+	ref: string;
+	title: Localized;
+	entries: Entry[];
+	tally: Tally;
+};
+
+export type SectionStats = {
+	section: Section;
+	entries: Entry[];
+	tally: Tally;
+	advice: string;
+	areas: AreaStats[];
+};
+
+const written = (data: RecordData, id: string) => {
+	const value = data[id];
+	return typeof value === 'string' ? value.trim() : '';
+};
+
+/** the whole review as the evaluation reads it: sections, their sub-areas and every question */
+export function review(data: RecordData): SectionStats[] {
+	return SECTIONS.map((section) => {
+		const own: Localized = { de: 'Eigene Fragen', en: 'Own questions' };
+		const entries: Entry[] = items(section, data).map((item) => {
+			const group = section.groups.find((g) => g.ref === item.group);
+			return {
+				...item,
+				section,
+				area: item.own ? `${section.id}-E` : item.group,
+				areaTitle: group ? groupTitle(group) : own,
+				note: written(data, `${item.id}_notiz`),
+				due: written(data, `${item.id}_frist`)
+			};
+		});
+		const refs = [...new Set(entries.map((entry) => entry.area))];
+		const areas = refs.map((ref) => {
+			const list = entries.filter((entry) => entry.area === ref);
+			return { section, ref, title: list[0]!.areaTitle, entries: list, tally: tally(list) };
+		});
+		return {
+			section,
+			entries,
+			tally: tally(entries),
+			advice: written(data, adviceId(section.id)),
+			areas
+		};
 	});
 }
