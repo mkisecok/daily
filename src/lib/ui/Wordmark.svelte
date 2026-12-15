@@ -2,7 +2,8 @@
 	@component
 	The Daily logo: the column D, then DAILY over DATA · AI · LAW · YIELD. The
 	column's three lines are data (blue), law (khaki green) and AI (bordeaux);
-	the AI line is cut and bends into the spark. The same D is the favicon.
+	the AI line is cut and bends into the spark. In dark mode the monogram sits
+	on a cream tile. The same D is the favicon.
 -->
 <script lang="ts">
 	let { size = 'masthead' }: { size?: 'masthead' | 'hero' } = $props();
@@ -55,28 +56,39 @@
 			font-size: clamp(34px, 6vw, 56px);
 		}
 
+		/* on a dark page the monogram keeps its own colours on a cream tile */
 		& .mark {
 			width: 1.9em;
 			height: 1.84em;
 			flex: none;
+			padding: var(--brand-tile-pad);
+			background: var(--brand-tile);
+			border-radius: 0.18em;
 		}
 
 		& .frame,
-		& .data,
+		& .data {
+			fill: var(--brand-mark-data);
+		}
+
+		& .law {
+			fill: var(--brand-mark-law);
+		}
+
+		& g.ai {
+			fill: var(--brand-mark-ai);
+		}
+
 		& .d {
 			color: var(--brand-data);
-			fill: var(--brand-data);
 		}
 
-		& .law,
 		& .l {
 			color: var(--brand-law);
-			fill: var(--brand-law);
 		}
 
-		& .ai {
+		& span.ai {
 			color: var(--brand-ai);
-			fill: var(--brand-ai);
 		}
 
 		& .y {

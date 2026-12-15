@@ -121,6 +121,11 @@
 <style>
 	.logo {
 		margin-bottom: 1.75rem;
+
+		/* phones already show the logo in the top bar */
+		@media (max-width: 56rem) {
+			display: none;
+		}
 	}
 
 	.today {
