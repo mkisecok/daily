@@ -646,7 +646,7 @@
 			{#if Dashboard}
 				<!-- a fresh picture per entry, so choices made in one do not carry over -->
 				{#key detail.record.id}
-					<Dashboard record={detail.record} />
+					<Dashboard record={detail.record} ai={data.aiDrafts} />
 				{/key}
 			{/if}
 
