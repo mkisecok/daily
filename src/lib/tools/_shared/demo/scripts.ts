@@ -204,7 +204,13 @@ const TOURS: Record<string, Tour> = {
 				const views = [
 					...(await inSheet(demo, '.dashboard .views')).querySelectorAll<HTMLElement>('button')
 				];
-				const captions = [m.demo_t_radar, m.demo_t_bars, m.demo_t_heatmap, m.demo_t_overview];
+				const captions = [
+					m.demo_t_radar,
+					m.demo_t_overview,
+					m.demo_t_heatmap,
+					m.demo_t_sun,
+					m.demo_t_asks
+				];
 				const dashboard = await inSheet(demo, '.dashboard');
 				for (const [index, button] of views.entries()) {
 					// the whole chart in view, not just the button that switched it

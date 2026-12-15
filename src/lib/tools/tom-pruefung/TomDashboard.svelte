@@ -1,10 +1,12 @@
 <!--
 	@component
-	The evaluation of a TOM review: the fulfilment of each section against the
-	target, in one of four views the user switches between. "Netz" draws actual
-	against target per section, "Balken" every answer of a section including
-	open ones, "Heatmap" each numbered sub-area as a tile, "Gesamt" the whole
-	review as a ring with the weakest sub-areas. Every view also reads as a
+	The evaluation of a TOM review. A line on top says where the review stands:
+	the rate against the target, how many answers are missing for it, the gaps
+	and the next deadline. Five views read the same answers: "Netz" against the
+	target, "Gesamt" with the plan to reach it, "Heatmap" with every question,
+	"Sonnenrad" as one round picture, "Rückfragen" as a letter to the
+	contractor. Clicking anything explains it in the panel beside the chart; a
+	threshold slider brings weak areas forward. The sections also read as a
 	table, and the review downloads as an Excel workbook.
 -->
 <script lang="ts">
@@ -13,103 +15,52 @@
 	import Icon from '#lib/ui/Icon.svelte';
 	import type { RecordView } from '../../records/types.js';
 	import { text } from '../i18n.js';
-	import {
-		ANSWERS,
-		groupStats,
-		percent,
-		sectionStats,
-		tally,
-		target,
-		type Answer,
-		type Tally
-	} from './model.js';
+	import Asks from './auswertung/Asks.svelte';
+	import { Board } from './auswertung/board.svelte.js';
+	import { day, LABEL } from './auswertung/text.js';
+	import Detail from './auswertung/Detail.svelte';
+	import Heat from './auswertung/Heat.svelte';
+	import Overall from './auswertung/Overall.svelte';
+	import Radar from './auswertung/Radar.svelte';
+	import Sun from './auswertung/Sun.svelte';
+	import { ANSWERS, percent, review, target, toTarget, type Answer } from './model.js';
 
 	let { record }: { record: RecordView } = $props();
 
-	type View = 'radar' | 'bars' | 'heat' | 'overall';
+	type View = 'radar' | 'overall' | 'heat' | 'sun' | 'asks';
 	const VIEWS: { id: View; label: () => string }[] = [
 		{ id: 'radar', label: m.tomp_view_radar },
-		{ id: 'bars', label: m.tomp_view_bars },
+		{ id: 'overall', label: m.tomp_view_overall },
 		{ id: 'heat', label: m.tomp_view_heat },
-		{ id: 'overall', label: m.tomp_view_overall }
+		{ id: 'sun', label: m.tomp_view_sun },
+		{ id: 'asks', label: m.tomp_view_asks }
 	];
-	const LABEL: Record<Answer, () => string> = {
-		ja: m.answer_yes,
-		teilweise: m.answer_partly,
-		nein: m.answer_no,
-		entfaellt: m.answer_na,
-		offen: m.tomp_open
-	};
 
 	let view = $state<View>('radar');
 	let table = $state(false);
 
-	const goal = $derived(target(record.data));
-	const sections = $derived(sectionStats(record.data));
-	const groups = $derived(groupStats(record.data));
-	const all = $derived(tally(sections.flatMap((section) => section.items)));
-	const below = (rate: number | null) => rate !== null && rate * 100 < goal;
-	/** the section's title without its number and the long tail, for chart labels */
-	const short = (title: string) =>
-		title.replace(' und Ausfallsicherheit', '').replace(' Fragen', '').replace(' questions', '');
-
-	const counts = (count: Tally) =>
-		m.tomp_tip_counts({
-			yes: count.ja,
-			partly: count.teilweise,
-			no: count.nein,
-			open: count.offen
-		});
-
-	/* ---------- the hover tooltip ---------- */
-	let tip = $state<{ x: number; y: number; lines: string[] } | null>(null);
-	let frame = $state<HTMLElement>();
-	function show(event: PointerEvent, lines: string[]) {
-		const box = frame?.getBoundingClientRect();
-		if (!box) return;
-		tip = { x: event.clientX - box.left + 14, y: event.clientY - box.top + 14, lines };
-	}
-	const hide = () => (tip = null);
-
-	/* ---------- radar ---------- */
-	const R = 170;
-	const CX = 330;
-	const CY = 240;
-	const point = (index: number, value: number) => {
-		const angle = -Math.PI / 2 + (index * 2 * Math.PI) / sections.length;
-		return [CX + Math.cos(angle) * R * value, CY + Math.sin(angle) * R * value] as const;
-	};
-	const ring = (value: number) =>
-		sections.map((_, index) => point(index, value).join(',')).join(' ');
-
-	/* ---------- heatmap ---------- */
-	const TILE = 62;
-	const ROW = 44;
-	const widest = $derived(
-		Math.max(...sections.map(({ section }) => groups.filter((g) => g.section === section).length))
-	);
-	/** paper to moss green by fulfilment */
-	const shade = (rate: number) =>
-		`color-mix(in oklab, var(--answer-yes) ${Math.round(rate * 100)}%, var(--rule2))`;
-
-	/* ---------- overall ---------- */
-	const RING = 112;
-	const CIRCLE = 2 * Math.PI * RING;
-	const arcs = $derived.by(() => {
-		let offset = 0;
-		return ANSWERS.filter((answer) => all[answer] > 0).map((answer) => {
-			const length = (CIRCLE * all[answer]) / all.total;
-			const arc = { answer, length, offset };
-			offset += length;
-			return arc;
-		});
+	const board = new Board();
+	let started = false;
+	$effect.pre(() => {
+		board.sections = review(record.data);
+		board.goal = target(record.data);
+		if (started) return;
+		started = true;
+		board.threshold = board.goal;
+		// start on the section furthest below the target, so the panel says something at once
+		const weakest = board.sections
+			.filter((s) => s.tally.rate !== null)
+			.toSorted((a, b) => (a.tally.rate ?? 0) - (b.tally.rate ?? 0))[0];
+		if (weakest) board.select({ kind: 'section', id: weakest.section.id });
 	});
-	const weakest = $derived(
-		groups
-			.filter((group) => group.tally.rated >= 2 && (group.tally.rate ?? 0) < 1)
-			.toSorted((a, b) => (a.tally.rate ?? 0) - (b.tally.rate ?? 0))
-			.slice(0, 5)
+
+	const total = $derived(board.total);
+	const need = $derived(toTarget(total, board.goal));
+	const gaps = $derived(board.areas.filter((area) => board.below(area.tally.rate)).length);
+	const dues = $derived(
+		board.entries.filter((entry) => entry.due).toSorted((a, b) => a.due.localeCompare(b.due))
 	);
+	const pickAnswer = (answer: Answer) => board.select({ kind: 'answer', id: answer });
 
 	/* ---------- export ---------- */
 	let exporting = $state(false);
@@ -122,11 +73,11 @@
 			const name = String(record.data.auftragnehmer ?? '')
 				.replace(/[^\p{L}\p{N}]+/gu, '-')
 				.replace(/^-|-$/g, '');
-			const day = new Date().toISOString().slice(0, 10);
+			const today = new Date().toISOString().slice(0, 10);
 			await downloadTomWorkbook(
 				record,
 				getLocale(),
-				`tom-pruefung-${name || 'export'}-${day}.xlsx`
+				`tom-pruefung-${name || 'export'}-${today}.xlsx`
 			);
 		} catch {
 			failed = true;
@@ -151,6 +102,36 @@
 	</div>
 	{#if failed}<p class="failed" role="alert">{m.tomp_xlsx_failed()}</p>{/if}
 
+	<p class="summary">
+		<span class:under={board.under(total.rate)}
+			><b>{percent(total.rate)}</b>
+			{m.tomp_met_of({ target: board.goal })}{#if need}, {m.tomp_sum_need({
+					count: need
+				})}{/if}</span
+		>
+		<span>
+			{#each ['nein', 'teilweise', 'offen'] as const as answer, index (answer)}
+				{index ? ', ' : ''}<button type="button" class="link" onclick={() => pickAnswer(answer)}
+					><b>{total[answer]}</b> {LABEL[answer]()}</button
+				>
+			{/each}
+		</span>
+		<span class:under={gaps > 0}
+			>{m.tomp_sum_gaps({
+				count: gaps,
+				total: board.areas.length,
+				threshold: board.threshold
+			})}</span
+		>
+		{#if dues.length}
+			<span
+				><button type="button" class="link" onclick={() => (view = 'overall')}
+					>{m.tomp_sum_dues({ count: dues.length })}</button
+				>, {m.tomp_sum_next({ date: day(dues[0]!.due) })}</span
+			>
+		{/if}
+	</p>
+
 	<div class="controls no-print">
 		<div class="views" role="group" aria-label={m.tomp_view()}>
 			{#each VIEWS as option (option.id)}
@@ -164,277 +145,70 @@
 				>
 			{/each}
 		</div>
+		<label class="threshold">
+			{m.tomp_threshold()}
+			<input type="range" min="0" max="100" step="5" bind:value={board.threshold} />
+			<output>{board.threshold} %</output>
+		</label>
 		<label class="as-table"><input type="checkbox" bind:checked={table} />{m.tomp_as_table()}</label
 		>
 	</div>
 
-	<div class="frame" bind:this={frame}>
-		{#if table}
-			<table class="data">
-				<thead>
-					<tr>
-						<th scope="col">{m.tomp_section()}</th>
-						{#each ANSWERS as answer (answer)}<th scope="col">{LABEL[answer]()}</th>{/each}
-						<th scope="col">{m.tomp_rated()}</th>
-					</tr>
-				</thead>
-				<tbody>
-					{#each sections as { section, tally: count } (section.id)}
-						<tr>
-							<th scope="row">{section.id} {text(section.title)}</th>
-							{#each ANSWERS as answer (answer)}<td>{count[answer]}</td>{/each}
-							<td class:below={below(count.rate)}>{percent(count.rate)}</td>
-						</tr>
-					{/each}
-				</tbody>
-				<tfoot>
-					<tr>
-						<th scope="row">{m.tomp_total()}</th>
-						{#each ANSWERS as answer (answer)}<td>{all[answer]}</td>{/each}
-						<td>{percent(all.rate)}</td>
-					</tr>
-				</tfoot>
-			</table>
-		{:else if view === 'radar'}
-			<p class="legend">
-				<span><i class="swatch actual"></i>{m.tomp_actual()}</span>
-				<span><i class="swatch goal"></i>{m.tomp_target({ target: goal })}</span>
-				<span class="below">{m.tomp_below()}</span>
-			</p>
-			<svg viewBox="0 0 660 480" role="img" aria-label={m.tomp_chart_label()}>
-				{#each [0.25, 0.5, 0.75, 1] as level (level)}
-					<polygon class="grid" points={ring(level)} />
-				{/each}
-				{#each sections as { section }, index (section.id)}
-					{@const [x, y] = point(index, 1)}
-					<line class="grid" x1={CX} y1={CY} x2={x} y2={y} />
-				{/each}
-				{#each [0.5, 1] as level (level)}
-					{@const [x, y] = point(0, level)}
-					<text class="tick" x={x + 6} y={y + 4}>{level * 100} %</text>
-				{/each}
-				<polygon class="goal" points={ring(goal / 100)} />
-				<polygon
-					class="actual"
-					points={sections
-						.map(({ tally: count }, index) => point(index, count.rate ?? 0).join(','))
-						.join(' ')}
-				/>
-				{#each sections as { section, tally: count }, index (section.id)}
-					{@const [px, py] = point(index, count.rate ?? 0)}
-					{@const [lx, ly] = point(index, 1.18)}
-					{@const anchor = Math.abs(lx - CX) < 20 ? 'middle' : lx > CX ? 'start' : 'end'}
-					<circle class="dot" class:empty={count.rate === null} cx={px} cy={py} r="5" />
-					<circle
-						role="presentation"
-						class="hit"
-						cx={px}
-						cy={py}
-						r="14"
-						onpointermove={(event) =>
-							show(event, [
-								`${section.id} ${text(section.title)}`,
-								m.tomp_tip_rate({ rate: percent(count.rate), target: goal }),
-								counts(count)
-							])}
-						onpointerleave={hide}
-					/>
-					<text class="name" x={lx} y={ly} text-anchor={anchor}
-						>{section.id} {short(text(section.title))}</text
-					>
-					<text
-						class="value"
-						class:below={below(count.rate)}
-						x={lx}
-						y={ly + 16}
-						text-anchor={anchor}>{percent(count.rate)}</text
-					>
-				{/each}
-			</svg>
-			<p class="note">{m.tomp_rate_note()}</p>
-		{:else if view === 'bars'}
-			{@render answerLegend()}
-			<svg
-				viewBox="0 0 660 {sections.length * 34 + 8}"
-				role="img"
-				aria-label={m.tomp_chart_label()}
-			>
-				{#each sections as { section, tally: count }, index (section.id)}
-					{@const y = index * 34 + 4}
-					<text class="name" x="0" y={y + 15}>{section.id} {short(text(section.title))}</text>
-					{#each ANSWERS.filter((answer) => count[answer] > 0) as answer, at (answer)}
-						{@const start = ANSWERS.slice(0, ANSWERS.indexOf(answer)).reduce(
-							(sum, a) => sum + count[a],
-							0
-						)}
-						{@const x = 190 + (414 * start) / count.total}
-						{@const width = (414 * count[answer]) / count.total}
-						<rect
-							role="presentation"
-							class="bar"
-							data-answer={answer}
-							data-first={at === 0}
-							{x}
-							{y}
-							width={Math.max(width - 2, 1)}
-							height="20"
-							rx="3"
-							onpointermove={(event) =>
-								show(event, [
-									`${section.id} ${text(section.title)}`,
-									m.tomp_tip_answer({
-										answer: LABEL[answer](),
-										count: count[answer],
-										total: count.total
-									})
-								])}
-							onpointerleave={hide}
-						/>
-					{/each}
-					<text
-						class="value end"
-						class:below={below(count.rate)}
-						x="660"
-						y={y + 15}
-						text-anchor="end">{percent(count.rate)}</text
-					>
-				{/each}
-			</svg>
-			<p class="note">{m.tomp_bars_note()}</p>
-		{:else if view === 'heat'}
-			<p class="legend">
-				<span>
-					0 %
-					{#each [0, 0.25, 0.5, 0.75, 1] as level (level)}<i
-							class="swatch"
-							style:background={shade(level)}
-						></i>{/each}
-					100 %
-				</span>
-				<span><i class="swatch marker"></i>{m.tomp_below()}</span>
-				<span><i class="swatch unrated"></i>{m.tomp_unrated()}</span>
-			</p>
-			<svg
-				viewBox="0 0 {190 + widest * (TILE + 4)} {sections.length * ROW}"
-				role="img"
-				aria-label={m.tomp_chart_label()}
-			>
-				{#each sections as { section }, index (section.id)}
-					{@const y = index * ROW}
-					<text class="name" x="0" y={y + 25}>{section.id} {short(text(section.title))}</text>
-					{#each groups.filter((group) => group.section === section) as group, at (group.ref)}
-						{@const x = 190 + at * (TILE + 4)}
-						{@const rate = group.tally.rate}
-						{@const dark = rate !== null && rate > 0.55}
-						<rect
-							role="presentation"
-							class="tile"
-							class:unrated={rate === null}
-							{x}
-							{y}
-							width={TILE}
-							height={ROW - 4}
-							rx="5"
-							style:fill={rate === null ? null : shade(rate)}
-							onpointermove={(event) =>
-								show(event, [
-									`${group.ref} ${text(group.title)}`,
-									m.tomp_tip_rate({ rate: percent(rate), target: goal }),
-									counts(group.tally)
-								])}
-							onpointerleave={hide}
-						/>
-						<text class="tile-ref" class:dark x={x + 8} y={y + 16}
-							>{group.ref.replace(`${section.id}-`, '')}</text
-						>
-						<text class="tile-rate" class:dark x={x + 8} y={y + 31}>{percent(rate)}</text>
-						{#if below(rate)}
-							<circle class="marker" cx={x + TILE - 9} cy={y + 10} r="4" />
-						{/if}
-					{/each}
-				{/each}
-			</svg>
-			<p class="note">{m.tomp_heat_note()}</p>
-		{:else}
-			<div class="overall">
-				<svg viewBox="0 0 300 300" role="img" aria-label={m.tomp_chart_label()}>
-					<circle class="track" cx="150" cy="150" r={RING} />
-					{#each arcs as arc (arc.answer)}
-						<circle
-							role="presentation"
-							class="arc"
-							data-answer={arc.answer}
-							cx="150"
-							cy="150"
-							r={RING}
-							stroke-dasharray="{Math.max(arc.length - 3, 1)} {CIRCLE}"
-							stroke-dashoffset={-arc.offset}
-							transform="rotate(-90 150 150)"
-							onpointermove={(event) =>
-								show(event, [
-									m.tomp_tip_answer({
-										answer: LABEL[arc.answer](),
-										count: all[arc.answer],
-										total: all.total
-									})
-								])}
-							onpointerleave={hide}
-						/>
-					{/each}
-					<text class="big" x="150" y="148" text-anchor="middle">{percent(all.rate)}</text>
-					<text class="name" x="150" y="172" text-anchor="middle"
-						>{m.tomp_met_of({ target: goal })}</text
-					>
-				</svg>
-				<div>
-					<table class="data compact">
+	<div class="frame" bind:this={board.frame}>
+		<div class="stage" class:wide={view === 'asks'}>
+			<div>
+				{#if table}
+					<table class="data">
+						<thead>
+							<tr>
+								<th scope="col">{m.tomp_section()}</th>
+								{#each ANSWERS as answer (answer)}<th scope="col">{LABEL[answer]()}</th>{/each}
+								<th scope="col">{m.tomp_rated()}</th>
+							</tr>
+						</thead>
 						<tbody>
-							{#each ANSWERS as answer (answer)}
+							{#each board.sections as { section, tally: count } (section.id)}
 								<tr>
-									<th scope="row"><i class="swatch" data-answer={answer}></i>{LABEL[answer]()}</th>
-									<td>{all[answer]}</td>
+									<th scope="row">{section.id} {text(section.title)}</th>
+									{#each ANSWERS as answer (answer)}<td>{count[answer]}</td>{/each}
+									<td class:under={board.below(count.rate)}>{percent(count.rate)}</td>
 								</tr>
 							{/each}
 						</tbody>
 						<tfoot>
-							<tr><th scope="row">{m.tomp_total()}</th><td>{all.total}</td></tr>
+							<tr>
+								<th scope="row">{m.tomp_total()}</th>
+								{#each ANSWERS as answer (answer)}<td>{total[answer]}</td>{/each}
+								<td>{percent(total.rate)}</td>
+							</tr>
 						</tfoot>
 					</table>
-					<h3>{m.tomp_weakest()}</h3>
-					{#if weakest.length > 0}
-						<ol class="weakest">
-							{#each weakest as group (group.ref)}
-								<li>
-									<span class="ref">{group.ref}</span>
-									{text(group.title)}
-									<span class="muted">({short(text(group.section.title))})</span> –
-									{percent(group.tally.rate)}
-								</li>
-							{/each}
-						</ol>
-					{:else}
-						<p class="muted">{m.tomp_weakest_none()}</p>
-					{/if}
-				</div>
+					<p class="note">{m.tomp_rate_note()}</p>
+				{:else if view === 'radar'}
+					<Radar {board} />
+				{:else if view === 'overall'}
+					<Overall {board} />
+				{:else if view === 'heat'}
+					<Heat {board} />
+				{:else if view === 'sun'}
+					<Sun {board} />
+				{:else}
+					<Asks {board} data={record.data} />
+				{/if}
 			</div>
-		{/if}
+			{#if !table && view !== 'asks'}<Detail {board} />{/if}
+		</div>
 
-		{#if tip}
-			<div class="tip" style:left="{tip.x}px" style:top="{tip.y}px" aria-hidden="true">
-				{#each tip.lines as line, index (index)}<span class:strong={index === 0}>{line}</span
-					>{/each}
+		{#if board.tip}
+			<div class="tip" style:left="{board.tip.x}px" style:top="{board.tip.y}px" aria-hidden="true">
+				<span class="strong">{board.tip.title}</span>
+				{#each board.tip.lines as line, index (index)}<span>{line}</span>{/each}
+				{#if board.tip.quote}<span class="quote">„{board.tip.quote}“</span>{/if}
+				{#if board.tip.warn}<span class="warn">{board.tip.warn}</span>{/if}
 			</div>
 		{/if}
 	</div>
 </section>
-
-{#snippet answerLegend()}
-	<p class="legend">
-		{#each ANSWERS as answer (answer)}
-			<span><i class="swatch" data-answer={answer}></i>{LABEL[answer]()}</span>
-		{/each}
-	</p>
-{/snippet}
 
 <style>
 	.dashboard {
@@ -467,16 +241,53 @@
 		color: var(--risk-high-ink);
 	}
 
+	.summary {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem 1.6rem;
+		padding: 0.7rem 0;
+		margin-top: 0.8rem;
+		font-size: 14.5px;
+		color: var(--ink2);
+		border-block: 1px solid var(--rule2);
+
+		& b {
+			font-weight: 600;
+			color: var(--ink);
+		}
+
+		& .under b {
+			color: var(--wax);
+		}
+	}
+
+	.link {
+		padding: 0;
+		font: inherit;
+		color: inherit;
+		cursor: pointer;
+		background: none;
+		border: 0;
+		border-bottom: 1px dotted var(--ink3);
+		border-radius: 0;
+
+		&:hover {
+			color: var(--ink);
+			border-bottom-color: var(--ink);
+		}
+	}
+
 	.controls {
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0.75rem 1.5rem;
 		align-items: center;
-		margin: 1rem 0 0.5rem;
+		margin: 1rem 0 0.75rem;
 	}
 
 	.views {
 		display: inline-flex;
+		flex-wrap: wrap;
 		padding: 3px;
 		background: var(--paper);
 		border: 1px solid var(--rule);
@@ -502,12 +313,26 @@
 		}
 	}
 
+	.threshold,
 	.as-table {
 		display: inline-flex;
-		gap: 0.4rem;
+		gap: 0.5rem;
 		align-items: center;
 		font-size: 13px;
 		color: var(--ink2);
+	}
+
+	.threshold {
+		& input {
+			width: 8rem;
+			accent-color: var(--wax);
+		}
+
+		& output {
+			min-width: 2.8rem;
+			font-family: var(--mono);
+			font-size: 12.5px;
+		}
 	}
 
 	.frame {
@@ -515,245 +340,30 @@
 		container-type: inline-size;
 	}
 
-	svg {
-		display: block;
-		width: 100%;
-		max-width: 46rem;
-		height: auto;
-		overflow: visible;
+	.stage {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) minmax(0, 20rem);
+		gap: 1.5rem;
 
-		& text {
-			font-family: var(--sans);
-			fill: var(--ink2);
+		&.wide {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		@container (max-width: 52rem) {
+			grid-template-columns: minmax(0, 1fr);
 		}
 	}
 
-	.legend {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.4rem 1rem;
-		margin: 0.25rem 0 0.5rem;
-		font-size: 12.5px;
-		color: var(--ink2);
-
-		& span {
-			display: inline-flex;
-			gap: 0.35rem;
-			align-items: center;
-		}
+	.under {
+		color: var(--wax);
 	}
 
-	.swatch {
-		display: inline-block;
-		width: 11px;
-		height: 11px;
-		border-radius: 3px;
-
-		&.actual {
-			background: var(--answer-yes);
-		}
-
-		&.goal {
-			border: 1.5px dashed var(--ink3);
-		}
-
-		&.marker {
-			background: var(--answer-no);
-			border-radius: 50%;
-		}
-
-		&.unrated {
-			border: 1px dashed var(--answer-open-edge);
-		}
-	}
-
-	[data-answer='ja'] {
-		--fill: var(--answer-yes);
-	}
-
-	[data-answer='teilweise'] {
-		--fill: var(--answer-partly);
-	}
-
-	[data-answer='nein'] {
-		--fill: var(--answer-no);
-	}
-
-	[data-answer='entfaellt'] {
-		--fill: var(--answer-na);
-	}
-
-	[data-answer='offen'] {
-		--fill: var(--answer-open);
-	}
-
-	.swatch[data-answer] {
-		background: var(--fill);
-	}
-
-	.swatch[data-answer='offen'] {
-		border: 1px dashed var(--answer-open-edge);
-	}
-
-	.below {
-		font-weight: 600;
-		color: var(--answer-no);
-	}
-
-	.note,
-	.muted {
+	.note {
 		margin-top: 0.4rem;
 		font-size: 13px;
 		color: var(--ink3);
 	}
 
-	/* radar */
-	.grid {
-		fill: none;
-		stroke: var(--rule2);
-	}
-
-	.tick {
-		font-size: 11px;
-		fill: var(--ink3) !important;
-	}
-
-	.goal {
-		fill: none;
-		stroke: var(--ink3);
-		stroke-dasharray: 5 4;
-		stroke-width: 1.5;
-	}
-
-	.actual {
-		fill: color-mix(in oklab, var(--answer-yes) 16%, transparent);
-		stroke: var(--answer-yes);
-		stroke-linejoin: round;
-		stroke-width: 2;
-	}
-
-	.dot {
-		fill: var(--answer-yes);
-		stroke: var(--surface, var(--paper));
-		stroke-width: 2;
-
-		&.empty {
-			fill: var(--paper);
-			stroke: var(--answer-yes);
-		}
-	}
-
-	.hit {
-		fill: transparent;
-	}
-
-	.name {
-		font-size: 13px;
-	}
-
-	.value {
-		font-size: 12px;
-		fill: var(--ink3) !important;
-		font-variant-numeric: tabular-nums;
-
-		&.end {
-			font-size: 13px;
-			fill: var(--ink2) !important;
-		}
-
-		&.below {
-			font-weight: 600;
-			fill: var(--answer-no) !important;
-		}
-	}
-
-	/* bars and ring */
-	.bar {
-		fill: var(--fill);
-	}
-
-	.bar[data-answer='offen'],
-	.tile.unrated {
-		fill: var(--answer-open);
-		stroke: var(--answer-open-edge);
-		stroke-dasharray: 3 2;
-	}
-
-	.arc {
-		fill: none;
-		stroke: var(--fill);
-		stroke-width: 30;
-	}
-
-	.arc[data-answer='offen'] {
-		stroke: color-mix(in oklab, var(--answer-open-edge) 15%, var(--answer-open));
-	}
-
-	.track {
-		fill: none;
-		stroke: var(--rule2);
-		stroke-width: 30;
-	}
-
-	.big {
-		font-family: var(--serif) !important;
-		font-size: 34px;
-		font-weight: 600;
-		fill: var(--ink) !important;
-	}
-
-	/* heatmap */
-	.tile-ref,
-	.tile-rate {
-		font-size: 11.5px;
-		pointer-events: none;
-
-		&.dark {
-			fill: #fff !important;
-		}
-	}
-
-	.tile-rate {
-		font-weight: 600;
-	}
-
-	circle.marker {
-		fill: var(--answer-no);
-		stroke: var(--paper);
-		stroke-width: 2;
-		pointer-events: none;
-	}
-
-	/* overall */
-	.overall {
-		display: grid;
-		grid-template-columns: minmax(0, 18rem) minmax(0, 1fr);
-		gap: 2rem;
-		align-items: center;
-
-		@container (max-width: 34rem) {
-			grid-template-columns: minmax(0, 1fr);
-		}
-
-		& h3 {
-			margin: 1.25rem 0 0.35rem;
-			font-size: 15px;
-		}
-	}
-
-	.weakest {
-		padding-left: 1.2rem;
-		font-size: 13.5px;
-		color: var(--ink2);
-
-		& .ref {
-			font-family: var(--mono);
-			font-size: 12px;
-			color: var(--ink3);
-		}
-	}
-
-	/* tables */
 	.data {
 		width: 100%;
 		font-size: 13.5px;
@@ -783,14 +393,8 @@
 			font-weight: 600;
 		}
 
-		&.compact {
-			max-width: 16rem;
-
-			& th {
-				display: flex;
-				gap: 0.5rem;
-				align-items: center;
-			}
+		& td.under {
+			font-weight: 600;
 		}
 	}
 
@@ -799,17 +403,28 @@
 		z-index: 2;
 		display: grid;
 		gap: 0.1rem;
-		max-width: 18rem;
-		padding: 0.45rem 0.65rem;
+		max-width: 20rem;
+		padding: 0.55rem 0.75rem;
 		font-size: 12.5px;
 		line-height: 1.4;
-		color: var(--paper);
+		color: var(--ink2);
 		pointer-events: none;
-		background: var(--ink);
-		border-radius: 6px;
+		background: var(--sheet);
+		border: 1px solid var(--rule2);
+		border-radius: var(--radius-card);
+		box-shadow: var(--shadow-float);
 
 		& .strong {
 			font-weight: 600;
+			color: var(--ink);
+		}
+
+		& .quote {
+			font-style: italic;
+		}
+
+		& .warn {
+			color: var(--wax);
 		}
 	}
 </style>
