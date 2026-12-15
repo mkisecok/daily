@@ -43,6 +43,12 @@ html[data-theme='light'] {
 	--brand-data: #002147;
 	--brand-ai: #6b1d2f;
 	--brand-law: #4b5320;
+	/* the monogram itself, on its tile; the tile only shows in dark mode */
+	--brand-mark-data: #002147;
+	--brand-mark-ai: #6b1d2f;
+	--brand-mark-law: #4b5320;
+	--brand-tile: transparent;
+	--brand-tile-pad: 0;
 
 	--area-datenschutz: #1d4ed8;
 	--area-datenschutz-soft: #e9efff;
@@ -145,10 +151,12 @@ html[data-theme='dark'] {
 	--primary-strong: #a3b9ff;
 	--primary-soft: rgba(124, 156, 255, 0.15);
 
-	/* the D turns white on graphite; a light blue looked washed out */
-	--brand-data: #f7f8fa;
+	/* the D of DAILY in ivory; the monogram keeps its colours on a cream tile */
+	--brand-data: #e6dcc4;
 	--brand-ai: #d99aa5;
 	--brand-law: #b8c07f;
+	--brand-tile: #efe9dc;
+	--brand-tile-pad: 0.16em;
 
 	--area-datenschutz: #7aa2ff;
 	--area-datenschutz-soft: rgba(122, 162, 255, 0.14);
