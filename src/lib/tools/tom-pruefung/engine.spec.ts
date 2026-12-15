@@ -180,17 +180,22 @@ describe('TOM-Prüfung: Excel workbook', () => {
 		[ownId('01', 1)]: 'teilweise',
 		s01_empfehlung: 'Schulung nachholen'
 	};
-	const sheets = tomWorkbook(record(data), 'de');
+	const { sheets, charts } = tomWorkbook(record(data), 'de');
 
-	it('has the evaluation, one sheet per section and the licence', () => {
-		expect(sheets).toHaveLength(11);
-		expect(sheets[0].sheet).toBe('Auswertung');
+	it('has the dashboard, evaluation, heatmap, follow-up, one sheet per section and the licence', () => {
+		expect(sheets).toHaveLength(14);
+		expect(sheets.map((sheet) => sheet.sheet).slice(0, 4)).toEqual([
+			'Dashboard',
+			'Auswertung',
+			'Heatmap',
+			'Rückfragen'
+		]);
 		expect(sheets.at(-1)!.sheet).toBe('Quelle und Lizenz');
 		for (const sheet of sheets) expect(sheet.sheet!.length).toBeLessThanOrEqual(31);
 	});
 
 	it('lists every question of a section with answer and evidence, own ones included', () => {
-		const rows = values(sheets[1].data);
+		const rows = values(sheets[4].data);
 		expect(rows.find((row) => row[0] === '101.1')).toEqual(
 			expect.arrayContaining(['Ja', 'Bestellung liegt vor'])
 		);
@@ -198,6 +203,20 @@ describe('TOM-Prüfung: Excel workbook', () => {
 			expect.arrayContaining(['Fernwartung nur nach Freigabe?', 'Teilweise', 'Eigene Frage'])
 		);
 		expect(rows.flat()).toContain('Schulung nachholen');
+	});
+
+	it('draws a radar and an answer ring from the dashboard cells', () => {
+		expect(charts.map((chart) => chart.kind)).toEqual(['radar', 'doughnut']);
+		const radar = charts[0] as Extract<(typeof charts)[0], { kind: 'radar' }>;
+		expect(radar.categories.values).toHaveLength(9);
+		expect(radar.series.at(-1)!.values.values[0]).toBeCloseTo(1 / 3);
+		expect(radar.series.at(-1)!.values.ref).toMatch(/^'Dashboard'!\$C\$\d+:\$C\$\d+$/);
+	});
+
+	it('asks the contractor about every partly, no and open answer', () => {
+		const rows = values(sheets[3].data);
+		expect(rows.find((row) => row[1] === '101.2')).toEqual(expect.arrayContaining(['Nein']));
+		expect(rows.find((row) => row[1] === '101.1')).toBeUndefined();
 	});
 
 	it('names the source, the licence and the changes', () => {
@@ -208,7 +227,7 @@ describe('TOM-Prüfung: Excel workbook', () => {
 	});
 
 	it('shows the fulfilment per section as a percentage', () => {
-		const row = sheets[0].data.find((r) => (r[0] as CellObject | null)?.value === '01')!;
+		const row = sheets[1].data.find((r) => (r[0] as CellObject | null)?.value === '01')!;
 		expect((row.at(-1) as CellObject).value).toBeCloseTo(1 / 3);
 	});
 });
