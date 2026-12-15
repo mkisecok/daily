@@ -42,6 +42,7 @@ import { bestandsaufnahme } from './bestandsaufnahme/tool.js';
 import { personalprozesse } from './personalprozesse/tool.js';
 import { loeschkonzept } from './loeschkonzept/tool.js';
 import { schulungsnachweis } from './schulungsnachweis/tool.js';
+import { lessonTools } from './lesson-tools.js';
 import { dsfa } from './dsfa/tool.js';
 import { auditprogramm } from './auditprogramm/tool.js';
 import { pruefkatalog } from './pruefkatalog/tool.js';
@@ -226,12 +227,9 @@ export function listRecordTools(): RecordTool[] {
 }
 
 /** training modules of the area Schulung, keyed by slug */
-const lessons: Record<string, Lesson> = {
-	[schulungGrundlagen.manifest.slug]: schulungGrundlagen.lesson,
-	[schulungDatenpanne.manifest.slug]: schulungDatenpanne.lesson,
-	[schulungKi.manifest.slug]: schulungKi.lesson,
-	[schulungAnfragen.manifest.slug]: schulungAnfragen.lesson
-};
+const lessons: Record<string, Lesson> = Object.fromEntries(
+	lessonTools.map((tool) => [tool.manifest.slug, tool.lesson])
+);
 
 export function getLesson(slug: string): Lesson | undefined {
 	return lessons[slug];

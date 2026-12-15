@@ -1,6 +1,6 @@
 import type { RecordData } from '../records/types.js';
 import { text } from './i18n.js';
-import { getLesson, getTool } from './registry.js';
+import { lessonTools } from './lesson-tools.js';
 
 /** the register a session of a lesson is recorded in */
 export const LESSON_REGISTER = 'schulungsnachweis';
@@ -11,28 +11,74 @@ const today = (now: Date) =>
 		.map((n) => String(n).padStart(2, '0'))
 		.join('-');
 
+/** a session: the modules shown and, when it was held for one department, what its slides showed */
+export type Session = {
+	/** slugs of the lessons; unknown ones are left out, the rest keep the order of a session */
+	modules: string[];
+	/** the department as written in the registers; empty for all staff */
+	bereich?: string;
+	/** how many processing activities and AI systems of the department the slides showed */
+	shown?: { vvt: number; ki: number };
+};
+
+/** the note line on what the department slides showed, dated so it stays true when the registers change */
+function shownLine(bereich: string, shown: { vvt: number; ki: number }, locale: string, now: Date) {
+	const date = new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : 'de-DE', {
+		dateStyle: 'medium'
+	}).format(now);
+	return locale === 'en'
+		? `For the department ${bereich}: ${shown.vvt} processing activities from the record of processing and ${shown.ki} AI systems from the AI system register, as of ${date}.`
+		: `Für den Bereich ${bereich}: ${shown.vvt} Verarbeitungen aus dem Verzeichnis und ${shown.ki} KI-Systeme aus dem KI-Register, Stand ${date}.`;
+}
+
 /**
- * a new Schulungsnachweis entry for a session of a lesson: title, topic,
- * date, format, audience, the lesson's own further fields (such as the AI
- * literacy part) and, in the notes, the module and its version.
- * Participants and evidence stay for the person recording it. Null when the
- * slug names no lesson.
+ * a new Schulungsnachweis entry for a session of one or more lessons:
+ * title, topics, modules, date, format, audience, department, the
+ * lessons' own further fields (such as the AI literacy part) and, in the
+ * notes, each module and its version plus what the department slides
+ * showed. Participants and evidence stay for the person recording it.
+ * Null when no slug names a lesson.
  */
-export function lessonEntry(slug: string, locale: string, now = new Date()): RecordData | null {
-	const lesson = getLesson(slug);
-	const tool = getTool(slug);
-	if (!lesson || !tool) return null;
-	const name = text(tool.name, locale);
+export function sessionEntry(
+	session: Session,
+	locale: string,
+	now = new Date()
+): RecordData | null {
+	const chosen = lessonTools.filter((tool) => session.modules.includes(tool.manifest.slug));
+	if (chosen.length === 0) return null;
+
+	const bereich = session.bereich?.trim() ?? '';
+	const shown =
+		bereich && session.shown && session.shown.vvt + session.shown.ki > 0 ? session.shown : null;
+	const names = chosen.map((tool) => text(tool.manifest.name, locale));
+	const topics = [...new Set(chosen.map((tool) => tool.lesson.topic))];
+	if (shown && shown.vvt > 0) topics.push('fachbereich');
+
+	const audiences = [...new Set(chosen.map((tool) => text(tool.lesson.audience, locale)))];
+	const forWhom = locale === 'en' ? ' for ' : ' für ';
+	const lines = chosen.map((tool) => {
+		const name = text(tool.manifest.name, locale);
+		const { version, quiz } = tool.lesson;
+		return locale === 'en'
+			? `Training module “${name}”, version ${version}, with ${quiz.length} review questions.`
+			: `Schulungsmodul „${name}“, Stand ${version}, mit ${quiz.length} Wiederholungsfragen.`;
+	});
+	if (shown) lines.push(shownLine(bereich, shown, locale, now));
+
 	return {
-		...lesson.entry,
-		titel: name,
-		themen: [lesson.topic],
+		...Object.assign({}, ...chosen.map((tool) => tool.lesson.entry ?? {})),
+		titel: names.join(', ') + (bereich ? forWhom + bereich : ''),
+		themen: topics,
+		module: chosen.map((tool) => tool.manifest.slug),
 		datum: today(now),
 		form: 'praesenz',
-		zielgruppe: text(lesson.audience, locale),
-		notizen:
-			locale === 'en'
-				? `Training module “${name}”, version ${lesson.version}, with ${lesson.quiz.length} review questions.`
-				: `Schulungsmodul „${name}“, Stand ${lesson.version}, mit ${lesson.quiz.length} Wiederholungsfragen.`
+		zielgruppe: audiences.join('; '),
+		...(bereich ? { bereich } : {}),
+		notizen: lines.join('\n')
 	};
+}
+
+/** a new Schulungsnachweis entry for a session of one lesson; null when the slug names no lesson */
+export function lessonEntry(slug: string, locale: string, now = new Date()): RecordData | null {
+	return sessionEntry({ modules: [slug] }, locale, now);
 }

@@ -1,14 +1,19 @@
-import type { RecordToolDefinition } from '../../records/types.js';
+import type { RecordData, RecordToolDefinition } from '../../records/types.js';
+import { lessonTools } from '../lesson-tools.js';
 
 const L = (de: string, en: string) => ({ de, en });
+
+/** a session still to come; an entry without a status was held, as every entry before the field existed */
+export const isPlanned = (data: RecordData) => data.status === 'geplant';
+const held = (data: RecordData) => !isPlanned(data);
 
 /** data protection training: one record per session or e-learning campaign */
 export const definition: RecordToolDefinition = {
 	slug: 'schulungsnachweis',
-	version: 1,
+	version: 2,
 	intro: L(
-		'Ein Eintrag je Schulung oder E-Learning-Kampagne, auch zur KI-Kompetenz nach Art. 4 KI-VO. Die Wiederholung wird zur Frist. Schulungen gehören zu den Aufgaben des Datenschutzbeauftragten (Art. 39 Abs. 1 lit. b DSGVO) und belegen, dass Beschäftigte nur auf Weisung verarbeiten (Art. 32 Abs. 4).',
-		'One entry per training session or e-learning campaign, also on AI literacy under Art. 4 AI Act. The repetition becomes a deadline. Training is among the tasks of the data protection officer (Art. 39(1)(b) GDPR) and evidences that staff process only on instructions (Art. 32(4)).'
+		'Ein Eintrag je Schulung oder E-Learning-Kampagne, auch zur KI-Kompetenz nach Art. 4 KI-VO. Eine geplante Schulung steht mit ihrem Termin unter den Fristen, eine gehaltene setzt die Wiederholung als Frist. Schulungen gehören zu den Aufgaben des Datenschutzbeauftragten (Art. 39 Abs. 1 lit. b DSGVO) und belegen, dass Beschäftigte nur auf Weisung verarbeiten (Art. 32 Abs. 4).',
+		'One entry per training session or e-learning campaign, also on AI literacy under Art. 4 AI Act. A planned session appears with its date among the deadlines; a held one sets the repetition as a deadline. Training is among the tasks of the data protection officer (Art. 39(1)(b) GDPR) and evidences that staff process only on instructions (Art. 32(4)).'
 	),
 	sources: [
 		{ law: 'DSGVO', ref: 'Art. 39 Abs. 1 lit. b' },
@@ -49,7 +54,42 @@ export const definition: RecordToolDefinition = {
 						{ value: 'ki', label: L('Umgang mit KI-Systemen', 'Using AI systems') }
 					]
 				},
+				{
+					id: 'module',
+					type: 'multiselect',
+					label: L('Module', 'Modules'),
+					help: L(
+						'Die Schulungsmodule aus Daily, die in der Schulung vorgetragen werden.',
+						'The training modules from Daily that the session presents.'
+					),
+					// Daily fills it when a session starts from its modules; a blank form would list the topic names twice
+					when: (data) => Array.isArray(data.module) && data.module.length > 0,
+					options: lessonTools.map((tool) => ({
+						value: tool.manifest.slug,
+						label: tool.manifest.name
+					}))
+				},
 				{ id: 'datum', type: 'date', label: L('Datum', 'Date'), required: true, listColumn: true },
+				{
+					id: 'status',
+					type: 'select',
+					label: L('Status', 'Status'),
+					help: L(
+						'Eine geplante Schulung erscheint mit ihrem Termin unter den Fristen; als gehalten gilt sie als Nachweis.',
+						'A planned session appears with its date among the deadlines; once held it counts as evidence.'
+					),
+					options: [
+						{ value: 'geplant', label: L('Geplant', 'Planned') },
+						{ value: 'gehalten', label: L('Gehalten', 'Held') }
+					]
+				},
+				{
+					id: 'uhrzeit',
+					type: 'text',
+					label: L('Beginn', 'Start'),
+					help: L('Uhrzeit, z. B. 14:00.', 'Time, e.g. 14:00.'),
+					when: isPlanned
+				},
 				{
 					id: 'form',
 					type: 'select',
@@ -78,9 +118,19 @@ export const definition: RecordToolDefinition = {
 					listColumn: true
 				},
 				{
+					id: 'bereich',
+					type: 'text',
+					label: L('Bereich', 'Department'),
+					help: L(
+						'Wie im Verarbeitungsverzeichnis (Fachbereich) oder im KI-Register (Abteilung). Leer heißt: alle Beschäftigten.',
+						'As in the record of processing (department) or the AI system register. Empty means all staff.'
+					)
+				},
+				{
 					id: 'teilnehmende',
 					type: 'textarea',
 					label: L('Teilnehmende', 'Participants'),
+					when: held,
 					help: L(
 						'Namen oder Verweis auf die Teilnehmerliste.',
 						'Names or reference to the attendance list.'
@@ -91,6 +141,7 @@ export const definition: RecordToolDefinition = {
 					type: 'number',
 					integer: true,
 					label: L('Anzahl', 'Number'),
+					when: held,
 					unit: L('Personen', 'persons'),
 					min: 0,
 					listColumn: true
@@ -99,6 +150,7 @@ export const definition: RecordToolDefinition = {
 					id: 'nachweis',
 					type: 'select',
 					label: L('Nachweis', 'Evidence'),
+					when: held,
 					options: [
 						{
 							value: 'liste',
