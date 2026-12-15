@@ -27,7 +27,7 @@
 		field: FieldDef;
 		value: FormValue;
 		error?: FieldError;
-		/** records a reference field can point to */
+		/** records a reference field can point to, or what a text field suggests */
 		choices?: Option[];
 	} = $props();
 
@@ -142,14 +142,24 @@
 				{#if field.unit}<span class="unit">{text(field.unit)}</span>{/if}
 			</span>
 		{:else}
+			<!-- suggestions from other entries; the browser filters them while typing, any other value stays allowed -->
 			<input
 				{id}
 				type="text"
 				bind:value
+				list={choices.length > 0 ? `${id}-suggestions` : undefined}
+				autocomplete="off"
 				aria-describedby={describedBy}
 				aria-invalid={!!error}
 				aria-required={field.required || undefined}
 			/>
+			{#if choices.length > 0}
+				<datalist id="{id}-suggestions">
+					{#each choices as choice (choice.value)}
+						<option value={choice.value}></option>
+					{/each}
+				</datalist>
+			{/if}
 		{/if}
 	{/if}
 
@@ -187,6 +197,11 @@
 		/* yes/no is one block, so its citation keeps to one row */
 		&[data-type='boolean'] .cite {
 			grid-row: 1;
+		}
+
+		/* suggestions open while typing; the browser's own arrow would look like a select that limits the value */
+		& input[list]::-webkit-calendar-picker-indicator {
+			display: none;
 		}
 
 		/*

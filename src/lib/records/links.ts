@@ -2,6 +2,7 @@ import type { Option } from './types.js';
 import type { RecordStore } from './store/types.js';
 import type { FieldDef, RecordTool, RecordToolDefinition, StoredRecord } from './types.js';
 import type { Titles } from './format.js';
+import { groupNames } from './names.js';
 import { allFields } from './validate.js';
 
 export type ReferenceField = FieldDef & { type: 'reference' };
@@ -9,6 +10,11 @@ export type ReferenceField = FieldDef & { type: 'reference' };
 export function referenceFields(definition: RecordToolDefinition): ReferenceField[] {
 	return allFields(definition).filter((f): f is ReferenceField => f.type === 'reference');
 }
+
+type SuggestingField = FieldDef & { type: 'text'; suggest: { tool: string; field: string }[] };
+
+const suggestingFields = (definition: RecordToolDefinition) =>
+	allFields(definition).filter((f): f is SuggestingField => f.type === 'text' && !!f.suggest);
 
 /** records that point to `id` of `toolSlug`, grouped by the tool they belong to */
 export type Backlinks = { tool: RecordTool; records: StoredRecord[] }[];
@@ -41,8 +47,9 @@ export function createLinks(store: RecordStore, tools: RecordTool[]) {
 		},
 
 		/**
-		 * options for each reference field of `definition`, by field id. `self`
-		 * is the record being edited: a field pointing to its own tool never offers it.
+		 * options for each reference field of `definition`, by field id, and
+		 * the suggestions of each text field that has them. `self` is the
+		 * record being edited: a field pointing to its own tool never offers it.
 		 */
 		async choices(
 			definition: RecordToolDefinition,
@@ -50,14 +57,27 @@ export function createLinks(store: RecordStore, tools: RecordTool[]) {
 		): Promise<Record<string, Option[]>> {
 			const fields = referenceFields(definition);
 			const lists = await Promise.all(fields.map((f) => list(f.tool)));
-			return Object.fromEntries(
-				fields.map((f, i) => [
+			const suggesting = suggestingFields(definition);
+			const suggestions = await Promise.all(
+				suggesting.map(async (f) => {
+					const sources = await Promise.all(
+						f.suggest.map(async (s) => (await list(s.tool)).map((r) => r.data[s.field]))
+					);
+					return groupNames(sources.flat()).map(({ name }) => ({
+						value: name,
+						label: { de: name, en: name }
+					}));
+				})
+			);
+			return Object.fromEntries([
+				...fields.map((f, i) => [
 					f.id,
 					lists[i]
 						.filter((r) => r.id !== self)
 						.map((r) => ({ value: r.id, label: { de: r.title, en: r.title } }))
-				])
-			);
+				]),
+				...suggesting.map((f, i) => [f.id, suggestions[i]])
+			]);
 		},
 
 		/** records of any tool whose reference fields point to this record */

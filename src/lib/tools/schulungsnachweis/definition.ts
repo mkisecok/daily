@@ -1,4 +1,5 @@
 import type { RecordData, RecordToolDefinition } from '../../records/types.js';
+import { DEPARTMENT_SOURCES } from '../../records/names.js';
 import { lessonTools } from '../lesson-tools.js';
 
 const L = (de: string, en: string) => ({ de, en });
@@ -121,6 +122,7 @@ export const definition: RecordToolDefinition = {
 					id: 'bereich',
 					type: 'text',
 					label: L('Bereich', 'Department'),
+					suggest: DEPARTMENT_SOURCES,
 					help: L(
 						'Wie im Verarbeitungsverzeichnis (Fachbereich) oder im KI-Register (Abteilung). Leer heißt: alle Beschäftigten.',
 						'As in the record of processing (department) or the AI system register. Empty means all staff.'

@@ -34,8 +34,14 @@ type FieldBase = {
 };
 
 export type FieldDef = FieldBase &
+	/**
+	 * `suggest` offers, while typing, the values already written in these
+	 * fields of live entries, such as a department named in the VVT and the
+	 * AI system register; spellings that differ only in case and spaces show once
+	 */
 	(
-		| { type: 'text' | 'textarea' }
+		| { type: 'text'; suggest?: { tool: string; field: string }[] }
+		| { type: 'textarea' }
 		| { type: 'select'; options: Option[] }
 		| { type: 'multiselect'; options: Option[] }
 		| { type: 'date' | 'datetime' }

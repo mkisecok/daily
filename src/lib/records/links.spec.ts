@@ -23,7 +23,13 @@ const noteTool: RecordTool = {
 				title: L('Main'),
 				fields: [
 					{ id: 'title', type: 'text', label: L('Titel'), required: true },
-					{ id: 'target', type: 'reference', tool: 'test-register', label: L('Bezug') }
+					{ id: 'target', type: 'reference', tool: 'test-register', label: L('Bezug') },
+					{
+						id: 'area',
+						type: 'text',
+						label: L('Bereich'),
+						suggest: [{ tool: 'notes', field: 'area' }]
+					}
 				]
 			}
 		]
@@ -67,6 +73,16 @@ describe('record links', () => {
 			'Audit A',
 			'Audit B'
 		]);
+	});
+
+	it('suggests the names other entries wrote, each spelling once', async () => {
+		const { store, links } = setup();
+		await store.create('notes', { title: 'Eins', area: 'Personal' });
+		await store.create('notes', { title: 'Zwei', area: ' personal ' });
+		await store.create('notes', { title: 'Drei', area: 'Einkauf' });
+		await store.create('notes', { title: 'Vier' });
+		const choices = await links.choices(noteTool.definition);
+		expect(choices.area.map((o) => o.value)).toEqual(['Einkauf', 'Personal']);
 	});
 
 	it('never offers the record being edited as its own reference', async () => {
