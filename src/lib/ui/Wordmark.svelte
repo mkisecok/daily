@@ -51,7 +51,8 @@
 		user-select: none;
 
 		&[data-size='hero'] {
-			font-size: clamp(48px, 9vw, 96px);
+			gap: 0.4em;
+			font-size: clamp(34px, 6vw, 56px);
 		}
 
 		& .mark {

@@ -145,7 +145,8 @@ html[data-theme='dark'] {
 	--primary-strong: #a3b9ff;
 	--primary-soft: rgba(124, 156, 255, 0.15);
 
-	--brand-data: #9db4dc;
+	/* the D turns white on graphite; a light blue looked washed out */
+	--brand-data: #f7f8fa;
 	--brand-ai: #d99aa5;
 	--brand-law: #b8c07f;
 

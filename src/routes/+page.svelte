@@ -7,6 +7,7 @@
 	import Icon from '#lib/ui/Icon.svelte';
 	import type { IconName } from '#lib/ui/icons.js';
 	import PageHeader from '#lib/ui/PageHeader.svelte';
+	import Wordmark from '#lib/ui/Wordmark.svelte';
 	import Today from '#lib/workspace/Today.svelte';
 	import type { PageProps } from './$types';
 
@@ -78,7 +79,9 @@
 	<meta name="description" content={m.landing_claim()} />
 </svelte:head>
 
-<PageHeader eyebrow={m.site_tagline()} title={m.landing_claim()} description={m.landing_intro()}>
+<div class="logo"><Wordmark size="hero" /></div>
+
+<PageHeader title={m.landing_claim()} description={m.landing_intro()}>
 	{#snippet meta()}
 		<p class="today">
 			<time datetime={data.today.slice(0, 10)}>{formatLongDate(data.today, data.locale)}</time>
@@ -116,6 +119,10 @@
 </div>
 
 <style>
+	.logo {
+		margin-bottom: 1.75rem;
+	}
+
 	.today {
 		display: flex;
 		flex-wrap: wrap;
