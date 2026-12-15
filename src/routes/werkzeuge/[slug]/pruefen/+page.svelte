@@ -103,12 +103,15 @@
 		na: m.answer_na
 	};
 
-	/** questions numbered continuously across sections */
+	/** questions numbered continuously across sections; a question not asked gets no number */
 	const sections = $derived.by(() => {
 		let number = 0;
 		return data.catalog.sections.map((section) => ({
 			...section,
-			questions: section.questions.map((question) => ({ question, number: ++number }))
+			questions: section.questions.map((question) => ({
+				question,
+				number: asked.has(question.id) ? ++number : 0
+			}))
 		}));
 	});
 	const rows = $derived(sections.flatMap((section) => section.questions));

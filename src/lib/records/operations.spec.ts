@@ -1,3 +1,4 @@
+import type { QuestionnaireCatalog } from '../tools/types.js';
 import { describe, expect, it } from 'vitest';
 import { testDefinition as def, getTestQuestionnaire, testTool } from './fixtures.js';
 import {
@@ -187,5 +188,33 @@ describe('readAnswerValues', () => {
 		expect(readAnswerValues(catalog, null)).toBeNull();
 		expect(readAnswerValues(catalog, ['yes'])).toBeNull();
 		expect(readAnswerValues(catalog, { q1: 'na', q2: 'yes' })).toBeNull();
+	});
+
+	it('needs the questions asked, not those an earlier answer hides', () => {
+		const shown: QuestionnaireCatalog = {
+			...catalog,
+			sections: [
+				{
+					id: 's',
+					title: { de: 'S', en: 'S' },
+					questions: [
+						{ id: 'gate', type: 'yesno', text: { de: 'G', en: 'G' } },
+						{
+							id: 'detail',
+							type: 'yesno',
+							text: { de: 'D', en: 'D' },
+							showIf: [{ q: 'gate', is: ['yes'] }]
+						}
+					]
+				}
+			]
+		};
+		expect(readAnswerValues(shown, { gate: 'no' })).toEqual({ gate: 'no' });
+		expect(readAnswerValues(shown, { gate: 'no', detail: 'yes' })).toEqual({ gate: 'no' });
+		expect(readAnswerValues(shown, { gate: 'yes' })).toBeNull();
+		expect(readAnswerValues(shown, { gate: 'yes', detail: 'no' })).toEqual({
+			gate: 'yes',
+			detail: 'no'
+		});
 	});
 });

@@ -78,6 +78,16 @@ export const DOCUMENTS: Source[] = [
 		url: `${DSK}/ah/SDM-Methode-V31.pdf`,
 		group: 'authority'
 	},
+	{
+		law: 'DSK',
+		match: /Muss-Liste/,
+		title: L(
+			'Liste der Verarbeitungstätigkeiten, für die eine DSFA durchzuführen ist (Muss-Liste), Version 1.1',
+			'List of processing operations that require a DPIA (must-list), version 1.1'
+		),
+		url: `${DSK}/ah/20181017_ah_DSK_DSFA_Muss-Liste_Version_1.1_Deutsch.pdf`,
+		group: 'authority'
+	},
 	...[5, 13, 18, 19].map((n): Source => ({
 		law: 'DSK',
 		match: new RegExp(`Kurzpapier Nr\\. ${n}\\b`),

@@ -1,4 +1,4 @@
-import { optionsFor } from '../tools/answers.js';
+import { optionsFor, visibleQuestions } from '../tools/answers.js';
 import type {
 	Answers,
 	QuestionnaireCatalog,
@@ -172,13 +172,18 @@ export type Questionnaire = { catalog: QuestionnaireCatalog; engine: Questionnai
 export function readAnswerValues(catalog: QuestionnaireCatalog, input: unknown): Answers | null {
 	if (!input || typeof input !== 'object' || Array.isArray(input)) return null;
 	const given = input as Record<string, unknown>;
+	const valid: Answers = {};
+	for (const question of catalog.sections.flatMap((section) => section.questions)) {
+		const value = given[question.id];
+		if (optionsFor(question).includes(value as YesNoAnswer))
+			valid[question.id] = value as YesNoAnswer;
+		else if (value !== undefined) return null;
+	}
+	// every question asked needs its answer; one hidden by an earlier answer needs none
 	const answers: Answers = {};
-	for (const section of catalog.sections) {
-		for (const question of section.questions) {
-			const value = given[question.id];
-			if (!optionsFor(question).includes(value as YesNoAnswer)) return null;
-			answers[question.id] = value as YesNoAnswer;
-		}
+	for (const question of visibleQuestions(catalog, valid)) {
+		if (valid[question.id] === undefined) return null;
+		answers[question.id] = valid[question.id];
 	}
 	return answers;
 }

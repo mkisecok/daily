@@ -1,7 +1,9 @@
+import { askedAnswers } from '../answers.js';
 import type { Answers, QuestionnaireCatalog, QuestionnaireResult, Reason } from '../types.js';
 
 const ART35_IDS = ['art35_a', 'art35_b', 'art35_c'];
-const DSK_ID = 'dsk_list';
+/** the entries of the DSK must-list; the topic questions before them only narrow it down */
+const DSK_IDS = Array.from({ length: 17 }, (_, i) => `dsk_${i + 1}`);
 const CRITERIA_IDS = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8', 'c9'];
 const EXEMPTION_ID = 'art35_10';
 
@@ -18,7 +20,9 @@ const EXEMPTION_ID = 'art35_10';
  */
 export function evaluate(catalog: QuestionnaireCatalog, answers: Answers): QuestionnaireResult {
 	const questions = new Map(catalog.sections.flatMap((s) => s.questions).map((q) => [q.id, q]));
-	const yes = (id: string) => answers[id] === 'yes';
+	// an answer kept in a part that is hidden again counts for nothing
+	const asked = askedAnswers(catalog, answers);
+	const yes = (id: string) => asked[id] === 'yes';
 	const reasonFor = (id: string): Reason => {
 		const question = questions.get(id);
 		return {
@@ -29,9 +33,9 @@ export function evaluate(catalog: QuestionnaireCatalog, answers: Answers): Quest
 	};
 
 	const statutory = ART35_IDS.filter(yes).map(reasonFor);
-	const dsk = yes(DSK_ID) ? [reasonFor(DSK_ID)] : [];
+	const dsk = DSK_IDS.filter(yes).map(reasonFor);
 	const criteria = CRITERIA_IDS.filter(yes).map(reasonFor);
-	const unknown = Object.values(answers).filter((value) => value === 'unknown').length;
+	const unknown = Object.values(asked).filter((value) => value === 'unknown').length;
 	const unknownNote = unknown
 		? {
 				de: ` ${unknown} Frage(n) wurden mit „unklar“ beantwortet; diese Punkte sind vor der endgültigen Entscheidung zu klären.`,
