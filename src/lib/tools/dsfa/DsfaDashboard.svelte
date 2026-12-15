@@ -6,6 +6,8 @@
 	Unrated risks are left out of the matrices. The whole picture
 	downloads as an Excel workbook or prints on its own landscape page, after
 	the report, with the figures, the two matrices and the TOM comparison.
+	A click on a point opens the risk workbench in place of the matrices: the
+	measures that lower that risk, tried out on one matrix.
 -->
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages.js';
@@ -26,10 +28,18 @@
 	} from './definition.js';
 	import VvtFlow from '../vvt/VvtFlow.svelte';
 	import RiskMatrix from './RiskMatrix.svelte';
+	import RiskWorkbench from './RiskWorkbench.svelte';
 	import { signOffChecks, type CheckStatus } from './signoff.js';
 	import { compareWithTom, type CoverageStatus } from './tom.js';
 
-	let { record }: { record: RecordView } = $props();
+	let {
+		record,
+		ai = false
+	}: {
+		record: RecordView & Partial<Pick<StoredRecord, 'id' | 'version' | 'archivedAt' | 'draft'>>;
+		/** the organisation switched AI on, for questions about a risk */
+		ai?: boolean;
+	} = $props();
 
 	/** the linked TOM entry: undefined while none is linked or it loads, null when it is gone */
 	let tom = $state<StoredRecord | null | undefined>(undefined);
@@ -133,6 +143,17 @@
 		const value = record.data[`${id}_massnahmen`];
 		return typeof value === 'string' && value.trim() ? value : '—';
 	};
+	/** the risk open in the workbench, by its id */
+	let selectedId = $state<string | null>(null);
+	const selected = $derived(rated.find((risk) => risk.id === selectedId) ?? null);
+	let simulated = $state<Rating | undefined>(undefined);
+	const select = (n: number) => {
+		selectedId = rated.find((risk) => risk.n === n)?.id ?? null;
+		simulated = undefined;
+	};
+	const markerLabel = (n: number) =>
+		m.dsfa_bench_marker({ n, title: text(risks.find((risk) => risk.n === n)!.title) });
+
 	const matrixLabel = (phase: string, key: 'initial' | 'residual', level: 'before' | 'after') =>
 		m.dsfa_dash_matrix_label({
 			phase,
@@ -193,13 +214,49 @@
 		</div>
 	</div>
 
-	<div class="matrices">
+	{#if selected}
+		<div class="bench card no-print">
+			<section>
+				<div class="bench-head">
+					<h2><Icon name="target" size={18} />{m.dsfa_bench_title()}</h2>
+					<button type="button" class="button quiet back" onclick={() => (selectedId = null)}>
+						<Icon name="chevron-left" size={16} />{m.dsfa_bench_close()}
+					</button>
+				</div>
+				<RiskMatrix
+					points={rated.map((risk) => ({ n: risk.n, rating: risk.initial! }))}
+					selected={selected.n}
+					onselect={select}
+					{markerLabel}
+					ghost={simulated ?? null}
+					label={m.dsfa_bench_matrix_label({
+						title: text(selected.title),
+						before: rating(selected.initial),
+						after: rating(simulated ?? selected.initial)
+					})}
+				/>
+				{@render legend()}
+			</section>
+			<RiskWorkbench
+				{record}
+				risk={{ ...selected, initial: selected.initial! }}
+				tom={tom ?? null}
+				{ai}
+				onsimulate={(rating) => (simulated = rating)}
+			/>
+		</div>
+	{/if}
+
+	<div class="matrices" class:screen-hidden={selected}>
 		<section class="card">
 			<h2><Icon name="alert-triangle" size={18} />{m.dsfa_dash_before()}</h2>
 			<RiskMatrix
 				points={rated.map((risk) => ({ n: risk.n, rating: risk.initial! }))}
+				onselect={select}
+				{markerLabel}
 				label={matrixLabel(m.dsfa_dash_before(), 'initial', 'before')}
 			/>
+			{#if rated.length > 0}<p class="pick-hint no-print">{m.dsfa_bench_hint()}</p>{/if}
 			{@render legend()}
 		</section>
 		<section class="card">
@@ -207,8 +264,11 @@
 			<RiskMatrix
 				points={rated.map((risk) => ({ n: risk.n, rating: risk.residual! }))}
 				filled
+				onselect={select}
+				{markerLabel}
 				label={matrixLabel(m.dsfa_dash_after(), 'residual', 'after')}
 			/>
+			{#if rated.length > 0}<p class="pick-hint no-print">{m.dsfa_bench_hint()}</p>{/if}
 			{@render legend()}
 		</section>
 	</div>
@@ -458,6 +518,56 @@
 		& .card {
 			padding: var(--card-pad-compact);
 		}
+	}
+
+	/* the workbench takes the matrices' place on screen; paper keeps both */
+	.screen-hidden {
+		@media screen {
+			display: none;
+		}
+	}
+
+	.bench {
+		display: grid;
+		grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+		gap: 1.5rem;
+		padding: var(--card-pad-compact);
+
+		@media (max-width: 64rem) {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		& .bench-head {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 0.5rem;
+			justify-content: space-between;
+			align-items: center;
+
+			& h2 {
+				margin-bottom: 0;
+			}
+		}
+
+		/* the matrix stays in view beside a long list of measures */
+		& > section {
+			position: sticky;
+			top: 1rem;
+			align-self: start;
+		}
+
+		& .back {
+			min-height: 0;
+			padding: 0.3rem 0.75rem;
+			font-size: 13px;
+		}
+	}
+
+	.pick-hint {
+		margin: 0.35rem 0 0;
+		font-size: 12.5px;
+		text-align: center;
+		color: var(--ink3);
 	}
 
 	.legend {

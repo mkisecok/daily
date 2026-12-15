@@ -4,6 +4,8 @@
 	as curves the way Kurzpapier Nr. 18 shows them. Each risk sits as a
 	numbered marker in the centre of its cell; several in one cell spread out.
 	`filled` draws the markers solid (residual risk) instead of hollow.
+	With `onselect` the markers are buttons; the `selected` one stands out and
+	`ghost` draws where it lands with the measures chosen, on a dashed trail.
 -->
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages.js';
@@ -13,12 +15,23 @@
 	let {
 		points,
 		filled = false,
-		label
+		label,
+		selected = null,
+		onselect,
+		ghost = null,
+		markerLabel = (n) => String(n)
 	}: {
 		points: { n: number; rating: Rating }[];
 		filled?: boolean;
 		/** accessible name: the phase and every risk with its rating */
 		label: string;
+		/** the number of the risk in focus; the others fade */
+		selected?: number | null;
+		onselect?: (n: number) => void;
+		/** where the selected risk lands with the chosen measures */
+		ghost?: Rating | null;
+		/** accessible name of a marker button */
+		markerLabel?: (n: number) => string;
 	} = $props();
 
 	const CELL = 100;
@@ -44,6 +57,21 @@
 			});
 		});
 	});
+
+	const centre = (rating: Rating) => ({
+		x: (rating.likelihood - 0.5) * CELL,
+		y: 400 - (rating.severity - 0.5) * CELL
+	});
+	/** the trail from the selected marker to its simulated place, when it moves */
+	const trail = $derived.by(() => {
+		if (selected === null || !ghost) return null;
+		const from = placed.find((marker) => marker.n === selected);
+		const point = points.find((p) => p.n === selected);
+		if (!from || !point) return null;
+		const moved =
+			ghost.likelihood !== point.rating.likelihood || ghost.severity !== point.rating.severity;
+		return moved ? { from, to: centre(ghost) } : null;
+	});
 </script>
 
 <svg class="matrix" viewBox="-116 -10 536 486" role="img" aria-label={label}>
@@ -61,12 +89,44 @@
 		<rect width="400" height="400" fill="none" />
 	</g>
 
+	{#if trail}
+		<line class="trail" x1={trail.from.x} y1={trail.from.y} x2={trail.to.x} y2={trail.to.y} />
+	{/if}
+
 	{#each placed as marker (marker.n)}
-		<g class={['marker', { filled }]}>
-			<circle cx={marker.x} cy={marker.y} r="14" />
-			<text x={marker.x} y={marker.y + 5}>{marker.n}</text>
-		</g>
+		{@const dim = selected !== null && marker.n !== selected}
+		{#if onselect}
+			<g
+				class={['marker', 'pick', { filled, dim, active: marker.n === selected }]}
+				role="button"
+				tabindex="0"
+				aria-pressed={marker.n === selected}
+				aria-label={markerLabel(marker.n)}
+				onclick={() => onselect(marker.n)}
+				onkeydown={(event) => {
+					if (event.key === 'Enter' || event.key === ' ') {
+						event.preventDefault();
+						onselect(marker.n);
+					}
+				}}
+			>
+				<circle cx={marker.x} cy={marker.y} r="14" />
+				<text x={marker.x} y={marker.y + 5}>{marker.n}</text>
+			</g>
+		{:else}
+			<g class={['marker', { filled }]}>
+				<circle cx={marker.x} cy={marker.y} r="14" />
+				<text x={marker.x} y={marker.y + 5}>{marker.n}</text>
+			</g>
+		{/if}
 	{/each}
+
+	{#if trail}
+		<g class="marker filled ghost" aria-hidden="true">
+			<circle cx={trail.to.x} cy={trail.to.y} r="15" />
+			<text x={trail.to.x} y={trail.to.y + 5}>{selected}</text>
+		</g>
+	{/if}
 
 	<g class="axis" aria-hidden="true">
 		{#each SCALE as step, k (step.value)}
@@ -113,6 +173,26 @@
 			text-anchor: middle;
 		}
 
+		&.pick {
+			cursor: pointer;
+			outline: none;
+
+			&:hover circle,
+			&:focus-visible circle,
+			&.active circle {
+				r: 17;
+			}
+
+			&.active circle,
+			&:focus-visible circle {
+				stroke-width: 3.5;
+			}
+		}
+
+		&.dim {
+			opacity: 0.35;
+		}
+
 		&.filled {
 			& circle {
 				fill: #1c1b19;
@@ -124,6 +204,12 @@
 				fill: #fff;
 			}
 		}
+	}
+
+	.trail {
+		stroke: #1c1b19;
+		stroke-width: 2.5;
+		stroke-dasharray: 5 5;
 	}
 
 	.axis {
