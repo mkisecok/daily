@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fieldById } from '../records/validate.js';
-import { getLesson, getRecordTool, tools } from './registry.js';
+import { categories, getLesson, getRecordTool, listedTools, tools } from './registry.js';
 import { SLOTS, slotsIn } from '../organisation/slots.js';
 
 const lessons = tools.filter((tool) => tool.shape === 'lesson');
@@ -19,6 +19,13 @@ describe('lessons', () => {
 			expect(tool.version, tool.slug).toBe(lesson!.version);
 			expect(topics, tool.slug).toContain(lesson!.topic);
 		}
+	});
+
+	it('live in Schulungen, not in the tool catalogue or its search', () => {
+		const listed = listedTools.map((tool) => tool.slug);
+		for (const tool of lessons) expect(listed, tool.slug).not.toContain(tool.slug);
+		expect(listed).not.toContain('schulungsnachweis');
+		expect(categories).not.toContain('schulung');
 	});
 
 	it('stay short: at most fifteen slides of five points and half an hour', () => {

@@ -112,11 +112,18 @@ export const tools: readonly ToolManifest[] = [
 	...planned
 ];
 
-export const categories: readonly ToolCategory[] = ['datenschutz', 'ki', 'audit', 'schulung'];
+/** the catalogue's sections; trainings have an area of their own, Schulungen */
+export const categories: readonly ToolCategory[] = ['datenschutz', 'ki', 'audit'];
 
-/** the tools offered in the catalogue and in search: neither planned nor retired */
+/** the modules and the Schulungsnachweis live in Schulungen, not among the tools */
+const inSchulungen = new Set([
+	...lessonTools.map((tool) => tool.manifest.slug),
+	schulungsnachweis.manifest.slug
+]);
+
+/** the tools offered in the catalogue and in search: neither planned, retired nor a training */
 export const listedTools: readonly ToolManifest[] = tools.filter(
-	(tool) => tool.status !== 'planned' && tool.status !== 'retired'
+	(tool) => tool.status !== 'planned' && tool.status !== 'retired' && !inSchulungen.has(tool.slug)
 );
 
 export function getTool(slug: string): ToolManifest | undefined {

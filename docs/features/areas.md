@@ -9,7 +9,7 @@ The pages around the tools. Technology common to all of them is described in the
 happened, without knowing its name.
 
 **What it does.** The start page shows the next deadlines, open matters and gaps between registers: a processing activity with processors but no processor contract check, a required DPIA not started, no technical and organisational measures, or AI systems in use without evidenced AI training (Art. 4 AI Act). Each gap starts the missing entry, already linked to the one it belongs to. The catalogue under
-Werkzeuge lists all tools by area, and "Was steht an?" offers 27 everyday situations ("A data breach
+Werkzeuge lists all tools by area (data protection, AI, audit; the training modules and the Schulungsnachweis live in the area Schulungen), and "Was steht an?" offers 27 everyday situations ("A data breach
 happened", "Someone asks for access", "We are introducing an AI tool") that open the right tool. A
 command palette (Ctrl K) searches tools, entries and provisions.
 

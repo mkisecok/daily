@@ -20,7 +20,9 @@
 	let message = $state<string | null>(null);
 
 	const backHref = $derived(
-		data.back ? resolve(localized(`/werkzeuge/${data.back}`)) : resolve(localized('/werkzeuge'))
+		data.back
+			? resolve(localized(`/schulungen/modul/${data.back}`))
+			: resolve(localized('/werkzeuge'))
 	);
 
 	async function save(input: Record<string, unknown>) {

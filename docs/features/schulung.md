@@ -1,6 +1,6 @@
-# Training tools
+# Schulungen
 
-4 tools. Screenshots come from the public preview with each tool’s example; see [the overview](README.md) for how Daily is built and how to refresh them.
+4 training modules. They live in the area Schulungen (`/schulungen`), not in the tool catalogue: a module has no input or result, and the DSB plans, gives and records a session as one task. Each module has its page at `/schulungen/modul/<slug>`; the old addresses `/werkzeuge/<slug>` redirect there. The Schulungsnachweis that records the sessions is described among the [data protection tools](datenschutz.md#schulungsnachweis) and no longer listed in the catalogue either. Screenshots come from the public preview; see [the overview](README.md) for how Daily is built and how to refresh them.
 
 | Tool                                                                | Kind   | Review  |
 | ------------------------------------------------------------------- | ------ | ------- |
