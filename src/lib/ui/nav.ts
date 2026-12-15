@@ -24,6 +24,8 @@ export function navItems(withRecords: boolean, routeId: string | null): NavItem[
 	const areas: { route: string; label: string; icon: IconName }[] = [
 		{ route: '/nachrichten', label: m.nav_feed(), icon: 'news' },
 		{ route: '/werkzeuge', label: m.nav_tools(), icon: 'tool' },
+		// the modules work without records, so the area shows without signing in
+		{ route: '/schulungen', label: m.nav_trainings(), icon: 'school' },
 		{ route: '/normen', label: m.nav_norms(), icon: 'scale' },
 		{ route: '/notizen', label: m.nav_notes(), icon: 'notes' },
 		...(withRecords

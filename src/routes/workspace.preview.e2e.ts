@@ -256,7 +256,7 @@ test('preview: on a phone the menu opens as a sheet, navigates and closes', asyn
 	await button.click();
 	const sheet = page.getByRole('dialog');
 	const menu = sheet.getByRole('navigation', { name: 'Hauptnavigation' });
-	await expect(menu.getByRole('link')).toHaveCount(6);
+	await expect(menu.getByRole('link')).toHaveCount(7);
 	await expect(sheet.getByRole('link', { name: /Werkzeuge/ })).toHaveAttribute(
 		'aria-current',
 		'page'
