@@ -80,6 +80,16 @@
 		return !print.when || print.when(detail.record) ? print : undefined;
 	});
 	let printingAlso = $state(false);
+	// an entry with a dashboard prints with it as an annex, or only the entry
+	let withDashboard = $state(true);
+	let printMenuOpen = $state(false);
+
+	async function printEntry(dashboard: boolean) {
+		printMenuOpen = false;
+		withDashboard = dashboard;
+		await tick();
+		window.print();
+	}
 	// a register's document for one group of its entries, such as the VVT's notice for employees
 	const Audience = $derived(audiencePrints[data.definition.slug]);
 	const audienceChoices = $derived(
@@ -337,6 +347,7 @@
 	onafterprint={() => {
 		printingAlso = false;
 		audience = null;
+		withDashboard = true;
 	}}
 />
 
@@ -363,7 +374,7 @@
 		<button type="button" class="quiet" onclick={() => window.print()}>{m.records_print()}</button>
 	{/if}
 	{#if Audience && audienceChoices.length > 0}
-		<details class="audience" bind:open={audienceOpen}>
+		<details class="menu-button audience" bind:open={audienceOpen}>
 			<summary class="button quiet">{Audience.label()}</summary>
 			<div class="menu">
 				<p class="hint">{m.records_print_audience_hint()}</p>
@@ -529,9 +540,25 @@
 							>{m.records_restore()}</button
 						>
 					{/if}
-					<button type="button" class="quiet" onclick={() => window.print()}
-						>{m.records_print()}</button
-					>
+					{#if Dashboard}
+						<details class="menu-button print-menu" bind:open={printMenuOpen}>
+							<summary class="button quiet">{m.records_print()}</summary>
+							<div class="menu">
+								<button type="button" class="quiet" onclick={() => printEntry(true)}>
+									<span class="strong">{m.records_print_with_dashboard()}</span>
+									<span class="hint">{m.records_print_with_dashboard_hint()}</span>
+								</button>
+								<button type="button" class="quiet" onclick={() => printEntry(false)}>
+									<span class="strong">{m.records_print_without_dashboard()}</span>
+									<span class="hint">{m.records_print_without_dashboard_hint()}</span>
+								</button>
+							</div>
+						</details>
+					{:else}
+						<button type="button" class="quiet" onclick={() => window.print()}
+							>{m.records_print()}</button
+						>
+					{/if}
 					{#if AlsoPrint}
 						<button type="button" class="quiet" onclick={printAlso}>{AlsoPrint.label()}</button>
 					{/if}
@@ -645,9 +672,11 @@
 
 			{#if Dashboard}
 				<!-- a fresh picture per entry, so choices made in one do not carry over -->
-				{#key detail.record.id}
-					<Dashboard record={detail.record} ai={data.aiDrafts} />
-				{/key}
+				<div class:no-print={!withDashboard}>
+					{#key detail.record.id}
+						<Dashboard record={detail.record} ai={data.aiDrafts} />
+					{/key}
+				</div>
 			{/if}
 
 			{#if Panel && !detail.record.archivedAt}
@@ -795,7 +824,8 @@
 
 <style>
 	/* the groups a register prints a document for, opening below its button */
-	.audience {
+	/* a button that opens a short menu of choices, such as what to print */
+	.menu-button {
 		position: relative;
 
 		& summary {
@@ -834,6 +864,26 @@
 				text-align: left;
 				border: 0;
 				box-shadow: none;
+			}
+		}
+
+		&.print-menu .menu {
+			right: auto;
+			left: 0;
+
+			& button {
+				display: grid;
+				gap: 0.1rem;
+				padding: 0.45rem 0.6rem;
+			}
+
+			& .strong {
+				font-weight: 600;
+				color: var(--ink);
+			}
+
+			& .hint {
+				padding: 0;
 			}
 		}
 	}

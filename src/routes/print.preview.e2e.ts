@@ -33,8 +33,9 @@ const ENTRY_PAGES: Record<string, number> = {
 	bestandsaufnahme: 4,
 	// the record, then its data flow on a landscape page of its own
 	vvt: 4,
-	// 300 questions in nine sections, one line each, the example answering nearly all of them
-	'tom-pruefung': 24
+	// 300 questions in nine sections, one line each, the example answering nearly all of
+	// them, then the evaluation's five views on landscape pages, the follow-ups as a table
+	'tom-pruefung': 36
 };
 
 /** at most this many pages for the handout of a training module */
@@ -119,8 +120,9 @@ for (const tool of tools.filter((t) => t.status !== 'planned' && !PENDING.has(t.
 		await expect(frame).toBeVisible();
 		await expect(frame.locator('h1')).not.toBeEmpty();
 
+		// a chart printed whole keeps its cells, which are buttons on screen
 		const interactive = page.locator(
-			'button:visible, input:visible, select:visible, textarea:visible, nav:visible, .page-header:visible'
+			'button:not([data-print-keep] button):visible, input:visible, select:visible, textarea:visible, nav:visible, .page-header:visible'
 		);
 		expect(await interactive.count(), 'controls on paper').toBe(0);
 
@@ -503,4 +505,52 @@ test('print: an audit report prints in the order of ISO 19011 with its audit, fi
 	const pdf = await page.pdf({ format: 'A4', preferCSSPageSize: true });
 	expect(pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g)?.length).toBeLessThanOrEqual(3);
 	if (process.env.AUDIT_PDF) await page.pdf({ path: process.env.AUDIT_PDF, format: 'A4' });
+});
+
+test('print: a TOM review prints with its evaluation on landscape pages, or without it', async ({
+	page
+}) => {
+	await page.goto('werkzeuge/tom-pruefung/eintraege/?neu=1&beispiel=1', {
+		waitUntil: 'networkidle'
+	});
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
+	await expect(page).toHaveURL(/eintrag=/);
+	// the page is not sent to a printer, the choice stays for the look on paper
+	await page.evaluate(() => (window.print = () => {}));
+	const count = async () =>
+		(await page.pdf({ preferCSSPageSize: true })).toString('latin1').match(/\/Type\s*\/Page[^s]/g)
+			?.length ?? 0;
+	const choose = async (label: RegExp) => {
+		await page.emulateMedia({ media: 'screen' });
+		await page.locator('summary', { hasText: 'Drucken' }).click();
+		await page.getByRole('button', { name: label }).click();
+		await page.emulateMedia({ media: 'print' });
+	};
+
+	await choose(/Ohne Auswertung/);
+	await expect(page.locator('.dashboard')).toBeHidden();
+	const without = await count();
+
+	await choose(/Mit Auswertung/);
+	const sheets = page.locator('.paper .sheet');
+	await expect(sheets).toHaveCount(5);
+	await expect(sheets.locator(':scope > h3')).toHaveText([
+		'Netz',
+		'Gesamt',
+		'Heatmap',
+		'Sonnenrad',
+		'Rückfragen'
+	]);
+	await expect(sheets.first()).toContainText('79 %');
+	await expect(sheets.last().locator('tbody tr').filter({ hasText: '101.17' })).toContainText(
+		'31.03.2027'
+	);
+	expect(await page.locator('.dashboard').evaluate((el) => getComputedStyle(el).page)).toBe(
+		'tom-dashboard'
+	);
+	// one page or more per view, and no empty page after the last
+	const pages = await count();
+	expect(pages - without).toBeGreaterThanOrEqual(5);
+	const last = await page.pdf({ preferCSSPageSize: true, pageRanges: `${pages}` });
+	expect(last.toString('latin1')).toMatch(/MediaBox\s*\[0 0 841/);
 });
