@@ -1,7 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { getRecordTool, tools } from './registry.js';
 import { validateRecord } from '../records/validate.js';
-import { lessonEntry, LESSON_REGISTER, sessionEntry } from './lesson-entry.js';
+import {
+	heldEntry,
+	lessonEntry,
+	LESSON_REGISTER,
+	plannedEntry,
+	sessionEntry
+} from './lesson-entry.js';
 
 describe('a session of a lesson', () => {
 	it('pre-fills a valid Schulungsnachweis entry with topic, date and the module', () => {
@@ -93,5 +99,41 @@ describe('a session of a lesson', () => {
 			expect(data.bereich).toBe('Buchhaltung');
 			expect(data.notizen).not.toContain('Für den Bereich');
 		});
+	});
+});
+
+describe('planning and holding a session', () => {
+	const now = new Date('2026-12-15T10:00:00');
+	const plan = {
+		modules: ['schulung-ki', 'schulung-grundlagen'],
+		bereich: 'Personal',
+		titel: '',
+		datum: '2027-01-15',
+		uhrzeit: '14:00',
+		form: 'online'
+	};
+
+	it('plans a session as a valid entry, named after its modules when no title is given', () => {
+		const data = plannedEntry(plan, 'de', now);
+		expect(data).toMatchObject({
+			status: 'geplant',
+			titel: 'Datenschutz-Grundlagen, KI im Arbeitsalltag für Personal',
+			datum: '2027-01-15',
+			uhrzeit: '14:00',
+			form: 'online',
+			bereich: 'Personal',
+			module: ['schulung-grundlagen', 'schulung-ki']
+		});
+		const tool = getRecordTool(LESSON_REGISTER)!;
+		expect(validateRecord(tool.definition, data!).errors).toEqual({});
+		expect(plannedEntry({ ...plan, titel: ' Seminar ' }, 'de', now)?.titel).toBe('Seminar');
+		expect(plannedEntry({ ...plan, modules: [] }, 'de', now)).toBeNull();
+	});
+
+	it('records a presented session as held today, with what the department slides showed', () => {
+		const held = heldEntry(plannedEntry(plan, 'de', now)!, { vvt: 4, ki: 2 }, 'de', now);
+		expect(held).toMatchObject({ status: 'gehalten', datum: '2026-12-15', bereich: 'Personal' });
+		expect(held.themen).toContain('fachbereich');
+		expect(held.notizen).toContain('Für den Bereich Personal: 4 Verarbeitungen');
 	});
 });
