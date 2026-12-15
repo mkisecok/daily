@@ -1,6 +1,6 @@
 {
 	"slug": "dsfa-schwellwert",
-	"version": 2,
+	"version": 3,
 	"intro": {
 		"de": "Eine Datenschutz-Folgenabschätzung ist Pflicht, wenn eine Verarbeitung voraussichtlich ein hohes Risiko für die Rechte und Freiheiten natürlicher Personen zur Folge hat (Art. 35 Abs. 1 DSGVO). Diese Schwellwertanalyse prüft die gesetzlichen Regelbeispiele, die Muss-Liste der Datenschutzkonferenz und die neun Kriterien der Artikel-29-Gruppe (WP 248 rev. 01).",
 		"en": "A data protection impact assessment is mandatory where processing is likely to result in a high risk to the rights and freedoms of natural persons (Art. 35(1) GDPR). This screening checks the statutory examples, the German DSK must-list and the nine criteria of the Article 29 Working Party (WP 248 rev. 01)."
@@ -96,24 +96,430 @@
 				"en": "DSK must-list"
 			},
 			"intro": {
-				"de": "Die deutschen Aufsichtsbehörden haben nach Art. 35 Abs. 4 DSGVO eine Liste von Verarbeitungen veröffentlicht, für die eine DSFA durchzuführen ist.",
-				"en": "The German supervisory authorities have published a list under Art. 35(4) GDPR of operations for which a DPIA must be carried out."
+				"de": "Die deutschen Aufsichtsbehörden nennen 17 Verarbeitungen, für die eine DSFA immer Pflicht ist (Art. 35 Abs. 4 DSGVO). Drei Fragen grenzen ein; nur die passenden Fälle der Liste werden gezeigt.",
+				"en": "The German supervisory authorities name 17 kinds of processing that always require a DPIA (Art. 35(4) GDPR). Three questions narrow it down; only the matching cases of the list are shown."
 			},
 			"questions": [
 				{
-					"id": "dsk_list",
+					"id": "dsk_sensibel",
 					"type": "yesno",
 					"text": {
-						"de": "Steht die Verarbeitung auf der Muss-Liste der DSK?",
-						"en": "Is the processing on the DSK must-list?"
+						"de": "Verarbeiten Sie besonders geschützte Daten?",
+						"en": "Do you process specially protected data?"
 					},
 					"help": {
-						"de": "Unter anderem: Beschäftigtenüberwachung mit Bewegungs- oder Kommunikationsdaten, zentrale Fraud-Prevention-Systeme, Verarbeitung von Standortdaten in großem Umfang, Zusammenführung von Datenbeständen aus unterschiedlichen Quellen, Anonymisierung von Art.-9-Daten, KI-gestützte Verarbeitung zur Steuerung der Interaktion mit Betroffenen, Telematik-Tarife, Whistleblowing-Systeme mit sensiblen Daten. Die aktuelle Liste liegt bei der DSK.",
-						"en": "Among others: employee monitoring using movement or communication data, central fraud-prevention systems, large-scale location data, merging data sets from different sources, anonymising Art. 9 data, AI-driven processing that steers interaction with data subjects, telematics tariffs, whistleblowing systems holding sensitive data. The current list is published by the DSK."
+						"de": "Biometrische, genetische oder Gesundheitsdaten, andere Daten nach Art. 9 oder 10 DSGVO, oder Daten unter einem Sozial-, Berufs- oder Amtsgeheimnis.",
+						"en": "Biometric, genetic or health data, other data under Art. 9 or 10 GDPR, or data under social, professional or official secrecy."
 					},
 					"cite": {
 						"law": "DSK",
 						"ref": "Muss-Liste nach Art. 35 Abs. 4"
+					}
+				},
+				{
+					"id": "dsk_1",
+					"showIf": [
+						{
+							"q": "dsk_sensibel",
+							"is": ["yes", "unknown"]
+						}
+					],
+					"type": "yesno",
+					"text": {
+						"de": "Erkennen Sie Menschen an biometrischen Daten, und trifft zusätzlich ein Kriterium aus WP 248 zu, etwa schutzbedürftige Personen, Überwachung, neue Technik, Scoring oder Zusammenführen von Daten?",
+						"en": "Do you identify people by biometric data, and does a WP 248 criterion also apply, e.g. vulnerable people, monitoring, new technology, scoring or matching data?"
+					},
+					"help": {
+						"de": "Beispiel: Zutritt per Fingerabdruck, Bezahlen per Fingerabdruck in der Schulkantine.",
+						"en": "Example: access by fingerprint, paying by fingerprint in a school canteen."
+					},
+					"cite": {
+						"law": "DSK",
+						"ref": "Muss-Liste Nr. 1"
+					}
+				},
+				{
+					"id": "dsk_2",
+					"showIf": [
+						{
+							"q": "dsk_sensibel",
+							"is": ["yes", "unknown"]
+						}
+					],
+					"type": "yesno",
+					"text": {
+						"de": "Verarbeiten Sie genetische Daten, und trifft zusätzlich ein Kriterium aus WP 248 zu, etwa schutzbedürftige Personen, Überwachung, neue Technik, Scoring oder Zusammenführen von Daten?",
+						"en": "Do you process genetic data, and does a WP 248 criterion also apply, e.g. vulnerable people, monitoring, new technology, scoring or matching data?"
+					},
+					"help": {
+						"de": "Beispiel: DNA-Tests zur Früherkennung, Datenbanken zur Abstammung.",
+						"en": "Example: DNA tests for early detection, ancestry databases."
+					},
+					"cite": {
+						"law": "DSK",
+						"ref": "Muss-Liste Nr. 2"
+					}
+				},
+				{
+					"id": "dsk_3",
+					"showIf": [
+						{
+							"q": "dsk_sensibel",
+							"is": ["yes", "unknown"]
+						}
+					],
+					"type": "yesno",
+					"text": {
+						"de": "Verarbeiten Sie in großem Umfang Daten unter Sozial-, Berufs- oder besonderem Amtsgeheimnis?",
+						"en": "Do you process data under social, professional or special official secrecy on a large scale?"
+					},
+					"help": {
+						"de": "Beispiel: Insolvenzverzeichnis, große Anwaltskanzlei, großer sozialer Träger.",
+						"en": "Example: insolvency register, large law firm, large social care provider."
+					},
+					"cite": {
+						"law": "DSK",
+						"ref": "Muss-Liste Nr. 3"
+					}
+				},
+				{
+					"id": "dsk_15",
+					"showIf": [
+						{
+							"q": "dsk_sensibel",
+							"is": ["yes", "unknown"]
+						}
+					],
+					"type": "yesno",
+					"text": {
+						"de": "Anonymisieren Sie Daten nach Art. 9 nicht nur im Einzelfall, um sie weiterzugeben oder für andere Zwecke zu nutzen?",
+						"en": "Do you anonymise Art. 9 data, not only in single cases, to pass them on or use them for other purposes?"
+					},
+					"help": {
+						"de": "Beispiel: Ein Apothekenrechenzentrum anonymisiert Rezeptdaten und gibt sie weiter.",
+						"en": "Example: a pharmacy data centre anonymises prescription data and passes them on."
+					},
+					"cite": {
+						"law": "DSK",
+						"ref": "Muss-Liste Nr. 15"
+					}
+				},
+				{
+					"id": "dsk_16",
+					"showIf": [
+						{
+							"q": "dsk_sensibel",
+							"is": ["yes", "unknown"]
+						}
+					],
+					"type": "yesno",
+					"text": {
+						"de": "Erheben Sie Daten nach Art. 9 oder 10 laufend über Sensoren oder Apps, und eine zentrale Stelle empfängt und bereitet sie auf?",
+						"en": "Do you collect Art. 9 or 10 data continuously through sensors or apps, received and processed centrally?"
+					},
+					"help": {
+						"de": "Beispiel: Telemedizin mit Messwerten vom Patienten. Gilt auch bei kleinem Umfang.",
+						"en": "Example: telemedicine with readings from the patient. Applies even on a small scale."
+					},
+					"cite": {
+						"law": "DSK",
+						"ref": "Muss-Liste Nr. 16"
+					}
+				},
+				{
+					"id": "dsk_17",
+					"showIf": [
+						{
+							"q": "dsk_sensibel",
+							"is": ["yes", "unknown"]
+						}
+					],
+					"type": "yesno",
+					"text": {
+						"de": "Nutzen Sie als Anbieter neuer Technik Daten nach Art. 9 oder 10, um die Leistungsfähigkeit von Menschen zu bestimmen?",
+						"en": "As a provider of new technology, do you use Art. 9 or 10 data to measure people’s performance?"
+					},
+					"help": {
+						"de": "Beispiel: ein Dienst wertet Daten aus Fitnessarmbändern aus. Gilt auch bei kleinem Umfang.",
+						"en": "Example: a service analyses fitness tracker data. Applies even on a small scale."
+					},
+					"cite": {
+						"law": "DSK",
+						"ref": "Muss-Liste Nr. 17"
+					}
+				},
+				{
+					"id": "dsk_ort",
+					"type": "yesno",
+					"text": {
+						"de": "Erfassen Sie, wo Menschen sich aufhalten oder wie sie sich bewegen?",
+						"en": "Do you record where people are or how they move?"
+					},
+					"help": {
+						"de": "Etwa über Standort-, Fahrzeug-, Funk- oder Kameradaten.",
+						"en": "For example through location, vehicle, radio or camera data."
+					},
+					"cite": {
+						"law": "DSK",
+						"ref": "Muss-Liste nach Art. 35 Abs. 4"
+					}
+				},
+				{
+					"id": "dsk_4",
+					"showIf": [
+						{
+							"q": "dsk_ort",
+							"is": ["yes", "unknown"]
+						}
+					],
+					"type": "yesno",
+					"text": {
+						"de": "Verarbeiten Sie in großem Umfang Daten darüber, wo sich Menschen aufhalten?",
+						"en": "Do you process data on where people are on a large scale?"
+					},
+					"help": {
+						"de": "Beispiel: Carsharing und Mobilitätsdienste mit Positionsdaten.",
+						"en": "Example: car sharing and mobility services with position data."
+					},
+					"cite": {
+						"law": "DSK",
+						"ref": "Muss-Liste Nr. 4"
+					}
+				},
+				{
+					"id": "dsk_6",
+					"showIf": [
+						{
+							"q": "dsk_ort",
+							"is": ["yes", "unknown"]
+						}
+					],
+					"type": "yesno",
+					"text": {
+						"de": "Erfassen mobile Kameras oder Sensoren Menschen im öffentlichen Raum, und werden die Daten in großem Umfang zentral zusammengeführt?",
+						"en": "Do mobile cameras or sensors capture people in public places, with the data brought together centrally on a large scale?"
+					},
+					"help": {
+						"de": "Beispiel: Umgebungsbilder vernetzter Fahrzeuge werden zentral ausgewertet.",
+						"en": "Example: images from connected vehicles’ surroundings are analysed centrally."
+					},
+					"cite": {
+						"law": "DSK",
+						"ref": "Muss-Liste Nr. 6"
+					}
+				},
+				{
+					"id": "dsk_12",
+					"showIf": [
+						{
+							"q": "dsk_ort",
+							"is": ["yes", "unknown"]
+						}
+					],
+					"type": "yesno",
+					"text": {
+						"de": "Nutzen Sie Sensoren oder Funksignale von Handys anders als vorgesehen, um Aufenthalt oder Bewegung über längere Zeit zu bestimmen?",
+						"en": "Do you use phone sensors or radio signals other than intended, to track location or movement over a longer period?"
+					},
+					"help": {
+						"de": "Beispiel: WLAN- oder Bluetooth-Tracking der Laufwege von Kunden.",
+						"en": "Example: Wi-Fi or Bluetooth tracking of customers’ routes."
+					},
+					"cite": {
+						"law": "DSK",
+						"ref": "Muss-Liste Nr. 12"
+					}
+				},
+				{
+					"id": "dsk_bewertung",
+					"type": "yesno",
+					"text": {
+						"de": "Bewerten Sie Menschen, bilden Sie Profile oder führen Sie Daten aus mehreren Quellen zusammen?",
+						"en": "Do you rate people, build profiles or combine data from several sources?"
+					},
+					"help": {
+						"de": "Auch, wenn KI den Kontakt mit Menschen steuert oder Beschäftigte ausgewertet werden.",
+						"en": "Also where AI steers contact with people or staff are analysed."
+					},
+					"cite": {
+						"law": "DSK",
+						"ref": "Muss-Liste nach Art. 35 Abs. 4"
+					}
+				},
+				{
+					"id": "dsk_5",
+					"showIf": [
+						{
+							"q": "dsk_bewertung",
+							"is": ["yes", "unknown"]
+						}
+					],
+					"type": "yesno",
+					"text": {
+						"de": "Führen Sie in großem Umfang Daten aus mehreren Quellen mit schwer nachvollziehbaren Algorithmen zusammen, als Grundlage für Entscheidungen mit erheblicher Wirkung auf die Menschen?",
+						"en": "Do you combine data from several sources on a large scale with hard-to-follow algorithms, as a basis for decisions with significant effects on people?"
+					},
+					"help": {
+						"de": "Beispiel: Scoring zur Betrugsprävention, ob ein Kunde auf Rechnung kaufen darf.",
+						"en": "Example: fraud-prevention scoring that decides whether a customer may pay by invoice."
+					},
+					"cite": {
+						"law": "DSK",
+						"ref": "Muss-Liste Nr. 5"
+					}
+				},
+				{
+					"id": "dsk_10",
+					"showIf": [
+						{
+							"q": "dsk_bewertung",
+							"is": ["yes", "unknown"]
+						}
+					],
+					"type": "yesno",
+					"text": {
+						"de": "Führen Sie in großem Umfang Daten aus mehreren Quellen mit schwer nachvollziehbaren Algorithmen zusammen, um vorher unbekannte Zusammenhänge zu finden?",
+						"en": "Do you combine data from several sources on a large scale with hard-to-follow algorithms to find previously unknown patterns?"
+					},
+					"help": {
+						"de": "Beispiel: Big-Data-Analyse von Kundendaten.",
+						"en": "Example: big data analysis of customer data."
+					},
+					"cite": {
+						"law": "DSK",
+						"ref": "Muss-Liste Nr. 10"
+					}
+				},
+				{
+					"id": "dsk_7",
+					"showIf": [
+						{
+							"q": "dsk_bewertung",
+							"is": ["yes", "unknown"]
+						}
+					],
+					"type": "yesno",
+					"text": {
+						"de": "Sammeln Sie in großem Umfang Bewertungen über Menschen und veröffentlichen oder übermitteln sie, sodass Dritte darauf erhebliche Entscheidungen stützen können?",
+						"en": "Do you collect ratings of people on a large scale and publish or pass them on, so that others can base significant decisions on them?"
+					},
+					"help": {
+						"de": "Beispiel: Bewertungsportale für Ärzte oder Selbstständige, Inkasso.",
+						"en": "Example: rating portals for doctors or freelancers, debt collection."
+					},
+					"cite": {
+						"law": "DSK",
+						"ref": "Muss-Liste Nr. 7"
+					}
+				},
+				{
+					"id": "dsk_8",
+					"showIf": [
+						{
+							"q": "dsk_bewertung",
+							"is": ["yes", "unknown"]
+						}
+					],
+					"type": "yesno",
+					"text": {
+						"de": "Verarbeiten Sie in großem Umfang Daten über das Verhalten von Beschäftigten, mit denen sich ihre Arbeit so bewerten lässt, dass Folgen für sie entstehen?",
+						"en": "Do you process data on staff behaviour on a large scale that can be used to rate their work with consequences for them?"
+					},
+					"help": {
+						"de": "Beispiel: Ortung von Beschäftigten, zentrale Aufzeichnung von Internet- und E-Mail-Nutzung.",
+						"en": "Example: locating staff, central logging of internet and e-mail use."
+					},
+					"cite": {
+						"law": "DSK",
+						"ref": "Muss-Liste Nr. 8"
+					}
+				},
+				{
+					"id": "dsk_9",
+					"showIf": [
+						{
+							"q": "dsk_bewertung",
+							"is": ["yes", "unknown"]
+						}
+					],
+					"type": "yesno",
+					"text": {
+						"de": "Bilden Sie umfassende Profile über Interessen, Beziehungen oder Persönlichkeit von Menschen?",
+						"en": "Do you build comprehensive profiles of people’s interests, relationships or personality?"
+					},
+					"help": {
+						"de": "Beispiel: Dating-Portale, große soziale Netzwerke.",
+						"en": "Example: dating sites, large social networks."
+					},
+					"cite": {
+						"law": "DSK",
+						"ref": "Muss-Liste Nr. 9"
+					}
+				},
+				{
+					"id": "dsk_14",
+					"showIf": [
+						{
+							"q": "dsk_bewertung",
+							"is": ["yes", "unknown"]
+						}
+					],
+					"type": "yesno",
+					"text": {
+						"de": "Bilden Sie umfassende Profile über Bewegung und Kaufverhalten von Menschen?",
+						"en": "Do you build comprehensive profiles of people’s movements and buying behaviour?"
+					},
+					"help": {
+						"de": "Beispiel: Kundenkarte mit Treuepunkten, aus der Kundenprofile entstehen.",
+						"en": "Example: a loyalty card whose data builds customer profiles."
+					},
+					"cite": {
+						"law": "DSK",
+						"ref": "Muss-Liste Nr. 14"
+					}
+				},
+				{
+					"id": "dsk_11",
+					"showIf": [
+						{
+							"q": "dsk_bewertung",
+							"is": ["yes", "unknown"]
+						}
+					],
+					"type": "yesno",
+					"text": {
+						"de": "Setzen Sie KI mit personenbezogenen Daten ein, die den Kontakt mit Menschen steuert oder ihre persönlichen Eigenschaften bewertet?",
+						"en": "Do you use AI on personal data to steer contact with people or rate their personal aspects?"
+					},
+					"help": {
+						"de": "Beispiel: Kundensupport über KI.",
+						"en": "Example: customer support by AI."
+					},
+					"cite": {
+						"law": "DSK",
+						"ref": "Muss-Liste Nr. 11"
+					}
+				},
+				{
+					"id": "dsk_13",
+					"showIf": [
+						{
+							"q": "dsk_bewertung",
+							"is": ["yes", "unknown"]
+						}
+					],
+					"type": "yesno",
+					"text": {
+						"de": "Werten Sie Video- oder Tonaufnahmen automatisch aus, um die Persönlichkeit von Menschen zu bewerten?",
+						"en": "Do you analyse video or audio recordings automatically to assess people’s personality?"
+					},
+					"help": {
+						"de": "Beispiel: Ein Callcenter erkennt automatisch die Stimmung der Anrufer.",
+						"en": "Example: a call centre detects callers’ mood automatically."
+					},
+					"cite": {
+						"law": "DSK",
+						"ref": "Muss-Liste Nr. 13"
 					}
 				}
 			]
