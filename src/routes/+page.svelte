@@ -16,31 +16,42 @@
 	/** deadlines read records, so like the sidebar they show when signed in or in the preview */
 	const withRecords = $derived(!!data.user || PUBLIC_PREVIEW);
 
-	type Area = { route: string; icon: IconName; title: string; body: string };
+	/** each area wears the colour pair its own page header uses; the tools page has none, so it takes the chosen-filter blue */
+	type Tone = 'werkzeuge' | 'nachrichten' | 'normen' | 'notizen' | 'fristen';
+	type Area = { route: string; icon: IconName; title: string; body: string; tone: Tone };
+
+	const toneStyle = (tone: Tone) =>
+		tone === 'werkzeuge'
+			? '--tone: var(--primary); --tint: var(--primary);'
+			: `--tone: var(--page-${tone}); --tint: var(--page-${tone}-tint);`;
 
 	const areas = $derived(
 		(
 			[
 				{
 					route: '/werkzeuge',
+					tone: 'werkzeuge',
 					icon: 'tool',
 					title: m.nav_tools(),
 					body: m.home_area_tools()
 				},
 				{
 					route: '/normen',
+					tone: 'normen',
 					icon: 'scale',
 					title: m.nav_norms(),
 					body: m.home_area_norms()
 				},
 				{
 					route: '/notizen',
+					tone: 'notizen',
 					icon: 'notes',
 					title: m.nav_notes(),
 					body: m.home_area_notes()
 				},
 				{
 					route: '/fristen',
+					tone: 'fristen',
 					icon: 'clock',
 					title: m.deadlines_title(),
 					body: m.home_area_deadlines()
@@ -55,21 +66,24 @@
 			title: m.landing_read_title(),
 			body: m.landing_read_body(),
 			href: resolve(localized('/nachrichten')),
-			link: m.nav_feed()
+			link: m.nav_feed(),
+			tone: 'nachrichten' as Tone
 		},
 		{
 			numeral: 'II.',
 			title: m.landing_note_title(),
 			body: m.landing_note_body(),
 			href: resolve(localized('/notizen')),
-			link: m.nav_notes()
+			link: m.nav_notes(),
+			tone: 'notizen' as Tone
 		},
 		{
 			numeral: 'III.',
 			title: m.landing_work_title(),
 			body: m.landing_work_body(),
 			href: resolve(localized('/werkzeuge')),
-			link: m.nav_tools()
+			link: m.nav_tools(),
+			tone: 'werkzeuge' as Tone
 		}
 	]);
 </script>
@@ -97,7 +111,7 @@
 	<h2 id="areas-title" class="section-title">{m.command_areas()}</h2>
 	<ul>
 		{#each areas as area (area.route)}
-			<li class="card area">
+			<li class="card area" style={toneStyle(area.tone)}>
 				<span class="ico"><Icon name={area.icon} size={20} /></span>
 				<h3><a href={resolve(localized(area.route))}>{area.title}</a></h3>
 				<p>{area.body}</p>
@@ -109,7 +123,7 @@
 
 <div class="parts">
 	{#each sections as section (section.numeral)}
-		<section class="card part">
+		<section class="card part" style={toneStyle(section.tone)}>
 			<span class="numeral" aria-hidden="true">{section.numeral}</span>
 			<h2>{section.title}</h2>
 			<p>{section.body}</p>
@@ -172,6 +186,8 @@
 			gap: 0.4rem;
 			min-height: 9.5rem;
 			padding: var(--card-pad-compact);
+			background: color-mix(in srgb, var(--tint) 7%, var(--sheet));
+			border-color: color-mix(in srgb, var(--tint) 22%, var(--rule2));
 			transition:
 				border-color 0.12s ease,
 				box-shadow 0.12s ease;
@@ -187,8 +203,8 @@
 				width: 2.25rem;
 				height: 2.25rem;
 				margin-bottom: 0.35rem;
-				color: var(--navy);
-				background: var(--navy-soft);
+				color: var(--tone);
+				background: color-mix(in srgb, var(--tone) 15%, var(--sheet));
 				border-radius: var(--radius);
 			}
 
@@ -224,7 +240,7 @@
 			& .arrow {
 				margin-top: auto;
 				padding-top: 0.5rem;
-				color: var(--navy);
+				color: var(--tone);
 				transition: transform 0.12s ease;
 
 				@media (prefers-reduced-motion: reduce) {
@@ -233,7 +249,7 @@
 			}
 
 			&:hover {
-				border-color: var(--rule);
+				border-color: color-mix(in srgb, var(--tint) 45%, var(--rule));
 				box-shadow: var(--shadow-float);
 
 				& .arrow {
@@ -242,7 +258,7 @@
 			}
 
 			&:has(a:focus-visible) {
-				outline: 2px solid var(--navy);
+				outline: 2px solid var(--tone);
 				outline-offset: 2px;
 			}
 		}
@@ -258,12 +274,14 @@
 			display: flex;
 			flex-direction: column;
 			gap: 0.5rem;
+			background: color-mix(in srgb, var(--tint) 7%, var(--sheet));
+			border-color: color-mix(in srgb, var(--tint) 22%, var(--rule2));
 
 			& .numeral {
 				font-family: var(--serif);
 				font-size: 15px;
 				font-weight: 600;
-				color: var(--ink3);
+				color: var(--tone);
 			}
 
 			& h2 {
@@ -283,6 +301,7 @@
 				margin-top: auto;
 				font-size: 14px;
 				font-weight: 500;
+				color: var(--tone);
 			}
 		}
 	}
