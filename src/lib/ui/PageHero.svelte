@@ -7,7 +7,8 @@
 	pills below, only where they drive action; `alert` turns one red.
 -->
 <script module lang="ts">
-	export type PageArea = 'nachrichten' | 'normen' | 'notizen' | 'fristen' | 'berichte';
+	export type PageArea =
+		'nachrichten' | 'normen' | 'notizen' | 'fristen' | 'berichte' | 'schulungen';
 	export type PageFigure = { value: number; label: string; tone?: 'alert' };
 </script>
 

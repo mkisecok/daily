@@ -10,7 +10,7 @@
  *   wax      AI  AI     warn and destroy: overdue, destructive actions, required
  *
  * The four tool areas carry their own hue (`--area-*`), used only for their
- * icons and spines; the five workspace pages (`--page-*`) and the laws
+ * icons and spines; the workspace pages (`--page-*`) and the laws
  * (`--law-*`) have theirs for headers and pills. Everything else is ink on
  * paper. Layout "Arbeitsbereich": a warm canvas, a sidebar surface and raised sheets with a soft shadow; the
  * dark theme is a cool graphite. Corners: 8px for controls, 12px for cards and
@@ -49,7 +49,7 @@ html[data-theme='light'] {
 	--area-schulung-soft: #e6f6ec;
 
 	/*
-	 * the five workspace pages: a strong tone for the header's icon, label and
+	 * the workspace pages: a strong tone for the header's icon, label and
 	 * main button, and a lighter one its soft tint is mixed from
 	 */
 	--page-nachrichten: #0f5e57;
@@ -62,6 +62,8 @@ html[data-theme='light'] {
 	--page-fristen-tint: #f43f5e;
 	--page-berichte: #27303d;
 	--page-berichte-tint: #475569;
+	--page-schulungen: #14532d;
+	--page-schulungen-tint: #22c55e;
 	--on-page: #ffffff;
 
 	/* each law its own colour, for its pill on Normen */
@@ -157,6 +159,8 @@ html[data-theme='dark'] {
 	--page-fristen-tint: #f43f5e;
 	--page-berichte: #cbd5e1;
 	--page-berichte-tint: #64748b;
+	--page-schulungen: #86efac;
+	--page-schulungen-tint: #22c55e;
 	--on-page: #0e1014;
 
 	--law-dsgvo: #7aa2ff;
