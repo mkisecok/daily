@@ -156,6 +156,8 @@ export type Slide = {
 	example?: Localized;
 	notes?: Localized;
 	cite?: LegalBasis[];
+	/** in a session for one department, that department's slide of this kind follows this one */
+	department?: 'processing' | 'ai';
 };
 
 /**

@@ -97,7 +97,8 @@ describe('the slides for one department', () => {
 			keep: '3 Jahre nach Austritt (§ 195 BGB)',
 			recipients: ['Interne Stellen']
 		});
-		expect(slides.processing[0].data).toContain('Besondere Kategorien (Art. 9)');
+		expect(slides.processing[0].data).not.toContain('Besondere Kategorien (Art. 9)');
+		expect(slides.processing[0].special).toBe(true);
 	});
 
 	it('keeps a missing deletion period as a gap', () => {

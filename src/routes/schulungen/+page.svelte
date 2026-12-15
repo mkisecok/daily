@@ -20,6 +20,9 @@
 	const entryHref = (record: StoredRecord) =>
 		resolve(localized(`${REGISTER}?eintrag=${record.id}`));
 	const newHref = resolve(localized(`${REGISTER}?neu=1`));
+	const planHref = resolve(localized('/schulungen/planen'));
+	const sessionHref = (page: 'vortrag' | 'liste', record: StoredRecord) =>
+		resolve(localized(`/schulungen/${page}?schulung=${record.id}`));
 	const allHref = resolve(localized(REGISTER));
 	const moduleHref = (slug: string) => resolve(localized(`/schulungen/modul/${slug}`));
 	const presentHref = (slug: string) => resolve(localized(`/werkzeuge/${slug}/vortrag`));
@@ -27,6 +30,8 @@
 	const due = $derived(data.overview?.due ?? []);
 	const planned = $derived(data.overview?.planned ?? []);
 	const held = $derived(data.overview?.held.slice(0, HELD_SHOWN) ?? []);
+	/** held sessions only; planned ones have their own section */
+	const heldCount = $derived(data.overview?.held.length ?? 0);
 	/** held sessions whose repetition is due, marked in their row */
 	const repeat = $derived(
 		new Set(due.flatMap((item) => (item.kind === 'wiederholung' ? [item.record.id] : [])))
@@ -49,7 +54,8 @@
 
 {#snippet actions()}
 	{#if data.withRecords}
-		<a class="button" href={newHref}><Icon name="plus" size={16} />{m.trainings_add()}</a>
+		<a class="button" href={planHref}><Icon name="plus" size={16} />{m.plan_title()}</a>
+		<a class="button quiet" href={newHref}>{m.trainings_add()}</a>
 	{/if}
 {/snippet}
 
@@ -82,7 +88,14 @@
 				{/each}
 			</p>
 		</div>
-		{#if kind === 'held'}
+		{#if kind === 'planned'}
+			<span class="state actions">
+				<a class="button quiet" href={sessionHref('vortrag', record)}
+					><Icon name="player-play" size={14} />{m.session_present()}</a
+				>
+				<a class="button quiet" href={sessionHref('liste', record)}>{m.session_list()}</a>
+			</span>
+		{:else}
 			<span class="state">
 				{#if repeat.has(record.id)}
 					<span class="pill late">{m.trainings_repeat_due()}</span>
@@ -146,8 +159,8 @@
 		{:else}
 			<p class="empty">{m.trainings_held_none()}</p>
 		{/if}
-		{#if data.total > 0}
-			<a class="more" href={allHref}>{m.trainings_all({ count: String(data.total) })}</a>
+		{#if heldCount > 0}
+			<a class="more" href={allHref}>{m.trainings_all({ count: String(heldCount) })}</a>
 		{/if}
 	</section>
 {:else}
@@ -282,6 +295,11 @@
 
 		& .state {
 			justify-self: end;
+		}
+
+		& .actions {
+			display: flex;
+			gap: 0.4rem;
 		}
 	}
 

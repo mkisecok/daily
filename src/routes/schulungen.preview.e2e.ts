@@ -46,3 +46,62 @@ test('preview: a module has its own page in the Schulungen area', async ({ page 
 		/werkzeuge\/schulung-ki\/vortrag/
 	);
 });
+
+test('preview: a session is planned for a department, presented with its slides and recorded as held', async ({
+	page
+}) => {
+	test.setTimeout(90_000);
+	await page.setViewportSize({ width: 1280, height: 900 });
+	await saveExample(page, 'vvt', 'fachbereich', 'Personal');
+	await saveExample(page, 'ki-register', 'abteilung', 'Personal');
+
+	await page.goto('schulungen/', { waitUntil: 'networkidle' });
+	await page.getByRole('link', { name: 'Schulung planen' }).click();
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Schulung planen');
+	await page.getByLabel('Datum').fill('2027-01-15');
+	await page.locator('label.chip', { hasText: 'Personal' }).click();
+	await expect(page.getByRole('radio', { name: /Personal/ })).toBeChecked();
+	await page.getByRole('checkbox', { name: 'KI im Arbeitsalltag' }).check();
+	const outline = page.locator('.outline li');
+	await expect(outline).toHaveText([
+		/Datenschutz-Grundlagen/,
+		/Was der Bereich verarbeitet/,
+		/KI im Arbeitsalltag/,
+		/KI-Systeme des Bereichs/
+	]);
+	await page.getByRole('button', { name: 'Speichern' }).click();
+
+	await expect(page).toHaveURL(/schulungen\/$/);
+	const planned = page.locator('section', { hasText: 'Geplant' }).locator('.rows li');
+	await expect(planned).toHaveCount(1);
+	await expect(planned).toContainText('Datenschutz-Grundlagen, KI im Arbeitsalltag für Personal');
+
+	// the attendance list names the department and leaves rows to sign
+	await planned.getByRole('link', { name: 'Teilnahmeliste' }).click();
+	await expect(page.locator('tbody tr')).toHaveCount(20);
+	await expect(page.locator('.facts')).toContainText('Personal');
+	await page.goBack({ waitUntil: 'networkidle' });
+
+	await planned.getByRole('link', { name: 'Vortragen' }).click();
+	const presenter = page.locator('.presenter');
+	await expect(presenter.locator('h1')).toHaveText(
+		'Datenschutz-Grundlagen, KI im Arbeitsalltag für Personal'
+	);
+	const seen: string[] = [];
+	for (let i = 0; i < 80; i += 1) {
+		const heading = (await presenter.locator('h1').textContent()) ?? '';
+		seen.push(heading);
+		if (heading === 'Vielen Dank') break;
+		await page.keyboard.press('ArrowRight');
+		await expect(presenter.locator('h1')).not.toHaveText(heading);
+	}
+	const at = (title: string) => seen.indexOf(title);
+	expect(at('Was wir hier verarbeiten')).toBe(at('Nur im Rahmen Ihrer Aufgaben') + 1);
+	expect(at('KI-Systeme in diesem Bereich')).toBe(at('Nur freigegebene Werkzeuge') + 1);
+
+	await presenter.getByRole('button', { name: /Als gehalten erfassen/ }).click();
+	await expect(page).toHaveURL(/schulungsnachweis\/eintraege\/\?eintrag=.*bearbeiten=teilnehmende/);
+	await page.goto('schulungen/', { waitUntil: 'networkidle' });
+	await expect(page.locator('section', { hasText: 'Geplant' })).toHaveCount(0);
+	await expect(page.locator('section', { hasText: 'Gehalten' }).locator('.rows li')).toHaveCount(1);
+});

@@ -84,6 +84,7 @@ export const lesson: Lesson = {
 		},
 		{
 			title: L('Nur freigegebene Werkzeuge', 'Approved tools only'),
+			department: 'ai',
 			points: [
 				L('Freigegeben sind: {ki}', 'Approved are: {ki}'),
 				L(

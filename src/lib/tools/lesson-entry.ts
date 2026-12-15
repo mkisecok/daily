@@ -82,3 +82,52 @@ export function sessionEntry(
 export function lessonEntry(slug: string, locale: string, now = new Date()): RecordData | null {
 	return sessionEntry({ modules: [slug] }, locale, now);
 }
+
+/** what the planning page asks for */
+export type Plan = {
+	modules: string[];
+	bereich: string;
+	/** empty: named after the modules and the department */
+	titel: string;
+	/** yyyy-mm-dd */
+	datum: string;
+	/** hh:mm, may be empty */
+	uhrzeit: string;
+	form: string;
+};
+
+/** a planned session as a Schulungsnachweis entry; null when no module is chosen */
+export function plannedEntry(plan: Plan, locale: string, now = new Date()): RecordData | null {
+	const entry = sessionEntry({ modules: plan.modules, bereich: plan.bereich }, locale, now);
+	if (!entry) return null;
+	return {
+		...entry,
+		status: 'geplant',
+		titel: plan.titel.trim() || entry.titel,
+		datum: plan.datum,
+		...(plan.uhrzeit.trim() ? { uhrzeit: plan.uhrzeit.trim() } : {}),
+		form: plan.form || entry.form
+	};
+}
+
+/**
+ * a planned session once it was presented: held today, and its topics and
+ * notes say what the department slides showed. Participants and evidence
+ * stay for the person recording it.
+ */
+export function heldEntry(
+	data: RecordData,
+	shown: { vvt: number; ki: number },
+	locale: string,
+	now = new Date()
+): RecordData {
+	const modules = Array.isArray(data.module) ? data.module : [];
+	const bereich = typeof data.bereich === 'string' ? data.bereich : '';
+	const fresh = sessionEntry({ modules, bereich, shown }, locale, now);
+	return {
+		...data,
+		status: 'gehalten',
+		datum: today(now),
+		...(fresh ? { themen: fresh.themen, notizen: fresh.notizen } : {})
+	};
+}

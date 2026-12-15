@@ -114,7 +114,13 @@ export function departmentSlides(
 				: [];
 			return {
 				name: words(record.data.bezeichnung).trim() || record.title,
-				data: labels(vvt, 'datenkategorien', categories, locale),
+				// special categories show as their own mark, not again among the data
+				data: labels(
+					vvt,
+					'datenkategorien',
+					categories.filter((category) => category !== 'art9'),
+					locale
+				),
 				recipients: labels(vvt, 'empfaenger', record.data.empfaenger, locale),
 				keep: firstLine(record.data.loeschfristen),
 				special: categories.includes('art9')

@@ -12,7 +12,7 @@ export const load: PageLoad = async ({ data, parent, depends }) => {
 	const withRecords = data.preview || !!user;
 	// prerendering still calls load; the browser loads again
 	if (!browser || !withRecords) {
-		return { ...data, withRecords, overview: null as Overview | null, total: 0 };
+		return { ...data, withRecords, overview: null as Overview | null };
 	}
 	const store = getStore();
 	const [sessions, deadlines, vvt, ki] = await Promise.all([
@@ -24,7 +24,6 @@ export const load: PageLoad = async ({ data, parent, depends }) => {
 	return {
 		...data,
 		withRecords,
-		overview: overview(sessions, deadlines, vvt, ki) as Overview | null,
-		total: sessions.length
+		overview: overview(sessions, deadlines, vvt, ki) as Overview | null
 	};
 };

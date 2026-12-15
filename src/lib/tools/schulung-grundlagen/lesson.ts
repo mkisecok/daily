@@ -196,6 +196,7 @@ export const lesson: Lesson = {
 		},
 		{
 			title: L('Nur im Rahmen Ihrer Aufgaben', 'Only within your tasks'),
+			department: 'processing',
 			points: [
 				L(
 					'Sie verarbeiten Daten nur, soweit es Ihre Aufgabe und die Weisungen der Organisation verlangen',
