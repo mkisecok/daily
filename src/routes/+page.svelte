@@ -186,8 +186,7 @@
 			gap: 0.4rem;
 			min-height: 9.5rem;
 			padding: var(--card-pad-compact);
-			background: color-mix(in srgb, var(--tint) 7%, var(--sheet));
-			border-color: color-mix(in srgb, var(--tint) 22%, var(--rule2));
+			border-color: color-mix(in srgb, var(--tint) 35%, var(--rule2));
 			transition:
 				border-color 0.12s ease,
 				box-shadow 0.12s ease;
@@ -274,8 +273,7 @@
 			display: flex;
 			flex-direction: column;
 			gap: 0.5rem;
-			background: color-mix(in srgb, var(--tint) 7%, var(--sheet));
-			border-color: color-mix(in srgb, var(--tint) 22%, var(--rule2));
+			border-color: color-mix(in srgb, var(--tint) 35%, var(--rule2));
 
 			& .numeral {
 				font-family: var(--serif);

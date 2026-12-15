@@ -54,6 +54,11 @@
 	const pressing = $derived([...due.overdue, ...due.soon]);
 	const recordPath = (slug: string, id: string) =>
 		localized(`/werkzeuge/${slug}/eintraege?eintrag=${id}`);
+	/** the quick-start links tint their icon and frame in their tool's area, as in the catalogue */
+	const areaStyle = (slug: string) => {
+		const area = getTool(slug)?.category;
+		return area ? `--area: var(--area-${area});` : undefined;
+	};
 	const toolName = (slug: string) => {
 		const tool = getTool(slug);
 		return tool ? text(tool.name) : slug;
@@ -128,8 +133,12 @@
 		<ul>
 			{#each QUICK_START as slug (slug)}
 				<li>
-					<a class="button quiet" href={resolve(localized(`/werkzeuge/${slug}/eintraege?neu=1`))}>
-						<Icon name={toolIcon(slug)} size={16} />{toolName(slug)}
+					<a
+						class="button quiet"
+						style={areaStyle(slug)}
+						href={resolve(localized(`/werkzeuge/${slug}/eintraege?neu=1`))}
+					>
+						<span class="ico"><Icon name={toolIcon(slug)} size={16} /></span>{toolName(slug)}
 					</a>
 				</li>
 			{/each}
@@ -138,8 +147,12 @@
 
 	<nav class="quick" aria-label={m.today_before_ai()}>
 		<h3>{m.today_before_ai()}</h3>
-		<a class="button quiet" href={resolve(localized('/werkzeuge/pseudonymisierer'))}>
-			<Icon name="eye-off" size={16} />{m.command_pseudonymise()}
+		<a
+			class="button quiet"
+			style={areaStyle('pseudonymisierer')}
+			href={resolve(localized('/werkzeuge/pseudonymisierer'))}
+		>
+			<span class="ico"><Icon name="eye-off" size={16} /></span>{m.command_pseudonymise()}
 		</a>
 	</nav>
 </section>
@@ -234,9 +247,21 @@
 			}
 
 			& a {
+				--area: var(--ink3);
+
 				display: inline-flex;
 				align-items: center;
 				gap: 0.45rem;
+				border-color: color-mix(in srgb, var(--area) 35%, var(--rule));
+
+				&:hover {
+					border-color: var(--area);
+				}
+			}
+
+			& .ico {
+				display: inline-flex;
+				color: var(--area);
 			}
 		}
 	}
