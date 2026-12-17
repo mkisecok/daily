@@ -103,13 +103,14 @@ const short = (title: string) =>
  * answer ring as native Excel charts, the evaluation per section and
  * sub-area, every question as a coloured cell, the open points to ask the
  * contractor, one sheet per section with every question asked, own ones
- * included, and the source and licence the questions are shared under.
+ * included, and the source and licence the questions are shared under;
+ * measured against `goal`, the entry's target unless the view moved it.
  */
 export function tomWorkbook(
 	record: RecordView,
-	locale: string
+	locale: string,
+	goal = target(record.data)
 ): { sheets: Sheet<Blob>[]; charts: Chart[] } {
-	const goal = target(record.data);
 	const sections = sectionStats(record.data);
 	const all = tally(sections.flatMap((section) => section.items));
 	const reviewed = String(record.data.auftragnehmer ?? '');
@@ -555,12 +556,17 @@ export function tomWorkbook(
 }
 
 /** writes the workbook with its charts and offers it for download; loads the writer on demand */
-export async function downloadTomWorkbook(record: RecordView, locale: string, filename: string) {
+export async function downloadTomWorkbook(
+	record: RecordView,
+	locale: string,
+	filename: string,
+	goal?: number
+) {
 	const [{ default: writeXlsxFile }, { addCharts }] = await Promise.all([
 		import('write-excel-file/browser'),
 		import('./excel-charts.js')
 	]);
-	const { sheets, charts } = tomWorkbook(record, locale);
+	const { sheets, charts } = tomWorkbook(record, locale, goal);
 	const blob = await writeXlsxFile(sheets, { fontFamily: 'Calibri', fontSize: 11 }).toBlob();
 	const bytes = addCharts(new Uint8Array(await blob.arrayBuffer()), 1, charts);
 	const url = URL.createObjectURL(

@@ -22,13 +22,13 @@
 		>
 			{stats.section.id}
 			{text(stats.section.title)}
-			<span class:under={board.below(stats.tally.rate)}>{percent(stats.tally.rate)}</span>
+			<span class:under={board.under(stats.tally.rate)}>{percent(stats.tally.rate)}</span>
 		</button>
 		{#each stats.areas as area (area.ref)}
 			<div
 				class="row"
 				class:selected={board.selection.kind === 'area' && board.selection.id === area.ref}
-				class:quiet={area.tally.rate !== null && !board.below(area.tally.rate)}
+				class:quiet={area.tally.rate !== null && !board.under(area.tally.rate)}
 			>
 				<button
 					type="button"
@@ -56,14 +56,14 @@
 						></button>
 					{/each}
 				</span>
-				<span class="pct" class:under={board.below(area.tally.rate)}
+				<span class="pct" class:under={board.under(area.tally.rate)}
 					>{percent(area.tally.rate)}</span
 				>
 			</div>
 		{/each}
 	</section>
 {/each}
-<p class="note">{m.tomp_heat_note({ threshold: board.threshold })}</p>
+<p class="note">{m.tomp_heat_note({ threshold: board.goal })}</p>
 
 <style>
 	button {

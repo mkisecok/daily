@@ -19,12 +19,12 @@ export type Selection =
 /** the hover box: a title, plain lines, an optional quote and an optional warning */
 export type Tip = { title: string; lines: string[]; quote?: string; warn?: string };
 
-/** the shared state of the evaluation: data, threshold, selection and hover box */
+/** the shared state of the evaluation: data, target, selection and hover box */
 export class Board {
 	/** raw, so a question's section stays the very object its section list holds */
 	sections: SectionStats[] = $state.raw([]);
+	/** the target in percent: from the entry, moved by the slider for this view */
 	goal = $state(80);
-	threshold = $state(80);
 	selection = $state<Selection>({ kind: 'section', id: '01' });
 	/** a question to mark in the panel, by ref */
 	hot = $state<string | null>(null);
@@ -35,8 +35,7 @@ export class Board {
 	entries = $derived(this.sections.flatMap((section) => section.entries));
 	total = $derived(tally(this.entries));
 
-	below = (rate: number | null) => rate !== null && rate * 100 < this.threshold;
-	/** under the target itself, whatever the highlight threshold */
+	/** under the target */
 	under = (rate: number | null) => rate !== null && rate * 100 < this.goal;
 
 	select = (selection: Selection, hot: string | null = null) => {
