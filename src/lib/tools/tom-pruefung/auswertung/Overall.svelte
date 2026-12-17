@@ -152,12 +152,12 @@
 							>{stats.section.id}
 							{short(text(stats.section.title))}<span class="bar thin"
 								><span
-									class:under={board.below(stats.tally.rate)}
+									class:under={board.under(stats.tally.rate)}
 									style:width="{(stats.tally.rate ?? 0) * 100}%"
 								></span></span
 							></span
 						>
-						<span class="pct" class:under={board.below(stats.tally.rate)}
+						<span class="pct" class:under={board.under(stats.tally.rate)}
 							>{percent(stats.tally.rate)}</span
 						>
 					</button>
@@ -265,7 +265,9 @@
 								>{text(area.title)}
 								<span class="where inline">{short(text(area.section.title))}</span></span
 							>
-							<span class="pct under">{percent(area.tally.rate)}</span>
+							<span class="pct" class:under={board.under(area.tally.rate)}
+								>{percent(area.tally.rate)}</span
+							>
 						</button>
 					</li>
 				{/each}

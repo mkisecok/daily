@@ -5,8 +5,9 @@
 	and the next deadline. Five views read the same answers: "Netz" against the
 	target, "Gesamt" with the plan to reach it, "Heatmap" with every question,
 	"Sonnenrad" as one round picture, "Rückfragen" as a letter to the
-	contractor. Clicking anything explains it in the panel beside the chart; a
-	threshold slider brings weak areas forward. The sections also read as a
+	contractor. Clicking anything explains it in the panel beside the chart; the
+	target slider starts at the entry's target and moves it for every view at
+	once: the target line, the gaps, the answers still needed. The sections also read as a
 	table, and the review downloads as an Excel workbook. On paper every view
 	gets landscape pages of its own, the summary line on the first.
 -->
@@ -50,10 +51,10 @@
 		const sections = review(record.data);
 		const goal = target(record.data);
 		board.sections = paper.sections = sections;
-		board.goal = paper.goal = goal;
+		// the entry's target; the slider moves it for this view only
+		board.goal = goal;
 		if (started) return;
 		started = true;
-		board.threshold = board.goal;
 		// start on the section furthest below the target, so the panel says something at once
 		const weakest = board.sections
 			.filter((s) => s.tally.rate !== null)
@@ -61,13 +62,14 @@
 		if (weakest) board.select({ kind: 'section', id: weakest.section.id });
 	});
 
+	// the pages on paper follow the target the slider sets
 	$effect.pre(() => {
-		paper.threshold = board.threshold;
+		paper.goal = board.goal;
 	});
 
 	const total = $derived(board.total);
 	const need = $derived(toTarget(total, board.goal));
-	const gaps = $derived(board.areas.filter((area) => board.below(area.tally.rate)).length);
+	const gaps = $derived(board.areas.filter((area) => board.under(area.tally.rate)).length);
 	const dues = $derived(
 		board.entries.filter((entry) => entry.due).toSorted((a, b) => a.due.localeCompare(b.due))
 	);
@@ -94,7 +96,8 @@
 			await downloadTomWorkbook(
 				record,
 				getLocale(),
-				`tom-pruefung-${name || 'export'}-${today}.xlsx`
+				`tom-pruefung-${name || 'export'}-${today}.xlsx`,
+				board.goal
 			);
 		} catch {
 			failed = true;
@@ -137,7 +140,7 @@
 			>{m.tomp_sum_gaps({
 				count: gaps,
 				total: board.areas.length,
-				threshold: board.threshold
+				threshold: board.goal
 			})}</span
 		>
 		{#if dues.length}
@@ -162,10 +165,10 @@
 				>
 			{/each}
 		</div>
-		<label class="threshold">
+		<label class="target">
 			{m.tomp_threshold()}
-			<input type="range" min="0" max="100" step="5" bind:value={board.threshold} />
-			<output>{board.threshold} %</output>
+			<input type="range" min="0" max="100" step="5" bind:value={board.goal} />
+			<output>{board.goal} %</output>
 		</label>
 		<label class="as-table"><input type="checkbox" bind:checked={table} />{m.tomp_as_table()}</label
 		>
@@ -188,7 +191,7 @@
 								<tr>
 									<th scope="row">{section.id} {text(section.title)}</th>
 									{#each ANSWERS as answer (answer)}<td>{count[answer]}</td>{/each}
-									<td class:under={board.below(count.rate)}>{percent(count.rate)}</td>
+									<td class:under={board.under(count.rate)}>{percent(count.rate)}</td>
 								</tr>
 							{/each}
 						</tbody>
@@ -243,7 +246,7 @@
 							{LABEL[answer]()}{/each} · {m.tomp_sum_gaps({
 							count: gaps,
 							total: board.areas.length,
-							threshold: board.threshold
+							threshold: board.goal
 						})}{#if dues.length}
 							· {m.tomp_sum_next({ date: day(dues[0]!.due) })}{/if}
 					</p>
@@ -399,7 +402,7 @@
 		}
 	}
 
-	.threshold,
+	.target,
 	.as-table {
 		display: inline-flex;
 		gap: 0.5rem;
@@ -408,7 +411,7 @@
 		color: var(--ink2);
 	}
 
-	.threshold {
+	.target {
 		& input {
 			width: 8rem;
 			accent-color: var(--wax);

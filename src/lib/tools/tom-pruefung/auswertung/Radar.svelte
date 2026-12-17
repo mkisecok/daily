@@ -60,7 +60,7 @@
 		const n = spokes.length;
 		const next = (index + 1) % n;
 		const prev = (index - 1 + n) % n;
-		const t = board.threshold / 100;
+		const t = board.goal / 100;
 		const mid = (a: number, b: number, va: number, vb: number) => {
 			const [x1, y1] = point(a, va);
 			const [x2, y2] = point(b, vb);
@@ -115,14 +115,14 @@
 	<polygon class="goal" points={line(spokes.map(() => board.goal / 100))} />
 	<polygon class="actual" points={line(actual)} />
 	{#each spokes as spoke, index (spoke.key)}
-		{#if board.below(spoke.tally.rate)}<polygon class="gap" points={wedge(index)} />{/if}
+		{#if board.under(spoke.tally.rate)}<polygon class="gap" points={wedge(index)} />{/if}
 	{/each}
 	{#each spokes as spoke, index (spoke.key)}
 		{@const [px, py] = point(index, actual[index]!)}
 		{@const [lx, ly] = point(index, axes === 'sections' ? 1.16 : 1.08)}
 		{@const anchor = Math.abs(lx - CX) < 20 ? 'middle' : lx > CX ? 'start' : 'end'}
 		{@const radius = axes === 'sections' ? 4 + Math.sqrt(spoke.size) / 1.6 : 4.5}
-		{@const under = board.below(spoke.tally.rate)}
+		{@const under = board.under(spoke.tally.rate)}
 		<g
 			class="spoke"
 			role="button"
@@ -174,7 +174,7 @@
 			><line class="reachable" x1="0" y1="4" x2="22" y2="4" /></svg
 		>{m.tomp_reachable()}</span
 	>
-	<span><i class="gap-swatch"></i>{m.tomp_gap({ threshold: board.threshold })}</span>
+	<span><i class="gap-swatch"></i>{m.tomp_gap({ threshold: board.goal })}</span>
 	{#if axes === 'sections'}<span>{m.tomp_dot_size()}</span>{/if}
 </p>
 

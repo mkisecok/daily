@@ -1341,7 +1341,7 @@
 	"tomp_chart_label": "Fulfilment per section",
 	"tomp_view_sun": "Sunburst",
 	"tomp_view_asks": "Follow-up",
-	"tomp_threshold": "Highlight below",
+	"tomp_threshold": "Target",
 	"tomp_sum_need": "{count} more yes answers to reach it",
 	"tomp_sum_gaps": "{count} of {total} sub-areas below {threshold} %",
 	"tomp_sum_dues": "{count} deadlines",

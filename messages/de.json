@@ -1341,7 +1341,7 @@
 	"tomp_chart_label": "Erfüllungsgrad je Abschnitt",
 	"tomp_view_sun": "Sonnenrad",
 	"tomp_view_asks": "Rückfragen",
-	"tomp_threshold": "Hervorheben unter",
+	"tomp_threshold": "Ziel",
 	"tomp_sum_need": "noch {count} Antworten auf Ja bis zum Ziel",
 	"tomp_sum_gaps": "{count} von {total} Unterbereichen unter {threshold} %",
 	"tomp_sum_dues": "{count} Fristen",
