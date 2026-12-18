@@ -30,7 +30,9 @@
 		VORGAENGE,
 		ZIELE,
 		type Axis,
-		type CellStatus
+		type CellStatus,
+		type Mode,
+		type Pos
 	} from './cube.js';
 
 	let {
@@ -46,9 +48,6 @@
 		/** stores changed fields of the entry; resolves to an error message, or null once saved */
 		onrate?: (change: Record<string, unknown>) => Promise<string | null>;
 	} = $props();
-
-	type Pos = { x: number; y: number; z: number };
-	type Mode = 'goal' | 'level' | 'column';
 
 	const cols = $derived(columns(axis));
 	const grid = $derived(cells(record, axis));
@@ -175,6 +174,20 @@
 		await tick();
 		const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
 		slice?.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
+	}
+
+	let scene = $state<HTMLElement>();
+
+	/**
+	 * opens a cell from outside, such as the tables of the views: its slice in
+	 * the given cut, and the cube scrolled into view
+	 */
+	export async function show(p: Pos, as: Mode) {
+		mode = as;
+		await pick(p);
+		if (matchMedia('(max-width: 55.99rem)').matches) return;
+		const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		scene?.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'center' });
 	}
 
 	function close() {
@@ -388,6 +401,7 @@
 			aria-label={m.sdm3d_label({ n: X * Y * Z })}
 			aria-describedby="sdm3d-keys"
 			tabindex="0"
+			bind:this={scene}
 			bind:clientWidth={sceneWidth}
 			bind:clientHeight={sceneHeight}
 			onpointerdown={down}

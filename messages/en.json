@@ -998,6 +998,8 @@
 	"sdm_focus_more": "and {count} more, in the cube and the tables below",
 	"sdm_cube_view_a": "View a: operations × protection goals",
 	"sdm_cube_view_b": "View b: levels × protection goals",
+	"sdm_cube_view_c": "View c: operations × levels",
+	"sdm_cube_views_hint": "A click on a cell shows it in the cube.",
 	"sdm_cube_status_umgesetzt": "In place",
 	"sdm_cube_status_teilweise": "Partly",
 	"sdm_cube_status_luecke": "Gap",

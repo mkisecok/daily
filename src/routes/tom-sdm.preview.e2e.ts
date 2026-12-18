@@ -167,3 +167,37 @@ test('preview: the SDM cube explains its views and codes and frames the keyboard
 	await page.keyboard.press('1');
 	await expect(page.locator('.cube3d .under .outcome')).toHaveText('Gespeichert');
 });
+
+test('preview: a cell of the views a, b and c opens the cell behind it in the cube', async ({
+	page
+}) => {
+	await saveExample(page);
+	const slice = page.locator('.slice');
+
+	// view b: data minimisation on level 2, rated in its slice
+	const viewB = page.getByRole('region', { name: /Sicht b/ });
+	await viewB
+		.getByRole('row', { name: /Datenminimierung/ })
+		.getByRole('button')
+		.nth(1)
+		.click();
+	await expect(slice.locator('.rate legend')).toHaveText('Datenminimierung auf Ebene 2');
+
+	// view a: storing and data minimisation, the gap recorded there
+	const viewA = page.getByRole('region', { name: /Sicht a/ });
+	await viewA
+		.getByRole('row', { name: /Datenminimierung/ })
+		.getByRole('button', { name: /Aufbewahren/ })
+		.click();
+	await expect(slice.locator('.detail .where')).toHaveText(/^Aufbewahren · .* · Datenminimierung$/);
+	await expect(slice.locator('.detail .pill')).toHaveText('Lücke');
+
+	// view c: storing on level 2, the slice of its column
+	const viewC = page.getByRole('region', { name: /Sicht c/ });
+	await viewC
+		.getByRole('row', { name: /Ebene 2/ })
+		.getByRole('button', { name: /Aufbewahren/ })
+		.click();
+	await expect(slice.getByRole('heading', { name: 'Aufbewahren' })).toBeVisible();
+	await expect(slice.locator('.detail .where')).toHaveText(/^Aufbewahren · Fachapplikation · /);
+});

@@ -3,9 +3,9 @@
 	The SDM cube of a TOM catalogue entry: key figures, then the cube itself in 3D,
 	operations (or phases) × levels × goals of SDM V3.1, D2.6, each block
 	coloured by its status; a slice pulls out beside it. The x axis switches
-	between the four phases and the nine groups of operations. Views a and b
+	between the four phases and the nine groups of operations. Views a, b and c
 	follow as tables, which also carry the values in print and for screen
-	readers.
+	readers; a click on a table cell opens the cell behind it in the cube.
 -->
 <script lang="ts">
 	import { resolve } from '$app/paths';
@@ -18,13 +18,17 @@
 	import { text } from '../i18n.js';
 	import {
 		buildCube,
+		cells,
 		defaultAxis,
 		EBENEN,
 		VORGAENGE,
 		ZIELE,
 		usesCube,
+		worst,
 		type Axis,
-		type CellStatus
+		type CellStatus,
+		type Mode,
+		type Pos
 	} from './cube.js';
 	import Cube3D from './Cube3D.svelte';
 	import { priorities, progress } from './focus.js';
@@ -47,6 +51,26 @@
 		entfaellt: m.sdm_cube_status_entfaellt
 	};
 	const ORDER: CellStatus[] = ['umgesetzt', 'teilweise', 'luecke', 'offen', 'entfaellt'];
+
+	/** the cube cell by cell, [goal][level][column], to find where a face cell comes from */
+	const grid = $derived(cells(record, axis));
+	const at = (p: Pos) => grid[p.z]![p.y]![p.x]!;
+	/** of the cells behind a face cell, the one that gives it its status: the worst, the first of equals */
+	const behind = (list: Pos[]) => {
+		const status = worst(list.map(at));
+		return list.find((p) => at(p) === status) ?? list[0]!;
+	};
+	const range = (n: number) => Array.from({ length: n }, (_, i) => i);
+
+	let cube3d = $state<Cube3D>();
+	/** a face cell opens in the cube: the cell behind it, in the slice that holds the face's row */
+	const open = (p: Pos, as: Mode) => void cube3d?.show(p, as);
+	const fromA = (z: number, x: number) =>
+		open(behind(range(EBENEN.length).map((y) => ({ x, y, z }))), 'goal');
+	const fromB = (z: number, y: number) =>
+		open(behind(range(cube.columns.length).map((x) => ({ x, y, z }))), 'goal');
+	const fromC = (y: number, x: number) =>
+		open(behind(range(ZIELE.length).map((z) => ({ x, y, z }))), 'column');
 
 	const total = VORGAENGE.length * EBENEN.length * ZIELE.length;
 	const relevant = $derived(total - cube.counts.entfaellt);
@@ -152,7 +176,7 @@
 			{/if}
 		</section>
 
-		<!-- on paper the tables of views a and b carry the cube; one angle of it would say less -->
+		<!-- on paper the tables of views a, b and c carry the cube; one angle of it would say less -->
 		<section class="card cube-card no-print">
 			<div class="group no-print" role="group" aria-label={m.sdm_cube_axis()}>
 				{#each [['phasen', m.sdm_cube_axis_phasen()], ['vorgaenge', m.sdm_cube_axis_vorgaenge()]] as const as [value, name] (value)}
@@ -164,7 +188,7 @@
 					>
 				{/each}
 			</div>
-			<Cube3D {record} {axis} status={STATUS} onrate={rate} />
+			<Cube3D bind:this={cube3d} {record} {axis} status={STATUS} onrate={rate} />
 			<p class="legend">
 				{#each ORDER as status (status)}
 					<span class="s-{status}">{STATUS[status]()}</span>
@@ -193,7 +217,11 @@
 									<th scope="row">{text(ziel.title)}</th>
 									{#each cube.top[k] as status, i (i)}
 										<td class="dot s-{status}" title={STATUS[status]()}>
-											<span class="visually-hidden">{STATUS[status]()}</span>
+											<button type="button" class="open" onclick={() => fromA(k, i)}>
+												<span class="visually-hidden"
+													>{text(cube.columns[i]!.title)}: {STATUS[status]()}</span
+												>
+											</button>
 										</td>
 									{/each}
 								</tr>
@@ -219,7 +247,11 @@
 								<tr>
 									<th scope="row">{text(ziel.title)}</th>
 									{#each cube.side[k] as status, j (j)}
-										<td><span class="pill s-{status}">{STATUS[status]()}</span></td>
+										<td>
+											<button type="button" class="open pill s-{status}" onclick={() => fromB(k, j)}
+												>{STATUS[status]()}</button
+											>
+										</td>
 									{/each}
 								</tr>
 							{/each}
@@ -227,6 +259,40 @@
 					</table>
 				</div>
 			</section>
+			<section class="card view" aria-labelledby="{uid}-c">
+				<h3 id="{uid}-c">{m.sdm_cube_view_c()}</h3>
+				<div class="scroll">
+					<table class="daily-table compact">
+						<thead>
+							<tr>
+								<th></th>
+								{#each cube.columns as column (column.id)}
+									<th title={text(column.title)}>
+										{column.code ?? text(column.title)}
+									</th>
+								{/each}
+							</tr>
+						</thead>
+						<tbody>
+							{#each EBENEN as ebene, j (ebene.id)}
+								<tr>
+									<th scope="row">{m.sdm_cube_level({ n: ebene.n })}</th>
+									{#each cube.front[j] as status, i (i)}
+										<td class="dot s-{status}" title={STATUS[status]()}>
+											<button type="button" class="open" onclick={() => fromC(j, i)}>
+												<span class="visually-hidden"
+													>{text(cube.columns[i]!.title)}: {STATUS[status]()}</span
+												>
+											</button>
+										</td>
+									{/each}
+								</tr>
+							{/each}
+						</tbody>
+					</table>
+				</div>
+			</section>
+			<p class="views-hint no-print">{m.sdm_cube_views_hint()}</p>
 		</div>
 	</section>
 {:else}
@@ -457,7 +523,7 @@
 
 	/* not relevant reads as hatched everywhere, so it never looks like open */
 	.legend .s-entfaellt::before,
-	.dot.s-entfaellt::before {
+	.dot.s-entfaellt .open::before {
 		background: repeating-linear-gradient(
 			45deg,
 			var(--paper) 0 3px,
@@ -508,10 +574,36 @@
 		white-space: nowrap;
 	}
 
+	/* a face cell is a button that opens it in the cube */
+	.open {
+		padding: 0;
+		font: inherit;
+		background: none;
+		border: 0;
+		cursor: pointer;
+
+		&:hover,
+		&:focus-visible {
+			outline: 2px solid var(--ink);
+			outline-offset: 2px;
+		}
+	}
+
+	.views-hint {
+		margin: -0.25rem 0 0;
+		font-size: 12.5px;
+		color: var(--ink3);
+	}
+
 	.dot {
 		text-align: center;
 
-		&::before {
+		& .open {
+			display: inline-flex;
+			border-radius: 4px;
+		}
+
+		& .open::before {
 			display: inline-block;
 			width: 0.9rem;
 			height: 0.9rem;

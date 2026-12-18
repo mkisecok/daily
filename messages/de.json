@@ -998,6 +998,8 @@
 	"sdm_focus_more": "und {count} weitere, im Würfel und in den Tabellen darunter",
 	"sdm_cube_view_a": "Sicht a: Vorgänge × Gewährleistungsziele",
 	"sdm_cube_view_b": "Sicht b: Ebenen × Gewährleistungsziele",
+	"sdm_cube_view_c": "Sicht c: Vorgänge × Ebenen",
+	"sdm_cube_views_hint": "Ein Klick auf ein Feld zeigt es im Würfel.",
 	"sdm_cube_status_umgesetzt": "Umgesetzt",
 	"sdm_cube_status_teilweise": "Teilweise",
 	"sdm_cube_status_luecke": "Lücke",
