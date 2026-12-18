@@ -3,9 +3,9 @@
 	The SDM cube of a TOM catalogue entry: key figures, then the cube itself in 3D,
 	operations (or phases) × levels × goals of SDM V3.1, D2.6, each block
 	coloured by its status; a slice pulls out beside it. The x axis switches
-	between the four phases and the nine groups of operations. Views a, b and c
-	follow as tables, which also carry the values in print and for screen
-	readers; a click on a table cell opens the cell behind it in the cube.
+	between the four phases and the nine groups of operations. Below, the
+	cube unfolded into its views a, b and c, which also carries the values in
+	print; a click on one of its cells opens the cell behind it in the cube.
 -->
 <script lang="ts">
 	import { resolve } from '$app/paths';
@@ -176,7 +176,7 @@
 			{/if}
 		</section>
 
-		<!-- on paper the tables of views a, b and c carry the cube; one angle of it would say less -->
+		<!-- on paper the unfolded cube carries it; one angle of it would say less -->
 		<section class="card cube-card no-print">
 			<div class="group no-print" role="group" aria-label={m.sdm_cube_axis()}>
 				{#each [['phasen', m.sdm_cube_axis_phasen()], ['vorgaenge', m.sdm_cube_axis_vorgaenge()]] as const as [value, name] (value)}
@@ -196,104 +196,92 @@
 			</p>
 		</section>
 
-		<div class="views">
-			<section class="card view" aria-labelledby="{uid}-a">
-				<h3 id="{uid}-a">{m.sdm_cube_view_a()}</h3>
-				<div class="scroll">
-					<table class="daily-table compact">
-						<thead>
-							<tr>
-								<th>{m.sdm_cube_goal()}</th>
-								{#each cube.columns as column (column.id)}
-									<th title={text(column.title)}>
-										{column.code ?? text(column.title)}
-									</th>
-								{/each}
-							</tr>
-						</thead>
-						<tbody>
-							{#each ZIELE as ziel, k (ziel.id)}
-								<tr>
-									<th scope="row">{text(ziel.title)}</th>
-									{#each cube.top[k] as status, i (i)}
-										<td class="dot s-{status}" title={STATUS[status]()}>
-											<button type="button" class="open" onclick={() => fromA(k, i)}>
-												<span class="visually-hidden"
-													>{text(cube.columns[i]!.title)}: {STATUS[status]()}</span
-												>
-											</button>
-										</td>
-									{/each}
-								</tr>
-							{/each}
-						</tbody>
-					</table>
+		<!-- the three faces of the cube unfolded: a on top, c below it on the same columns, b beside a -->
+		<section class="card unfold" aria-labelledby="{uid}-unfold">
+			<div class="unfold-head">
+				<h3 id="{uid}-unfold">{m.sdm_cube_unfold()}</h3>
+				<span class="hint no-print">{m.sdm_cube_views_hint()}</span>
+			</div>
+			<div class="scroll">
+				<!-- on paper the cells are what it prints, so its buttons stay -->
+				<div
+					class="faces"
+					data-print-keep
+					style:--cols={cube.columns.length}
+					style:--col={axis === 'vorgaenge' ? '2.1rem' : '6rem'}
+				>
+					<span></span>
+					<span class="face" style:grid-column="span {cube.columns.length}"
+						><b>{m.sdm_cube_view_a()}</b> {m.sdm_cube_view_a_what()}</span
+					>
+					<span></span>
+					<span class="face" style:grid-column="span 3"
+						><b>{m.sdm_cube_view_b()}</b> {m.sdm_cube_view_b_what()}</span
+					>
+
+					<span></span>
+					{#each cube.columns as column (column.id)}
+						<span class="head" title={text(column.title)}>{column.code ?? text(column.title)}</span>
+					{/each}
+					<span></span>
+					{#each EBENEN as ebene (ebene.id)}
+						<span class="head" title={text(ebene.title)}>E{ebene.n}</span>
+					{/each}
+
+					{#each ZIELE as ziel, k (ziel.id)}
+						<span class="row">{text(ziel.title)}</span>
+						{#each cube.top[k] as status, i (i)}
+							<button
+								type="button"
+								class="sq s-{status}"
+								title="{text(ziel.title)} · {text(cube.columns[i]!.title)}: {STATUS[status]()}"
+								aria-label="{m.sdm_cube_view_a()}, {text(ziel.title)}, {text(
+									cube.columns[i]!.title
+								)}: {STATUS[status]()}"
+								onclick={() => fromA(k, i)}
+							></button>
+						{/each}
+						<span></span>
+						{#each cube.side[k] as status, j (j)}
+							<button
+								type="button"
+								class="sq s-{status}"
+								title="{text(ziel.title)} · {m.sdm_cube_level({ n: j + 1 })}: {STATUS[status]()}"
+								aria-label="{m.sdm_cube_view_b()}, {text(ziel.title)}, {m.sdm_cube_level({
+									n: j + 1
+								})}: {STATUS[status]()}"
+								onclick={() => fromB(k, j)}
+							></button>
+						{/each}
+					{/each}
+
+					<span></span>
+					<span class="face" style:grid-column="span {cube.columns.length}"
+						><b>{m.sdm_cube_view_c()}</b> {m.sdm_cube_view_c_what()}</span
+					>
+					<span style:grid-column="span 4"></span>
+					{#each EBENEN as ebene, j (ebene.id)}
+						<span class="row"
+							>{m.sdm_cube_level({ n: ebene.n })} <small>{text(ebene.title)}</small></span
+						>
+						{#each cube.front[j] as status, i (i)}
+							<button
+								type="button"
+								class="sq s-{status}"
+								title="{text(cube.columns[i]!.title)} · {m.sdm_cube_level({
+									n: ebene.n
+								})}: {STATUS[status]()}"
+								aria-label="{m.sdm_cube_view_c()}, {text(
+									cube.columns[i]!.title
+								)}, {m.sdm_cube_level({ n: ebene.n })}: {STATUS[status]()}"
+								onclick={() => fromC(j, i)}
+							></button>
+						{/each}
+						<span style:grid-column="span 4"></span>
+					{/each}
 				</div>
-			</section>
-			<section class="card view" aria-labelledby="{uid}-b">
-				<h3 id="{uid}-b">{m.sdm_cube_view_b()}</h3>
-				<div class="scroll">
-					<table class="daily-table compact">
-						<thead>
-							<tr>
-								<th>{m.sdm_cube_goal()}</th>
-								{#each EBENEN as ebene (ebene.id)}
-									<th>{m.sdm_cube_level({ n: ebene.n })}</th>
-								{/each}
-							</tr>
-						</thead>
-						<tbody>
-							{#each ZIELE as ziel, k (ziel.id)}
-								<tr>
-									<th scope="row">{text(ziel.title)}</th>
-									{#each cube.side[k] as status, j (j)}
-										<td>
-											<button type="button" class="open pill s-{status}" onclick={() => fromB(k, j)}
-												>{STATUS[status]()}</button
-											>
-										</td>
-									{/each}
-								</tr>
-							{/each}
-						</tbody>
-					</table>
-				</div>
-			</section>
-			<section class="card view" aria-labelledby="{uid}-c">
-				<h3 id="{uid}-c">{m.sdm_cube_view_c()}</h3>
-				<div class="scroll">
-					<table class="daily-table compact">
-						<thead>
-							<tr>
-								<th></th>
-								{#each cube.columns as column (column.id)}
-									<th title={text(column.title)}>
-										{column.code ?? text(column.title)}
-									</th>
-								{/each}
-							</tr>
-						</thead>
-						<tbody>
-							{#each EBENEN as ebene, j (ebene.id)}
-								<tr>
-									<th scope="row">{m.sdm_cube_level({ n: ebene.n })}</th>
-									{#each cube.front[j] as status, i (i)}
-										<td class="dot s-{status}" title={STATUS[status]()}>
-											<button type="button" class="open" onclick={() => fromC(j, i)}>
-												<span class="visually-hidden"
-													>{text(cube.columns[i]!.title)}: {STATUS[status]()}</span
-												>
-											</button>
-										</td>
-									{/each}
-								</tr>
-							{/each}
-						</tbody>
-					</table>
-				</div>
-			</section>
-			<p class="views-hint no-print">{m.sdm_cube_views_hint()}</p>
-		</div>
+			</div>
+		</section>
 	</section>
 {:else}
 	<p class="cube-empty card no-print"><Icon name="box" size={16} />{m.sdm_cube_empty()}</p>
@@ -523,7 +511,7 @@
 
 	/* not relevant reads as hatched everywhere, so it never looks like open */
 	.legend .s-entfaellt::before,
-	.dot.s-entfaellt .open::before {
+	.sq.s-entfaellt {
 		background: repeating-linear-gradient(
 			45deg,
 			var(--paper) 0 3px,
@@ -556,13 +544,25 @@
 		}
 	}
 
-	.views {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr);
-		gap: 1rem;
+	/* the unfolded cube: one grid, the faces share their columns and rows */
+	.unfold {
+		padding: var(--card-pad-compact);
 
-		& .view {
-			padding: var(--card-pad-compact);
+		& .unfold-head {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: baseline;
+			justify-content: space-between;
+			gap: 0.25rem 1rem;
+
+			& h3 {
+				margin: 0;
+			}
+
+			& .hint {
+				font-size: 12.5px;
+				color: var(--ink3);
+			}
 		}
 
 		& .scroll {
@@ -570,48 +570,62 @@
 		}
 	}
 
-	table tbody th {
-		white-space: nowrap;
+	.faces {
+		display: grid;
+		grid-template-columns: auto repeat(var(--cols), var(--col)) 1.25rem repeat(3, 2.1rem);
+		gap: 3px;
+		align-items: center;
+		width: fit-content;
+		margin-top: 0.5rem;
+
+		& .face {
+			padding: 0.6rem 0 0.2rem;
+			font-size: 12.5px;
+			white-space: nowrap;
+			color: var(--ink3);
+
+			& b {
+				font-weight: 600;
+				color: var(--ink);
+			}
+		}
+
+		& .head {
+			overflow: hidden;
+			font-family: var(--mono);
+			font-size: 11.5px;
+			text-align: center;
+			text-overflow: ellipsis;
+			white-space: nowrap;
+			color: var(--ink2);
+		}
+
+		& .row {
+			padding-right: 0.75rem;
+			font-size: 13px;
+			white-space: nowrap;
+
+			& small {
+				margin-left: 0.3rem;
+				font-size: 12px;
+				color: var(--ink3);
+			}
+		}
 	}
 
-	/* a face cell is a button that opens it in the cube */
-	.open {
+	/* a cell of a face; a click opens it in the cube */
+	.sq {
+		height: 1.5rem;
 		padding: 0;
-		font: inherit;
-		background: none;
-		border: 0;
+		background: var(--fill);
+		border: 1px solid var(--rule);
+		border-radius: 4px;
 		cursor: pointer;
 
 		&:hover,
 		&:focus-visible {
 			outline: 2px solid var(--ink);
-			outline-offset: 2px;
-		}
-	}
-
-	.views-hint {
-		margin: -0.25rem 0 0;
-		font-size: 12.5px;
-		color: var(--ink3);
-	}
-
-	.dot {
-		text-align: center;
-
-		& .open {
-			display: inline-flex;
-			border-radius: 4px;
-		}
-
-		& .open::before {
-			display: inline-block;
-			width: 0.9rem;
-			height: 0.9rem;
-			content: '';
-			vertical-align: middle;
-			background: var(--fill);
-			border: 1px solid var(--rule);
-			border-radius: 4px;
+			outline-offset: 1px;
 		}
 	}
 

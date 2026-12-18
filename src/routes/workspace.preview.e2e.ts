@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 import { answerAll, chip, choose, pickDate } from './e2e-helpers.js';
 
 test('preview: Navigator pages and search work under the base path', async ({ page }) => {
@@ -695,19 +695,15 @@ test('preview: the SDM cube of a TOM entry shows its faces, slices and views', a
 	await expect(slice.locator('.detail .pill')).toHaveText('Lücke');
 	await expect(slice.locator('.detail')).toContainText('Lücke eingetragen bei Bereitstellen (Bt)');
 
-	const viewB = cube.getByRole('region', { name: /Sicht b/ });
-	await expect(viewB.getByRole('row', { name: /Transparenz/ }).locator('.pill')).toHaveText([
-		'Umgesetzt',
-		'Teilweise',
-		'Umgesetzt'
-	]);
-	await expect(viewB.getByRole('row', { name: /Intervenierbarkeit/ }).locator('.pill')).toHaveText([
-		'Umgesetzt',
-		'Offen',
-		'Offen'
-	]);
-	const viewA = cube.getByRole('region', { name: /Sicht a/ });
-	await expect(viewA.getByRole('row', { name: /Transparenz/ }).locator('td.s-luecke')).toHaveCount(
+	const statuses = (cells: Locator) =>
+		cells.evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')!.split(': ').pop()));
+	await expect
+		.poll(() => statuses(cube.getByRole('button', { name: /^Sicht b, Transparenz, / })))
+		.toEqual(['Umgesetzt', 'Teilweise', 'Umgesetzt']);
+	await expect
+		.poll(() => statuses(cube.getByRole('button', { name: /^Sicht b, Intervenierbarkeit, / })))
+		.toEqual(['Umgesetzt', 'Offen', 'Offen']);
+	await expect(cube.getByRole('button', { name: /^Sicht a, Transparenz, .*: Lücke$/ })).toHaveCount(
 		1
 	);
 });
