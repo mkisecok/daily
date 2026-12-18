@@ -173,6 +173,11 @@ export function worst(statuses: CellStatus[]): CellStatus {
 
 export type Axis = 'phasen' | 'vorgaenge';
 
+/** a cell of the 3D cube: column, level and goal by index */
+export type Pos = { x: number; y: number; z: number };
+/** how a slice is cut from the cube: one goal, one level or one column */
+export type Mode = 'goal' | 'level' | 'column';
+
 /**
  * one column of the x axis: a group of operations with its code, or a phase
  * holding several, which is shown by its title
