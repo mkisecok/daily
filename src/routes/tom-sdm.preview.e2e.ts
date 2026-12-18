@@ -142,3 +142,28 @@ test('preview: a cell of the SDM cube is rated in place and stays rated', async 
 	// 140 relevant cells before; collecting had 21, one of them not relevant already
 	await expect(page.locator('.figure strong').first()).toHaveText('120');
 });
+
+test('preview: the SDM cube explains its views and codes and frames the keyboard cell only for the keyboard', async ({
+	page
+}) => {
+	await saveExample(page);
+	const cube = page.getByRole('application', { name: /SDM-Würfel in 3D/ });
+	const cursor = cube.locator('.block[data-cursor] .front');
+
+	await expect(page.getByRole('button', { name: 'Oben · Sicht a' })).toHaveAttribute(
+		'title',
+		/Vorgänge × Ziele/
+	);
+	await expect(page.locator('.cube3d .axes .code').first()).toHaveText('Sn Sammeln');
+	await expect(page.locator('.cube3d .axes .code')).toHaveCount(9);
+
+	// no frame before the keyboard is used, then one on the cell the arrow keys are on
+	await expect(cursor).toHaveCSS('border-top-width', '1px');
+	await cube.focus();
+	await page.keyboard.press('ArrowRight');
+	await expect(cursor).toHaveCSS('border-top-width', '2px');
+
+	// rated with a key while no slice is out: the outcome shows under the cube
+	await page.keyboard.press('1');
+	await expect(page.locator('.cube3d .under .outcome')).toHaveText('Gespeichert');
+});

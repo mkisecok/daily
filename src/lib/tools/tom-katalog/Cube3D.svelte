@@ -13,6 +13,7 @@
 	the same values for print and screen readers.
 -->
 <script lang="ts">
+	import { tick } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { localized } from '#lib/i18n/links.js';
 	import { m } from '#lib/paraglide/messages.js';
@@ -59,9 +60,9 @@
 
 	const VIEWS = {
 		iso: { rx: -24, ry: -36, label: m.sdm3d_view_iso },
-		a: { rx: -90, ry: 0, label: m.sdm3d_view_a },
-		b: { rx: 0, ry: -90, label: m.sdm3d_view_b },
-		c: { rx: 0, ry: 0, label: m.sdm3d_view_c }
+		a: { rx: -90, ry: 0, label: m.sdm3d_view_a, hint: m.sdm3d_view_a_hint },
+		b: { rx: 0, ry: -90, label: m.sdm3d_view_b, hint: m.sdm3d_view_b_hint },
+		c: { rx: 0, ry: 0, label: m.sdm3d_view_c, hint: m.sdm3d_view_c_hint }
 	} as const;
 	type View = keyof typeof VIEWS;
 
@@ -162,15 +163,24 @@
 			goal: text(ZIELE[p.z]!.title)
 		});
 
-	function pick(p: Pos) {
+	let slice = $state<HTMLElement>();
+
+	async function pick(p: Pos) {
 		picked = p;
 		read = p;
 		cursor = p;
+		outcome = null;
+		// below 56rem the slice lies under the cube: bring it into view
+		if (!matchMedia('(max-width: 55.99rem)').matches) return;
+		await tick();
+		const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+		slice?.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' });
 	}
 
 	function close() {
 		picked = null;
 		read = null;
+		outcome = null;
 	}
 
 	function snap(next: View) {
@@ -306,6 +316,8 @@
 	/** the rating under way, and how the last one ended */
 	let saving = $state(false);
 	let outcome = $state<{ text: string; error: boolean } | null>(null);
+	/** raised after a failed save, so the controls show the stored values again */
+	let reset = $state(0);
 
 	async function rate(change: Record<string, unknown>) {
 		if (!onrate || saving) return;
@@ -314,6 +326,7 @@
 		const error = await onrate(change);
 		saving = false;
 		outcome = error ? { text: error, error: true } : { text: m.sdm3d_saved(), error: false };
+		if (error) reset++;
 	}
 
 	/** the rating of the chosen cell: its level, and its column's operations */
@@ -348,6 +361,7 @@
 					type="button"
 					class="toggle"
 					aria-pressed={view === id}
+					title={'hint' in v ? v.hint() : undefined}
 					onclick={() => snap(id as View)}>{v.label()}</button
 				>
 			{/each}
@@ -406,7 +420,7 @@
 			</div>
 		</div>
 
-		<aside class="slice no-print" aria-live="polite">
+		<aside class="slice no-print" aria-live="polite" bind:this={slice}>
 			{#if flat && detail}
 				<div class="group" role="group" aria-label={m.sdm3d_slice()}>
 					<button
@@ -452,58 +466,60 @@
 					<p class="where">{detail.name}</p>
 					<span class="pill s-{detail.status}">{statusLabel[detail.status]()}</span>
 					{#if rating}
-						<fieldset class="rate" disabled={saving}>
-							<legend
-								>{m.sdm3d_rate_level({
-									goal: text(rating.goal.title),
-									n: rating.level.n
-								})}</legend
-							>
-							<div class="choices">
-								{#each LEVEL_STATUS as option, index (option.value)}
-									<label class="choice s-{option.value}">
-										<input
-											type="radio"
-											name="sdm3d-rate"
-											value={option.value}
-											checked={rating.value === option.value}
-											onchange={() => setLevel(rating.field, option.value)}
-										/>
-										<span class="name">{text(option.label)}</span>
-										<span class="key" aria-hidden="true">{index + 1}</span>
-									</label>
-								{/each}
-							</div>
-							<p class="hint">{m.sdm3d_rate_hint()}</p>
-							{#each rating.operations as operation (operation.id)}
-								{@const on = rating.active.includes(operation.id)}
-								<div class="operation">
-									<label>
-										<input
-											type="checkbox"
-											checked={on}
-											onchange={() => rate({ vorgaenge: toggle(rating.active, operation.id) })}
-										/>
-										{m.sdm3d_rate_active({
-											vorgang: `${text(operation.title)} (${operation.code})`
-										})}
-									</label>
-									{#if on}
+						{#key reset}
+							<fieldset class="rate" disabled={saving}>
+								<legend
+									>{m.sdm3d_rate_level({
+										goal: text(rating.goal.title),
+										n: rating.level.n
+									})}</legend
+								>
+								<div class="choices">
+									{#each LEVEL_STATUS as option, index (option.value)}
+										<label class="choice s-{option.value}">
+											<input
+												type="radio"
+												name="sdm3d-rate"
+												value={option.value}
+												checked={rating.value === option.value}
+												onchange={() => setLevel(rating.field, option.value)}
+											/>
+											<span class="name">{text(option.label)}</span>
+											<span class="key" aria-hidden="true">{index + 1}</span>
+										</label>
+									{/each}
+								</div>
+								<p class="hint">{m.sdm3d_rate_hint()}</p>
+								{#each rating.operations as operation (operation.id)}
+									{@const on = rating.active.includes(operation.id)}
+									<div class="operation">
 										<label>
 											<input
 												type="checkbox"
-												checked={rating.gaps.includes(operation.id)}
-												onchange={() =>
-													rate({
-														[`${rating.goal.id}_luecken`]: toggle(rating.gaps, operation.id)
-													})}
+												checked={on}
+												onchange={() => rate({ vorgaenge: toggle(rating.active, operation.id) })}
 											/>
-											{m.sdm3d_rate_gap({ vorgang: operation.code })}
+											{m.sdm3d_rate_active({
+												vorgang: `${text(operation.title)} (${operation.code})`
+											})}
 										</label>
-									{/if}
-								</div>
-							{/each}
-						</fieldset>
+										{#if on}
+											<label>
+												<input
+													type="checkbox"
+													checked={rating.gaps.includes(operation.id)}
+													onchange={() =>
+														rate({
+															[`${rating.goal.id}_luecken`]: toggle(rating.gaps, operation.id)
+														})}
+												/>
+												{m.sdm3d_rate_gap({ vorgang: operation.code })}
+											</label>
+										{/if}
+									</div>
+								{/each}
+							</fieldset>
+						{/key}
 						{#if outcome}
 							<p class="outcome" class:error={outcome.error} role="status">{outcome.text}</p>
 						{/if}
@@ -535,6 +551,10 @@
 
 	<p class="under no-print">
 		<span class="now">{name(shown)}: {statusLabel[at(shown)]()}</span>
+		<!-- rated with the keys 1 to 4 while no slice is out: the outcome shows here -->
+		{#if outcome && !flat}
+			<span class="outcome" class:error={outcome.error} role="status">{outcome.text}</span>
+		{/if}
 		<span id="sdm3d-keys" class="keys">{keysHint}</span>
 	</p>
 	<p class="axes">
@@ -542,6 +562,13 @@
 			x: axis === 'phasen' ? m.sdm_cube_axis_phasen() : m.sdm_cube_axis_vorgaenge()
 		})}
 	</p>
+	{#if axis === 'vorgaenge'}
+		<p class="axes">
+			{#each VORGAENGE as v, i (v.id)}<span class="code" data-first={i === 0 || undefined}
+					><b>{v.code}</b> {text(v.title)}</span
+				>{/each}
+		</p>
+	{/if}
 </div>
 
 <style>
@@ -698,8 +725,12 @@
 			border: 1px dashed color-mix(in srgb, var(--ink3) 45%, transparent);
 		}
 
-		&[data-read] .f,
-		&[data-cursor] .f {
+		&[data-read] .f {
+			border: 2px solid var(--ink);
+		}
+
+		/* the keyboard's cell is framed only while the cube has the keyboard */
+		.scene:focus-visible &[data-cursor] .f {
 			border: 2px solid var(--ink);
 		}
 	}
@@ -947,6 +978,16 @@
 		margin: 0;
 		font-size: 12.5px;
 		color: var(--ink3);
+
+		& .code:not([data-first])::before {
+			content: ' · ';
+		}
+
+		& b {
+			font-family: var(--mono);
+			font-weight: 600;
+			color: var(--ink2);
+		}
 	}
 
 	@media (prefers-reduced-motion: reduce) {
