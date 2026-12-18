@@ -641,6 +641,21 @@
 	}
 
 	@media print {
+		/* narrower cells, so the unfolded cube fits the A4 text width */
+		.faces {
+			grid-template-columns:
+				auto repeat(var(--cols), calc(var(--col) * 0.8)) 0.75rem
+				repeat(3, 1.7rem);
+
+			& .row small {
+				display: none;
+			}
+		}
+
+		.sq {
+			height: 1.2rem;
+		}
+
 		.cube-dash {
 			gap: 4mm;
 			break-after: page;
