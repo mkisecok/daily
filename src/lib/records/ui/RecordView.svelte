@@ -1,7 +1,7 @@
 <!--
 	@component
 	A record read-only, section by section. Assessment fields show the frozen
-	result and link to their questionnaire.
+	result with its answers and link to their questionnaire.
 -->
 <script lang="ts">
 	import type { RoutePath } from '#lib/i18n/links.js';
@@ -12,6 +12,7 @@
 	import Citation from '#lib/tools/_shared/Citation.svelte';
 	import { text } from '#lib/tools/i18n.js';
 	import { checkDetails, checkStatus, shownLabel } from '../checks.js';
+	import AssessmentAnswers from './AssessmentAnswers.svelte';
 	import NumberedText from './NumberedText.svelte';
 	import { formatValue, type Titles } from '../format.js';
 	import { allFields } from '../validate.js';
@@ -86,6 +87,7 @@
 										<span class="assessment" data-level={value.verdict}>{text(value.headline)}</span
 										>
 										<span class="assessed">{formatShortDate(value.at, locale)}</span>
+										<AssessmentAnswers snapshot={value} />
 									{:else}
 										<span class="none">{m.records_assessment_none()}</span>
 									{/if}

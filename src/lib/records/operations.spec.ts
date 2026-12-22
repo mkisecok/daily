@@ -151,7 +151,8 @@ describe('planAssessmentFromAnswers', () => {
 			verdict: 'positive',
 			outcome: 'ja',
 			headline: { de: 'Erforderlich.', en: 'Required.' },
-			at
+			at,
+			answers: { q1: 'yes', q2: 'na' }
 		});
 		expect(!isError(planned) && planned.data.kind).toBe('a');
 		const negative = plan({ q1: 'no', q2: 'yes' });

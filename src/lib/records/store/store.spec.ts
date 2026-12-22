@@ -95,7 +95,15 @@ describe('browser store', () => {
 			ok: true,
 			value: {
 				version: 2,
-				data: { kind: 'a', check: { tool: 'demo', verdict: 'positive', outcome: 'ja' } }
+				data: {
+					kind: 'a',
+					check: {
+						tool: 'demo',
+						verdict: 'positive',
+						outcome: 'ja',
+						answers: { q1: 'yes', q2: 'na' }
+					}
+				}
 			}
 		});
 		const detail = await store.get(id);

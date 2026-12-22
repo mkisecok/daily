@@ -362,6 +362,7 @@
 	"records_assessment_none": "Noch nicht bewertet.",
 	"records_assessment_run": "Prüfung durchführen",
 	"records_assessment_rerun": "Erneut prüfen",
+	"records_assessment_answers_old": "Die Antworten stammen aus Katalogversion {version}. Der Fragenkatalog wurde seitdem geändert, daher können Fragen heute anders lauten oder fehlen.",
 	"records_local": "Nur in diesem Browser gespeichert. Nichts verlässt das Gerät; andere Browser und Geräte sehen diese Einträge nicht.",
 	"records_local_clear": "Lokale Daten löschen",
 	"records_local_clear_confirm": "Alle in diesem Browser gespeicherten Einträge aller Werkzeuge löschen?",

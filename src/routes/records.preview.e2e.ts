@@ -61,6 +61,15 @@ test('preview: a questionnaire result is evaluated again when it is attached', a
 	await expect(page).toHaveURL(/\/werkzeuge\/ki-register\/eintraege\/\?eintrag=/);
 	await expect(page.locator('.record-view')).toContainText('Hochrisiko (Art. 6)');
 	await expect(page.locator('.history')).toContainText('Bewertung übernommen');
+
+	// the answers behind the result stay with the entry, also after an edit
+	const answers = page.locator('.record-view details.answers');
+	await expect(answers.locator('li').first()).toBeHidden();
+	await answers.locator('summary').click();
+	await expect(answers.locator('li [data-answer="yes"]')).toHaveCount(2);
+	await page.getByRole('button', { name: 'Bearbeiten', exact: true }).click();
+	await page.getByRole('button', { name: 'Speichern', exact: true }).click();
+	await expect(answers.locator('summary')).toContainText('Antworten');
 });
 
 test('preview: a DSFA links to its VVT entry, which lists it back', async ({ page }) => {

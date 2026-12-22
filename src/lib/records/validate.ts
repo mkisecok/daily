@@ -1,3 +1,4 @@
+import type { Answers, YesNoAnswer } from '../tools/types.js';
 import type {
 	AssessmentSnapshot,
 	FieldDef,
@@ -44,6 +45,15 @@ function isAssessment(value: unknown): value is AssessmentSnapshot {
 		typeof v.at === 'string' &&
 		!Number.isNaN(Date.parse(v.at))
 	);
+}
+
+const ANSWERS: readonly unknown[] = ['yes', 'no', 'unknown', 'na'] satisfies YesNoAnswer[];
+
+/** a snapshot's answers by question id, or undefined when it carries none that can be read */
+function readAnswers(value: unknown): Answers | undefined {
+	if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
+	const answers = Object.entries(value).filter(([, answer]) => ANSWERS.includes(answer));
+	return answers.length > 0 ? (Object.fromEntries(answers) as Answers) : undefined;
 }
 
 /** coerces one raw value (from a form or JSON) to its stored form */
@@ -133,6 +143,7 @@ function coerce(field: FieldDef, raw: unknown): { value: FieldValue; error?: Fie
 			if (!isAssessment(raw)) return { value: null, error: 'invalid' };
 			// keep only the snapshot's own keys: the input may be a whole result
 			const { tool, catalogVersion, verdict, outcome, headline, at } = raw;
+			const answers = readAnswers(raw.answers);
 			return {
 				value: {
 					tool,
@@ -140,7 +151,8 @@ function coerce(field: FieldDef, raw: unknown): { value: FieldValue; error?: Fie
 					verdict,
 					...(typeof outcome === 'string' ? { outcome } : {}),
 					headline: { de: headline.de, en: headline.en },
-					at: new Date(at).toISOString()
+					at: new Date(at).toISOString(),
+					...(answers ? { answers } : {})
 				}
 			};
 		}

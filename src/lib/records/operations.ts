@@ -217,7 +217,8 @@ export function planAssessmentFromAnswers(
 		verdict: result.verdict,
 		...(result.outcome ? { outcome: result.outcome } : {}),
 		headline: result.headline,
-		at
+		at,
+		answers
 	};
 	const derived = tool.engine.fromAssessment?.(field, result, current) ?? {};
 	return planAssessment(tool.definition, current, field, snapshot, derived);
