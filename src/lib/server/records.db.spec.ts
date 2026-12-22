@@ -154,13 +154,20 @@ describe.skipIf(!url)('record repository (Postgres)', () => {
 		const attached = await store.attachAssessment(id, 'check', answers, 1);
 		expect(attached).toMatchObject({
 			ok: true,
-			value: { data: { check: { tool: 'demo', catalogVersion: 2, outcome: 'ja' }, kind: 'a' } }
+			value: {
+				data: { check: { tool: 'demo', catalogVersion: 2, outcome: 'ja', answers }, kind: 'a' }
+			}
 		});
 		if (!attached.ok) throw new Error('attach failed');
 		const edited = await store.update(id, { name: 'Bewertet, geändert', kind: 'a' }, 2);
 		expect(edited).toMatchObject({
 			ok: true,
 			value: { data: { check: attached.value.data.check } }
+		});
+		// jsonb returns the check's keys in another order, which is no change
+		const history = (await store.get(id))?.events ?? [];
+		expect(history.at(-1)?.changes).toEqual({
+			name: ['Bewertet', 'Bewertet, geändert']
 		});
 	});
 

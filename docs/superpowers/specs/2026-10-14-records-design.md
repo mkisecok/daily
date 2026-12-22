@@ -58,7 +58,7 @@ and does nothing in the preview (the existing `PUBLIC_PREVIEW` switch).
 ### Field types (`FieldDef`)
 
 `text`, `textarea`, `select`, `multiselect`, `date`, `datetime`, `number` (with unit), `boolean`,
-and `assessment` (a frozen snapshot `{ tool, catalogVersion, verdict, headline, at }` of a
+and `assessment` (a frozen snapshot `{ tool, catalogVersion, verdict, headline, at, answers }` of a
 questionnaire result). Each field: `id`, `label: Localized`, `help?`, `cite?: LegalBasis`,
 `required?`, `listColumn?`. Sections group fields like questionnaire sections. `titleField` names
 the field shown as the record title.

@@ -1,4 +1,5 @@
 import type {
+	Answers,
 	LegalBasis,
 	Localized,
 	QuestionnaireResult,
@@ -140,6 +141,8 @@ export type AssessmentSnapshot = {
 	headline: Localized;
 	/** ISO timestamp of the assessment */
 	at: string;
+	/** the answers the verdict rests on; absent on results attached before they were kept */
+	answers?: Answers;
 };
 
 /**

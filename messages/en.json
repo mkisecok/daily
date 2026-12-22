@@ -362,6 +362,7 @@
 	"records_assessment_none": "Not assessed yet.",
 	"records_assessment_run": "Run the assessment",
 	"records_assessment_rerun": "Assess again",
+	"records_assessment_answers_old": "The answers come from catalog version {version}. The questions have changed since, so some may read differently or be missing.",
 	"records_local": "Stored in this browser only. Nothing leaves the device; other browsers and devices do not see these entries.",
 	"records_local_clear": "Delete local data",
 	"records_local_clear_confirm": "Delete all entries of all tools stored in this browser?",

@@ -104,6 +104,23 @@ describe('validateRecord', () => {
 		});
 	});
 
+	it('keeps the answers of a snapshot and drops what is not one', () => {
+		const check = {
+			tool: 'demo',
+			catalogVersion: 1,
+			verdict: 'positive',
+			headline: { de: 'Ja', en: 'Yes' },
+			at: '2026-10-14T08:00:00.000Z'
+		};
+		const stored = (answers: unknown) =>
+			validateRecord(def, { name: 'n', check: { ...check, answers } }).data.check;
+		expect(stored({ q1: 'yes', q2: 'na', q3: 'maybe', q4: 1 })).toEqual({
+			...check,
+			answers: { q1: 'yes', q2: 'na' }
+		});
+		for (const none of [undefined, null, 'yes', ['yes'], {}]) expect(stored(none)).toEqual(check);
+	});
+
 	it('treats empty strings as empty values', () => {
 		const { data } = validateRecord(def, { name: 'n', kind: '', count: '', due: '' });
 		expect([data.kind, data.count, data.due]).toEqual([null, null, null]);

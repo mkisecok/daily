@@ -43,6 +43,19 @@ export function visibleQuestions(catalog: QuestionnaireCatalog, answers: Answers
 	return asked;
 }
 
+/** the questions stored answers belong to, in catalogue order; one since removed is left out */
+export function answeredQuestions(
+	catalog: QuestionnaireCatalog,
+	answers: Answers
+): { question: Question; answer: YesNoAnswer }[] {
+	return catalog.sections
+		.flatMap((section) => section.questions)
+		.flatMap((question) => {
+			const answer = answers[question.id];
+			return answer === undefined ? [] : [{ question, answer }];
+		});
+}
+
 /** only the answers to questions that are asked; the rest is kept elsewhere for going back */
 export function askedAnswers(catalog: QuestionnaireCatalog, answers: Answers): Answers {
 	return Object.fromEntries(
