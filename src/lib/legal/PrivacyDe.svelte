@@ -255,7 +255,9 @@
 	Der Pseudonymisierer, der Repository-Check und der Guardrail-Test laufen vollständig in Ihrem
 	Browser. Texte, Dateien und Ergebnisse werden nicht an uns übertragen. Der Guardrail-Test sendet
 	Anfragen nur an den Endpunkt, den Sie selbst eintragen, und zwar direkt aus Ihrem Browser; für
-	diese Verbindung gelten die Bedingungen des jeweiligen Anbieters.
+	diese Verbindung gelten die Bedingungen des jeweiligen Anbieters. Starten Sie im Pseudonymisierer
+	die Suche mit lokaler KI, sendet Ihr Browser den Text an das Programm Ollama auf Ihrem eigenen
+	Computer (127.0.0.1); wir erhalten ihn nicht.
 </p>
 
 <h2>{preview ? 6 : 8}. Nachrichten und Normtexte</h2>

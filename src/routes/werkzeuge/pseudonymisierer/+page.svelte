@@ -14,6 +14,7 @@
 		TOKEN_TYPES
 	} from '#lib/tools/pseudonymisierer/rules.js';
 	import { PAGE_BREAK, pagesOf } from '#lib/tools/pseudonymisierer/pages.js';
+	import LocalAi from '#lib/tools/pseudonymisierer/ui/LocalAi.svelte';
 	import FindingReview from '#lib/tools/pseudonymisierer/ui/FindingReview.svelte';
 	import ModeNav from '#lib/tools/pseudonymisierer/ui/ModeNav.svelte';
 	import PageView from '#lib/tools/pseudonymisierer/ui/PageView.svelte';
@@ -83,6 +84,8 @@
 		TRADE_UNION: m.anon_type_union,
 		GENETIC_DATA: m.anon_type_genetic,
 		BIOMETRIC_DATA: m.anon_type_biometric,
+		ORGANISATION: m.anon_type_organisation,
+		SENSITIVE: m.anon_type_sensitive,
 		CUSTOM: m.anon_type_custom
 	};
 	const GROUP_CHIP: Record<(typeof RULE_GROUPS)[number]['id'], () => string> = {
@@ -113,6 +116,9 @@
 	);
 	const manualMarks = new SvelteMap<string, TokenType>();
 	const mutedValues = new SvelteSet<string>();
+	/** what the model on this computer found in the text */
+	const aiMarks = new SvelteMap<string, TokenType>();
+	let localAi = $state<LocalAi>();
 
 	let manualValue = $state('');
 	let manualType = $state<TokenType>('NAME');
@@ -140,7 +146,9 @@
 		writeTerms(terms);
 	}
 
-	const spans = $derived(withoutNever(detect(source, active, marks, mutedValues), never));
+	const spans = $derived(
+		withoutNever(detect(source, active, marks, mutedValues, [], aiMarks), never)
+	);
 	const run = $derived(buildRun(source, spans));
 	const note = getLocale() === 'de' ? AI_NOTE.de : AI_NOTE.en;
 	/** exactly what goes into the AI chat: the note, if wanted, then the text */
@@ -302,6 +310,8 @@
 		copyStatus = null;
 		manualMarks.clear();
 		mutedValues.clear();
+		localAi?.cancel();
+		aiMarks.clear();
 	}
 </script>
 
@@ -360,6 +370,8 @@
 			</li>
 		{/each}
 	</ul>
+
+	<LocalAi bind:this={localAi} text={source} marks={aiMarks} />
 
 	<details class="single">
 		<summary>{m.anon_rules_single()}</summary>
@@ -513,6 +525,8 @@
 							>
 						{:else if row.manual}
 							<span class="badge navy">{m.anon_own_term()}</span>
+						{:else if row.ai}
+							<span class="badge">{m.anon_ai_badge()}</span>
 						{/if}
 					</span>
 				</li>

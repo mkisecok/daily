@@ -20,9 +20,10 @@
 		TOKEN_TYPES
 	} from '#lib/tools/pseudonymisierer/rules.js';
 	import { readTerms, termList, withoutNever } from '#lib/tools/pseudonymisierer/terms.js';
-	import type { Finding, Place, RuleKey } from '#lib/tools/pseudonymisierer/types.js';
+	import type { Finding, Place, RuleKey, TokenType } from '#lib/tools/pseudonymisierer/types.js';
 	import DocumentExport from '#lib/tools/pseudonymisierer/ui/DocumentExport.svelte';
 	import DocumentRestore from '#lib/tools/pseudonymisierer/ui/DocumentRestore.svelte';
+	import LocalAi from '#lib/tools/pseudonymisierer/ui/LocalAi.svelte';
 	import ModeNav from '#lib/tools/pseudonymisierer/ui/ModeNav.svelte';
 	import PageView from '#lib/tools/pseudonymisierer/ui/PageView.svelte';
 	import PdfSheet from '#lib/tools/pseudonymisierer/ui/PdfSheet.svelte';
@@ -66,6 +67,8 @@
 	/** selected words, replaced wherever they occur; value → variable name */
 	const manualMarks = new SvelteMap<string, string>();
 	const mutedValues = new SvelteSet<string>();
+	/** what the model on this computer found in the document */
+	const aiMarks = new SvelteMap<string, TokenType>();
 	const marks = $derived(
 		new Map<string, string>([
 			...always.map((term): [string, string] => [term, 'CUSTOM']),
@@ -74,7 +77,7 @@
 	);
 
 	const spans = $derived(
-		doc ? withoutNever(detect(doc.text, active, marks, mutedValues, places), never) : []
+		doc ? withoutNever(detect(doc.text, active, marks, mutedValues, places, aiMarks), never) : []
 	);
 	const run = $derived(doc ? buildRun(doc.text, spans) : null);
 	const values = $derived(
@@ -217,6 +220,7 @@
 			places = [];
 			manualMarks.clear();
 			mutedValues.clear();
+			aiMarks.clear();
 			pending = null;
 			page = 0;
 			status = {
@@ -279,6 +283,9 @@
 {#if doc}
 	<section class="card" aria-labelledby="anon-doc-pages">
 		<h2 id="anon-doc-pages">{m.anon_doc_pages()}</h2>
+		{#key doc}
+			<LocalAi text={doc.text} marks={aiMarks} />
+		{/key}
 		<p class="hint">{m.anon_doc_pages_hint()}</p>
 		<div class="views" role="group" aria-label={m.anon_doc_tools()}>
 			<button type="button" class="daily-chip" aria-pressed={boxing} onclick={() => (boxing = true)}
@@ -405,6 +412,7 @@
 								>{m.anon_unmark()}</button
 							>
 						{:else}
+							{#if row.ai}<span class="badge">{m.anon_ai_badge()}</span>{/if}
 							<Switch
 								id="anon-doc-on-{index}"
 								bind:checked={() => !row.muted, () => toggle(row.original)}

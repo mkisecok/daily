@@ -49,14 +49,16 @@ function allOccurrences(text: string, needle: string): number[] {
  * every piece of personal data in `text`, as character-offset spans. Pure: all
  * page state comes in as arguments. A manual mark is named by a type or an own
  * label and counts wherever its value occurs; a place counts where it is, and
- * wins over everything else.
+ * wins over everything else. What the local AI found fills the gaps the rules
+ * leave.
  */
 export function detect(
 	text: string,
 	activeRules: ReadonlySet<RuleKey>,
 	manualMarks: ReadonlyMap<string, string>,
 	mutedValues: ReadonlySet<string>,
-	places: readonly Place[] = []
+	places: readonly Place[] = [],
+	aiMarks: ReadonlyMap<string, TokenType> = new Map()
 ): Span[] {
 	const raw: Omit<Span, 'id'>[] = [];
 
@@ -128,10 +130,78 @@ export function detect(
 		}
 	});
 
-	const first = resolveOverlaps(raw, mutedValues);
-	if (!activeRules.has('name')) return first;
+	const first = resolveOverlaps(
+		addAiMarks(text, resolveOverlaps(raw, mutedValues), aiMarks),
+		mutedValues
+	);
+	if (!activeRules.has('name') && aiMarks.size === 0) return first;
 	const parts = followUps(text, first, DETECT_ORDER.indexOf('name'));
-	return parts.length > 0 ? resolveOverlaps([...raw, ...parts], mutedValues) : first;
+	return parts.length > 0 ? resolveOverlaps([...first, ...parts], mutedValues) : first;
+}
+
+/**
+ * the local AI's marks around what is already found. A longer mark of the
+ * same type takes over the shorter finding inside it ("Hedda von Rautenfeld"
+ * over "Hedda"); otherwise only the part no other finding covers is added, so
+ * an address is not lost to the postcode in it.
+ */
+function addAiMarks(
+	text: string,
+	found: Omit<Span, 'id'>[],
+	aiMarks: ReadonlyMap<string, TokenType>
+): Omit<Span, 'id'>[] {
+	let spans = found;
+	const prio = DETECT_ORDER.indexOf('name');
+	const longestFirst = [...aiMarks].sort(([a], [b]) => b.length - a.length);
+	for (const [mark, type] of longestFirst) {
+		for (const start of allOccurrences(text, mark)) {
+			const end = start + mark.length;
+			const inTheWay = spans.filter((span) => start < span.end && span.start < end);
+			const takesOver = inTheWay.every(
+				(span) =>
+					!span.manual &&
+					span.type === type &&
+					span.start >= start &&
+					span.end <= end &&
+					span.end - span.start < end - start
+			);
+			if (takesOver) spans = spans.filter((span) => !inTheWay.includes(span));
+			const free = takesOver ? [{ start, end }] : freeParts(text, start, end, inTheWay);
+			spans = [
+				...spans,
+				...free.map((part) => ({
+					...part,
+					value: text.slice(part.start, part.end),
+					type,
+					prio,
+					manual: false,
+					ai: true,
+					muted: false
+				}))
+			];
+		}
+	}
+	return spans;
+}
+
+/** the stretches of a range that no span covers, without punctuation at their edges */
+function freeParts(
+	text: string,
+	from: number,
+	to: number,
+	taken: Omit<Span, 'id'>[]
+): { start: number; end: number }[] {
+	const parts: { start: number; end: number }[] = [];
+	let cursor = from;
+	for (const span of [...taken, { start: to, end: to }].sort((a, b) => a.start - b.start)) {
+		let start = cursor;
+		let end = Math.max(cursor, span.start);
+		while (start < end && !WORD.test(text[start]!)) start++;
+		while (end > start && !WORD.test(text[end - 1]!)) end--;
+		if (end - start >= 2) parts.push({ start, end });
+		cursor = Math.max(cursor, span.end);
+	}
+	return parts;
 }
 
 const TITLE_WORDS = new Set(['herr', 'herrn', 'frau', 'dr.', 'prof.', 'mr.', 'mrs.', 'ms.']);
@@ -229,6 +299,7 @@ function findingFor(span: Span, replacement: string): Finding {
 		ruleKey: span.ruleKey,
 		label: span.label,
 		manual: span.manual,
+		ai: span.ai === true,
 		muted: span.muted,
 		confident: span.confident !== false,
 		spanIds: []

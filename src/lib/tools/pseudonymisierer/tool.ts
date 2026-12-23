@@ -8,8 +8,8 @@ export const manifest: ToolManifest = {
 	version: 1,
 	name: { de: 'Pseudonymisierer', en: 'Pseudonymiser' },
 	summary: {
-		de: 'Text im Browser pseudonymisieren, bevor er in einen KI-Chat geht, und die Antwort danach mit den echten Werten zurückübersetzen. Nichts verlässt den Browser.',
-		en: 'Pseudonymise text in the browser before it goes into an AI chat, then restore the real values in the reply. Nothing leaves the browser.'
+		de: 'Text im Browser pseudonymisieren, bevor er in einen KI-Chat geht, und die Antwort danach mit den echten Werten zurückübersetzen. Nichts verlässt diesen Computer.',
+		en: 'Pseudonymise text in the browser before it goes into an AI chat, then restore the real values in the reply. Nothing leaves this computer.'
 	},
 	legalBasis: [
 		{ law: 'DSGVO', ref: 'Art. 4 Nr. 5' },
