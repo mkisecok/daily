@@ -55,6 +55,7 @@ Regeln:
 - "warum": ein Satz mit höchstens 20 Wörtern, warum das hier hilft, mit Bezug auf eine Angabe.
 - "schritt": ein Satz mit höchstens 20 Wörtern, was zuerst zu tun ist, z. B. „Legen Sie fest, wer …“.
 - Nenne keine Fristen, Zahlen, Produkte oder Namen, die nicht in den Angaben stehen.
+- Nenne keine Artikel und Absätze; sie stehen schon in der Liste.
 - Sage nicht, wie weit das Risiko sinkt.
 - ${RULES[locale]} Sachlich, ohne Markdown.
 Antworte nur mit JSON: {"lage": "…", "empfehlungen": [{"massnahme": "…", "warum": "…", "schritt": "…"}]}`,

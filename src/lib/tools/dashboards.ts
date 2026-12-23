@@ -1,6 +1,7 @@
 import type { Component } from 'svelte';
 import type { RecordView, StoredRecord } from '../records/types.js';
 import MatterTime from '../time/MatterTime.svelte';
+import GapAdvice from './_shared/GapAdvice.svelte';
 import AuditTrend from './auditprogramm/AuditTrend.svelte';
 import DsfaDashboard from './dsfa/DsfaDashboard.svelte';
 import RiskPyramid from './risikoklassifizierung/RiskPyramid.svelte';
@@ -28,8 +29,15 @@ export const resultDashboards: Partial<Record<string, Component<{ result: Questi
 		risikoklassifizierung: RiskPyramid
 	};
 
-/** a working part of an entry's page, such as the time spent on a matter, by tool slug */
-export const recordPanels: Partial<Record<string, Component<{ record: StoredRecord }>>> = {
+/**
+ * a working part of an entry's page, such as the time spent on a matter, by
+ * tool slug; `ai` as for the dashboards
+ */
+export const recordPanels: Partial<
+	Record<string, Component<{ record: StoredRecord; ai?: boolean }>>
+> = {
 	auditprogramm: AuditTrend,
+	'avv-pruefung': GapAdvice,
+	pruefkatalog: GapAdvice,
 	vorgang: MatterTime
 };

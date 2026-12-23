@@ -688,7 +688,7 @@
 			{/if}
 
 			{#if Panel && !detail.record.archivedAt}
-				<Panel record={detail.record} />
+				<Panel record={detail.record} ai={data.aiDrafts} />
 			{/if}
 
 			<div class="no-print">
