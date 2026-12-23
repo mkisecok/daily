@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { makeDocx, p } from '../lib/tools/pseudonymisierer/document/fixture.js';
 
 const OLLAMA = 'http://127.0.0.1:11434/api/chat';
 const TEXT =
@@ -64,6 +65,36 @@ test('a running reading can be cancelled', async ({ page }) => {
 	await page.locator('.assist').getByRole('button', { name: 'Lesen abbrechen' }).click();
 	await expect(page.locator('.assist').getByRole('status')).toHaveCount(0);
 	await expect(page.getByRole('button', { name: 'Eingefügten Text auslesen' })).toBeEnabled();
+});
+
+test('a reading cancelled while its file opens never reaches the model', async ({ page }) => {
+	let asked = 0;
+	await page.route(OLLAMA, (route) => {
+		asked++;
+		return route.fulfill(answer({ bezeichnung: { saetze: [1], wert: 'Bewerbungen' } }));
+	});
+	await page.addInitScript(() => {
+		const { arrayBuffer } = Blob.prototype;
+		const opened = new Promise<void>((resolve) => Object.assign(window, { openFile: resolve }));
+		Blob.prototype.arrayBuffer = async function () {
+			await opened;
+			return arrayBuffer.call(this);
+		};
+	});
+	await page.goto('werkzeuge/vvt/eintraege?neu=1');
+	const assist = page.locator('.assist');
+	await assist.locator('input[type="file"]').setInputFiles({
+		name: 'Beschreibung.docx',
+		mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+		buffer: Buffer.from(makeDocx({ body: p(TEXT) }))
+	});
+	await expect(assist.getByRole('status')).toContainText('Beschreibung.docx');
+	await assist.getByRole('button', { name: 'Lesen abbrechen' }).click();
+	await page.evaluate(() => (window as unknown as { openFile: () => void }).openFile());
+	await page.waitForTimeout(1500);
+	await expect(assist.getByRole('status')).toHaveCount(0);
+	await expect(page.locator('.suggestions')).toHaveCount(0);
+	expect(asked).toBe(0);
 });
 
 test('a tool without a local reading offers none', async ({ page }) => {

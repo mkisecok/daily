@@ -240,6 +240,44 @@ test('preview: the local AI marks what no rule knows, and nothing is sent before
 	await expect(page.locator('.local-ai .status')).toContainText('seit der Suche geändert');
 });
 
+test('preview: a new search keeps the earlier finds masked until it has read the text', async ({
+	page
+}) => {
+	let findings = [{ value: 'Lohse', type: 'NAME' }];
+	let isOffline = false;
+	let release = () => {};
+	let gate: Promise<void> = Promise.resolve();
+	await page.route(OLLAMA, async (route) => {
+		await gate;
+		if (isOffline) return route.abort('connectionrefused');
+
+		return route.fulfill({ json: { message: { content: JSON.stringify({ findings }) } } });
+	});
+	await page.goto('werkzeuge/pseudonymisierer/', { waitUntil: 'networkidle' });
+	await page.getByLabel('Text', { exact: true }).fill('Lohse und Harms kommen.');
+	const output = page.getByRole('textbox', { name: 'Pseudonymisierter Text' });
+	const status = page.locator('.local-ai .status');
+	const search = page.getByRole('button', { name: 'Mit lokaler KI suchen' });
+	await search.click();
+	await expect(output).toHaveValue(NOTE + '«NAME_1» und Harms kommen.');
+
+	gate = new Promise((resolve) => (release = resolve));
+	isOffline = true;
+	await search.click();
+	await expect(status).toContainText('wird gelesen');
+	await expect(output).toHaveValue(NOTE + '«NAME_1» und Harms kommen.');
+	release();
+	await expect(status).toHaveText(
+		'Ollama antwortet nicht. Die Schritte zum Einrichten stehen unten.'
+	);
+	await expect(output).toHaveValue(NOTE + '«NAME_1» und Harms kommen.');
+
+	isOffline = false;
+	findings = [{ value: 'Harms', type: 'NAME' }];
+	await search.click();
+	await expect(output).toHaveValue(NOTE + 'Lohse und «NAME_1» kommen.');
+});
+
 test('preview: without Ollama the rules still apply and the set-up opens', async ({ page }) => {
 	await page.route(OLLAMA, (route) => route.abort('connectionrefused'));
 	await page.goto('werkzeuge/pseudonymisierer/', { waitUntil: 'networkidle' });

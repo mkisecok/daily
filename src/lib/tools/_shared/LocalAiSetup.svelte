@@ -26,7 +26,8 @@
 		{#if !isLocalOrigin(origin)}
 			<li>
 				{m.local_ai_setup_origin()}
-				<code>launchctl setenv OLLAMA_ORIGINS "{origin}"</code> (Mac)
+				<code>launchctl setenv OLLAMA_ORIGINS "{origin}"</code>
+				({m.local_ai_setup_mac()})
 				<code>setx OLLAMA_ORIGINS "{origin}"</code> (Windows)
 			</li>
 		{/if}
