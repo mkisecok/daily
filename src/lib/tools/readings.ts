@@ -1,5 +1,5 @@
 import type { RecordData } from '../records/types.js';
-import type { LocalReading } from './_shared/local-reading.js';
+import { readLocally, type LocalReading } from './_shared/local-reading.js';
 import type { Point, Suggestion } from './_shared/reading.js';
 import { isJoint } from './avv-pruefung/definition.js';
 import * as avv from './avv-pruefung/contract.js';
@@ -7,6 +7,7 @@ import * as kiRegister from './ki-register/reading.js';
 import * as evidence from './pruefkatalog/evidence.js';
 import * as annex from './tom-pruefung/annex.js';
 import * as dsfa from './dsfa/reading.js';
+import * as tomKatalog from './tom-katalog/reading.js';
 import * as vvt from './vvt/reading.js';
 
 /** what a document reading asks and how it reads the answer */
@@ -104,6 +105,16 @@ export const documentReadings: Partial<Record<string, Reading>> = {
 		maxChars: dsfa.MAX_DSFA_CHARS,
 		paste: true
 	},
+	'tom-katalog': {
+		purpose: 'tom-document',
+		system: tomKatalog.SYSTEM,
+		pointsFor: () => tomKatalog.POINTS,
+		suggestionsFrom: tomKatalog.suggestionsFrom,
+		minChars: 80,
+		maxChars: tomKatalog.MAX_TOM_CHARS,
+		paste: true,
+		local: { partsOf: tomKatalog.partsOf, read: tomKatalog.readLocally }
+	},
 	vvt: {
 		purpose: 'vvt-description',
 		system: vvt.SYSTEM,
@@ -112,6 +123,14 @@ export const documentReadings: Partial<Record<string, Reading>> = {
 		minChars: 80,
 		maxChars: vvt.MAX_DESCRIPTION_CHARS,
 		paste: true,
-		local: { intro: vvt.LOCAL_INTRO, isSupported: vvt.isSupported }
+		local: {
+			read: (text, options) =>
+				readLocally(
+					{ intro: vvt.LOCAL_INTRO, isSupported: vvt.isSupported },
+					vvt.POINTS,
+					text,
+					options
+				)
+		}
 	}
 };
