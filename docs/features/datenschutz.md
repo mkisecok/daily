@@ -37,7 +37,7 @@
 
 **Business need.** Every controller must keep a record of processing activities (Art. 30 GDPR); authorities ask for it first in any audit or complaint.
 
-**What it does.** Record per organisation under Art. 30(1) or (2): purposes, legal bases, data subjects, data categories, recipients, third countries, erasure periods, TOMs. Completeness check per letter, results from the DPIA screening and the transfer check, print version for the authority. Each entry prints its privacy notice under Art. 13 or 14; the list prints one notice per group of data subjects (Datenschutzhinweise für …), such as all processing of employees, with the controller, the DPO and the rights once (`src/lib/tools/vvt/audience.ts`). A record kept in Excel so far comes in through Importieren, row by row after a preview.
+**What it does.** Record per organisation under Art. 30(1) or (2): purposes, legal bases, data subjects, data categories, recipients, third countries, erasure periods, TOMs. Completeness check per letter, results from the DPIA screening and the transfer check, print version for the authority. Each entry prints its privacy notice under Art. 13 or 14; the list prints one notice per group of data subjects (Datenschutzhinweise für …), such as all processing of employees, with the controller, the DPO and the rights once (`src/lib/tools/vvt/audience.ts`). A record kept in Excel so far comes in through Importieren, row by row after a preview. “Aus Beschreibung ausfüllen” reads a department’s own words, such as an e-mail, and suggests up to 15 fields, each with the sentence it rests on; the user ticks what to take over. The role, legal bases, source of the data and the DPIA decision are never suggested.
 
 **What you fill in.** Sections: Processing activity; Data subjects and data; Recipients and transfers; Erasure and security; Review and status.
 
@@ -48,6 +48,7 @@
 - Frontend: generic record UI (`RecordForm`, record view, list) built from `src/lib/tools/vvt/definition.ts` (35 fields in 5 sections); an example entry (“Beispiel laden”); data-flow picture; print view with a dedicated document layout.
 - Backend: records via `/api/records` in Postgres (Drizzle), per organisation, with history; in the static preview in browser storage; deadlines via `/api/deadlines`, shown under Fristen and in reports.
 - Business rules: `engine.ts` rates each entry (verdict, reasons, citations); `engine.ts` derives the deadlines.
+- AI: with a model on the server through `/api/ai/lesen`, otherwise from the browser with Ollama on the user's own computer (`_shared/local-reading.ts`, `_shared/ollama.ts`); the fields asked are in `vvt/reading.ts`.
 
 **Legal basis.** DSGVO Art. 30, DSGVO Art. 5 Abs. 2.
 

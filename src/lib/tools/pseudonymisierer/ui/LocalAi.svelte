@@ -10,7 +10,9 @@
 	import { onDestroy } from 'svelte';
 	import type { SvelteMap } from 'svelte/reactivity';
 	import { m } from '#lib/paraglide/messages.js';
-	import { LOCAL_MODEL, LocalAiError, searchWithLocalAi } from '../local-ai.js';
+	import LocalAiSetup from '../../_shared/LocalAiSetup.svelte';
+	import { LOCAL_MODEL, LocalAiError } from '../../_shared/ollama.js';
+	import { searchWithLocalAi } from '../local-ai.js';
 	import type { TokenType } from '../types.js';
 
 	let {
@@ -32,10 +34,6 @@
 	let setupOpen = $state(false);
 	let controller: AbortController | null = null;
 
-	/** Ollama answers pages of this computer; any other address has to be allowed once */
-	const origin = typeof location === 'undefined' ? '' : location.origin;
-	const needsOrigin = !/^https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?$/.test(origin);
-
 	const status = $derived.by(() => {
 		if (phase.kind === 'busy') {
 			return m.anon_ai_busy({ n: String(phase.done + 1), total: String(phase.total) });
@@ -47,6 +45,7 @@
 		}
 		if (phase.kind === 'error') {
 			if (phase.reason === 'offline') return m.anon_ai_offline();
+			if (phase.reason === 'browser') return m.local_ai_browser();
 			if (phase.reason === 'model') return m.anon_ai_model({ model: LOCAL_MODEL });
 			return m.anon_ai_failed();
 		}
@@ -74,7 +73,7 @@
 			if (own.signal.aborted) return;
 			const reason = error instanceof LocalAiError ? error.reason : 'failed';
 			phase = { kind: 'error', reason };
-			if (reason !== 'failed') setupOpen = true;
+			if (reason === 'offline' || reason === 'model') setupOpen = true;
 		}
 	}
 
@@ -100,25 +99,7 @@
 		<span class="status" class:error={alarming} aria-live="polite">{status}</span>
 	</div>
 	<p class="hint">{m.anon_ai_hint()}</p>
-	<details bind:open={setupOpen}>
-		<summary>{m.anon_ai_setup()}</summary>
-		<ol>
-			<li>
-				{m.anon_ai_setup_install()}
-				<a href="https://ollama.com/download" target="_blank" rel="noreferrer external"
-					>ollama.com/download</a
-				>
-			</li>
-			<li>{m.anon_ai_setup_model()} <code>ollama pull {LOCAL_MODEL}</code></li>
-			{#if needsOrigin}
-				<li>
-					{m.anon_ai_setup_origin()}
-					<code>launchctl setenv OLLAMA_ORIGINS "{origin}"</code> (Mac)
-					<code>setx OLLAMA_ORIGINS "{origin}"</code> (Windows)
-				</li>
-			{/if}
-		</ol>
-	</details>
+	<LocalAiSetup bind:open={setupOpen} />
 </div>
 
 <style>
@@ -146,28 +127,6 @@
 			margin: 0.5rem 0;
 			font-size: 13px;
 			color: var(--ink3);
-		}
-
-		& summary {
-			width: fit-content;
-			font-size: 14px;
-			font-weight: 500;
-			color: var(--navy);
-			cursor: pointer;
-		}
-
-		& ol {
-			display: grid;
-			gap: 0.4rem;
-			margin: 0.5rem 0 0;
-			padding-left: 1.25rem;
-			font-size: 14px;
-		}
-
-		& code {
-			font-family: var(--mono);
-			font-size: 13px;
-			overflow-wrap: anywhere;
 		}
 	}
 </style>

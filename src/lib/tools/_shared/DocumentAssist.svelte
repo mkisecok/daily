@@ -10,6 +10,7 @@
 	the form is.
 -->
 <script lang="ts">
+	import { onDestroy } from 'svelte';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import type { FormValues } from '#lib/records/ui/inputs.js';
@@ -21,9 +22,12 @@
 	import { noteId } from '../../records/checks.js';
 	import type { AssistProps } from '../assists.js';
 	import { documentReadings } from '../readings.js';
+	import { readLocally } from './local-reading.js';
+	import LocalAiSetup from './LocalAiSetup.svelte';
+	import { LOCAL_MODEL, LocalAiError } from './ollama.js';
 	import type { Suggestion } from './reading.js';
 
-	let { definition, apply, data }: AssistProps = $props();
+	let { definition, apply, data, local }: AssistProps = $props();
 	/** ids of its own, since a form may carry more than one helper */
 	const uid = $props.id();
 
@@ -65,6 +69,16 @@
 			short: m.pk_ai_err_short,
 			long: m.pk_ai_err_long,
 			unbacked: m.pk_ai_unbacked
+		},
+		vvt: {
+			title: m.vvt_ai_title,
+			intro: m.vvt_ai_intro,
+			introLocal: m.vvt_ai_intro_local,
+			choose: m.ki_ai_choose,
+			asking: m.vvt_ai_asking,
+			short: m.vvt_ai_err_short,
+			long: m.vvt_ai_err_long,
+			unbacked: m.ki_ai_unbacked
 		}
 	};
 	const T = $derived(
@@ -78,6 +92,7 @@
 			unbacked: m.avv_ai_unbacked
 		}
 	);
+	const intro = $derived(local && 'introLocal' in T ? T.introLocal() : T.intro());
 	let pasted = $state('');
 
 	type Phase =
@@ -99,9 +114,28 @@
 	let phase = $state<Phase>({ kind: 'idle' });
 	/** chosen suggestions by field id */
 	let chosen = $state<Record<string, boolean>>({});
+	let setupOpen = $state(false);
+	/** the running reading on this computer, which can take a minute and be stopped */
+	let controller: AbortController | null = null;
 
-	const errorText = (code: unknown) =>
-		code === 'empty' ? T.short() : code === 'too-long' ? T.long() : m.doc_ai_err_failed();
+	onDestroy(() => controller?.abort());
+
+	function errorText(code: unknown) {
+		switch (code) {
+			case 'empty':
+				return T.short();
+			case 'too-long':
+				return T.long();
+			case 'offline':
+				return m.local_ai_offline();
+			case 'model':
+				return m.local_ai_model({ model: LOCAL_MODEL });
+			case 'browser':
+				return m.local_ai_browser();
+			default:
+				return m.doc_ai_err_failed();
+		}
+	}
 
 	async function readFile(event: Event & { currentTarget: HTMLInputElement }) {
 		const input = event.currentTarget;
@@ -133,6 +167,26 @@
 	type Answer =
 		{ ok: true; suggestions: Suggestion[]; pseudonymised: number } | { ok: false; error?: string };
 
+	/** the same reading by the model on this computer; the text does not leave it */
+	async function askPartLocally(
+		document: string,
+		variant: string | undefined,
+		signal: AbortSignal
+	): Promise<Answer> {
+		const points = reading.pointsFor(variant);
+		const text = document.trim();
+		if (!reading.local || !points) return { ok: false };
+		if (text.length < reading.minChars) return { ok: false, error: 'empty' };
+		if (text.length > reading.maxChars) return { ok: false, error: 'too-long' };
+
+		try {
+			const suggestions = await readLocally(reading.local, points, text, { signal });
+			return suggestions ? { ok: true, suggestions, pseudonymised: 0 } : { ok: false };
+		} catch (cause) {
+			return { ok: false, error: cause instanceof LocalAiError ? cause.reason : undefined };
+		}
+	}
+
 	async function askPart(document: string, variant: string | undefined): Promise<Answer> {
 		try {
 			const response = await fetch('/api/ai/lesen', {
@@ -149,6 +203,8 @@
 
 	/** reads the document against every part of the checklist and joins the suggestions */
 	async function ask(document: string, name: string, file = false) {
+		const own = new AbortController();
+		controller = own;
 		const parts = reading.variantsOf ? reading.variantsOf(data) : [undefined];
 		const total = parts.length;
 		let done = 0;
@@ -160,22 +216,29 @@
 		async function worker() {
 			while (next < total) {
 				const index = next++;
-				answers[index] = await askPart(document, parts[index]);
+				answers[index] = local
+					? await askPartLocally(document, parts[index], own.signal)
+					: await askPart(document, parts[index]);
+				if (own.signal.aborted) return;
 				done++;
 				phase = { kind: 'busy', text: progress() };
 			}
 		}
 		await Promise.all(Array.from({ length: Math.min(AT_ONCE, total) }, worker));
+		if (own.signal.aborted) return;
 		const read = answers.filter((a): a is Extract<Answer, { ok: true }> => a.ok);
 		if (read.length === 0) {
 			const failed = answers.find((a) => !a.ok);
-			phase = { kind: 'error', text: errorText(failed && !failed.ok ? failed.error : undefined) };
+			const code = failed && !failed.ok ? failed.error : undefined;
+			phase = { kind: 'error', text: errorText(code) };
+			if (code === 'offline' || code === 'model') setupOpen = true;
 			return;
 		}
 		const suggestions = read.flatMap((a) => a.suggestions);
-		// a field already filled is not overwritten unless the user ticks it
+		// a field already filled is not overwritten unless the user ticks it; the local model names
+		// a real sentence even for a wrong answer, so there the user ticks everything
 		chosen = Object.fromEntries(
-			suggestions.map((s) => [s.field, s.backed && isEmpty(data[s.field])])
+			suggestions.map((s) => [s.field, !local && s.backed && isEmpty(data[s.field])])
 		);
 		phase = {
 			kind: 'review',
@@ -186,6 +249,11 @@
 			replaced: Math.max(...read.map((a) => a.pseudonymised)),
 			missed: total - read.length
 		};
+	}
+
+	function cancel() {
+		controller?.abort();
+		phase = { kind: 'idle' };
 	}
 
 	function label(field: string) {
@@ -245,11 +313,13 @@
 {#if !reading.when || reading.when(data)}
 	<section class="assist card" aria-labelledby="{uid}-title">
 		<h2 id="{uid}-title"><Icon name="sparkles" size={18} /> {T.title()}</h2>
-		<p class="measure">{T.intro()}</p>
+		<p class="measure">{intro}</p>
 
 		{#if phase.kind === 'review'}
 			<p class="status" role="status">
-				{m.doc_ai_found({ count: phase.suggestions.length, name: phase.name })}
+				{local
+					? m.local_ai_found({ count: phase.suggestions.length, name: phase.name })
+					: m.doc_ai_found({ count: phase.suggestions.length, name: phase.name })}
 				{#if phase.replaced > 0}{m.doc_ai_pseudonymised({ count: phase.replaced })}{/if}
 				{#if phase.missed > 0}{m.doc_ai_missed({ count: phase.missed })}{/if}
 			</p>
@@ -302,6 +372,9 @@
 						disabled={phase.kind === 'busy'}
 					/>
 				</label>
+				{#if local && phase.kind === 'busy'}
+					<button type="button" class="quiet" onclick={cancel}>{m.local_ai_cancel()}</button>
+				{/if}
 			</div>
 			{#if reading.paste}
 				<label class="daily-label" for="{uid}-paste">{m.ki_ai_paste()}</label>
@@ -316,6 +389,9 @@
 						{m.ki_ai_read_paste()}
 					</button>
 				</div>
+			{/if}
+			{#if local}
+				<LocalAiSetup bind:open={setupOpen} />
 			{/if}
 		{/if}
 	</section>
