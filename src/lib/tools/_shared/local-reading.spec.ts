@@ -20,6 +20,48 @@ describe('sentencesOf', () => {
 			'Alle zwei Wochen.'
 		]);
 	});
+
+	it('joins a sentence that a PDF or an e-mail broke at the page width', () => {
+		const page = [
+			'Der Vorstand führt die Mitglieder in einer Excel-Tabel-',
+			'le mit Name und IBAN. Die Liste liegt verschlüsselt auf',
+			'dem Laptop. Wir nutzen Kontaktdaten für die Beitrags-',
+			'und Spielverwaltung, die Einladung geht an die E-Mail-',
+			'Adresse. Nach dem Austritt löschen wir die Einträge der',
+			'\f',
+			'Mitglieder.'
+		].join('\n');
+		expect(sentencesOf(page)).toEqual([
+			'Der Vorstand führt die Mitglieder in einer Excel-Tabelle mit Name und IBAN.',
+			'Die Liste liegt verschlüsselt auf dem Laptop.',
+			'Wir nutzen Kontaktdaten für die Beitrags- und Spielverwaltung, die Einladung geht an die E-Mail-Adresse.',
+			'Nach dem Austritt löschen wir die Einträge der Mitglieder.'
+		]);
+	});
+
+	it.each([
+		['a short list', ['Vorname', 'Nachname', 'Anschrift']],
+		[
+			'list items',
+			[
+				'- Name und Anschrift der Kundinnen und Kunden',
+				'- Bestellungen der letzten drei Kalenderjahre'
+			]
+		],
+		[
+			'lines of a form',
+			[
+				'Fachbereich: Marketing und Vertrieb International',
+				'Ansprechpartner: Leitung Marketing und Vertrieb'
+			]
+		],
+		[
+			'a heading',
+			['Bestellungen im Shop', 'Kunden bestellen mit Name und Lieferadresse im Onlineshop']
+		]
+	])('keeps %s apart', (_, lines) => {
+		expect(sentencesOf(lines.join('\n'))).toEqual(lines);
+	});
 });
 
 describe('toSuggestions', () => {

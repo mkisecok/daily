@@ -4,6 +4,7 @@
  * with gaps, so the sentences are numbered and it names their numbers: the
  * quote shown is always the document's own sentence.
  */
+import { PAGE_BREAK } from '../pseudonymisierer/pages.js';
 import { askOllama } from './ollama.js';
 import { formValue, type Point, type Suggestion } from './reading.js';
 
@@ -25,10 +26,45 @@ export type LocalReading = {
 	isSupported?: (suggestion: Suggestion) => boolean;
 };
 
-/** the text sentence by sentence; a line break ends one as well */
+/** share of the longest line from which a line counts as full; letters differ in width */
+const FULL_LINE = 0.8;
+/** below, the lines are a list; above, they are whole paragraphs, not lines of a page */
+const PAGE_WIDTH_CHARS = { min: 40, max: 160 };
+/** a list item, or a line of a form such as "Fachbereich: Marketing" */
+const NEW_LINE_RE = /^(?:[-–—•*·▪◦]\s|\p{Lu}[\p{L} -]{1,30}:(?:\s|$))/u;
+
+/**
+ * the text with the lines joined that a PDF or an e-mail broke at the page
+ * width: a line was broken there when the next word would not have fitted.
+ * Shorter lines, list items, lines of a form and empty lines keep their break.
+ */
+function joinBrokenLines(text: string): string {
+	const lines = text.replaceAll(`\n${PAGE_BREAK}\n`, '\n').split('\n');
+	const width = Math.max(...lines.map((line) => line.trim().length));
+	if (width < PAGE_WIDTH_CHARS.min || width > PAGE_WIDTH_CHARS.max) return text;
+
+	let joined = '';
+	let previous = '';
+	for (const line of lines.map((part) => part.trim())) {
+		const [nextWord] = line.split(' ', 1);
+		const isFull = previous.length + 1 + nextWord.length > width * FULL_LINE;
+		if (!previous || !line || !isFull || NEW_LINE_RE.test(line)) {
+			joined += `\n${line}`;
+		} else if (/\p{L}[-\u00AD]$/u.test(previous) && !/^(?:und|oder|bzw|and|or)\b/.test(line)) {
+			// "verschlüs-|selt" is one word, "E-Mail-|Adresse" keeps its hyphen
+			joined = (/^\p{Ll}/u.test(line) ? joined.slice(0, -1) : joined) + line;
+		} else {
+			joined += ` ${line}`;
+		}
+		previous = line;
+	}
+	return joined.trim();
+}
+
+/** the text sentence by sentence; a line break that is meant ends one as well */
 export function sentencesOf(text: string): string[] {
 	const segmenter = new Intl.Segmenter('de', { granularity: 'sentence' });
-	return text
+	return joinBrokenLines(text)
 		.split(/\n+/)
 		.flatMap((line) => [...segmenter.segment(line)].map(({ segment }) => segment.trim()))
 		.filter(Boolean);
