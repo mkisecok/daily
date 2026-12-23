@@ -773,8 +773,10 @@ test('preview: the risk classification marks the AI Act tier', async ({ page }) 
 		['answer.s_ai', 'answer.h_employment', 'answer.x_profiling'].includes(name) ? 'yes' : 'no'
 	);
 	await page.getByRole('button', { name: 'Auswerten' }).click();
-	await expect(page.getByRole('img', { name: 'Risikoklasse: Hochrisiko' })).toBeVisible();
-	await expect(page.locator('.tier[data-active]')).toHaveAttribute('data-tier', 'hoch');
+	const tier = page.getByRole('region', { name: 'Risikoklasse' }).locator('[aria-current]');
+	await expect(tier).toHaveCount(1);
+	await expect(tier).toContainText('Hochrisiko');
+	await expect(tier).toContainText('Ihr System');
 });
 
 test('preview: a tool and its result show the law they are based on', async ({ page }) => {
