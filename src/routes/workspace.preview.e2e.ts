@@ -349,7 +349,8 @@ test('preview: the phone menu keeps focus inside, closes on desktop width, theme
 	page
 }) => {
 	await page.setViewportSize({ width: 375, height: 740 });
-	await page.goto('werkzeuge/');
+	// the menu button works once the page is hydrated
+	await page.goto('werkzeuge/', { waitUntil: 'networkidle' });
 	await page.getByRole('button', { name: 'Menü' }).click();
 	const sheet = page.getByRole('dialog');
 	for (let i = 0; i < 14; i++) await page.keyboard.press('Tab');
