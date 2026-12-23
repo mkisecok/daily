@@ -53,6 +53,8 @@ export type TokenType =
 	| 'TRADE_UNION'
 	| 'GENETIC_DATA'
 	| 'BIOMETRIC_DATA'
+	| 'ORGANISATION'
+	| 'SENSITIVE'
 	| 'CUSTOM';
 
 export type Rule = {
@@ -86,6 +88,8 @@ export type Span = {
 	/** detector precedence, lower wins an overlap; manual marks use -1 */
 	prio: number;
 	manual: boolean;
+	/** found by the local AI, not by a rule */
+	ai?: boolean;
 	/** switched off by the user, so it goes out in the clear */
 	muted: boolean;
 	/** result of the rule's `confirm`, e.g. a failed IBAN checksum */
@@ -103,6 +107,7 @@ export type Finding = {
 	ruleKey?: RuleKey;
 	label?: string;
 	manual: boolean;
+	ai: boolean;
 	muted: boolean;
 	/** false when any of its spans failed the rule's check */
 	confident: boolean;

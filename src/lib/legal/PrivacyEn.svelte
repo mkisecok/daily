@@ -238,7 +238,8 @@
 	The Pseudonymiser, the repository check and the guardrail test run entirely in your browser.
 	Texts, files and results are not sent to us. The guardrail test sends requests only to the
 	endpoint you enter yourself, directly from your browser; that connection is subject to the
-	provider's terms.
+	provider's terms. When you start the search with local AI in the Pseudonymiser, your browser sends
+	the text to the program Ollama on your own computer (127.0.0.1); we do not receive it.
 </p>
 
 <h2>{preview ? 6 : 8}. News and legal texts</h2>

@@ -235,3 +235,38 @@ test('preview: a PDF is boxed on its page picture, rebuilt with placeholders and
 	expect(restored).toContain('Sie wuenscht einen Rueckruf.');
 	expect(restored).not.toContain('«');
 });
+
+test('preview: the local AI marks a document, and its findings go into the saved file', async ({
+	page
+}) => {
+	await page.route('http://127.0.0.1:11434/api/chat', (route) =>
+		route.fulfill({
+			json: {
+				message: {
+					content: JSON.stringify({ findings: [{ value: 'Lohse', type: 'NAME' }] })
+				}
+			}
+		})
+	);
+	await page.goto('werkzeuge/pseudonymisierer/dokument/', { waitUntil: 'networkidle' });
+	await page
+		.getByText('Word- oder PDF-Datei hochladen')
+		.locator('input')
+		.setInputFiles({
+			name: 'Notiz.docx',
+			mimeType: DOCX,
+			buffer: Buffer.from(makeDocx({ body: p('Lohse bittet um Rückruf.') }))
+		});
+	await expect(page.getByText('Notiz.docx gelesen (Seiten: 1).')).toBeVisible();
+	await expect(page.locator('.marked .anon-mark')).toHaveCount(0);
+	await page.getByRole('button', { name: 'Mit lokaler KI suchen' }).click();
+	await expect(page.locator('.marked .anon-mark', { hasText: 'Lohse' })).toBeVisible();
+	await expect(page.locator('.variables li', { hasText: 'Lohse' })).toContainText('lokale KI');
+
+	const exporting = page.locator('form.export');
+	await exporting.getByLabel('Passwort für den Schlüssel').fill(PASSWORD);
+	await exporting.getByLabel('Passwort wiederholen').fill(PASSWORD);
+	await page.getByRole('button', { name: 'Dateien erstellen' }).click();
+	const saved = openDocx(new Uint8Array(await download(page, 'Dokument herunterladen')));
+	expect(saved.text).toContain('«NAME_1» bittet um Rückruf.');
+});

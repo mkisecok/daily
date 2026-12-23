@@ -441,6 +441,8 @@ export const TOKEN_TYPES: TokenType[] = [
 	'TRADE_UNION',
 	'GENETIC_DATA',
 	'BIOMETRIC_DATA',
+	'ORGANISATION',
+	'SENSITIVE',
 	'CUSTOM'
 ];
 
@@ -459,6 +461,8 @@ export const TOKEN_TIER: Record<TokenType, Tier> = {
 	TRADE_UNION: 3,
 	GENETIC_DATA: 3,
 	BIOMETRIC_DATA: 3,
+	ORGANISATION: 1,
+	SENSITIVE: 3,
 	CUSTOM: 0
 };
 

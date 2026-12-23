@@ -194,3 +194,62 @@ test('preview: the old Anonymisierer address forwards to the Pseudonymisierer', 
 	await expect(page).toHaveURL(/\/daily\/werkzeuge\/pseudonymisierer\/$/);
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Pseudonymisierer');
 });
+
+const OLLAMA = 'http://127.0.0.1:11434/api/chat';
+
+test('preview: the local AI marks what no rule knows, and nothing is sent before the click', async ({
+	page
+}) => {
+	const asked: string[] = [];
+	await page.route(OLLAMA, async (route) => {
+		const body = route.request().postDataJSON() as { messages: { content: string }[] };
+		asked.push(body.messages[1]!.content);
+		const findings =
+			asked.length === 1
+				? [
+						{ value: 'Yıldız Karaca', type: 'NAME' },
+						{ value: 'Nicht im Text', type: 'NAME' }
+					]
+				: [{ value: 'Bandscheibenvorfall', type: 'SEXUALITY' }];
+		await route.fulfill({ json: { message: { content: JSON.stringify({ findings }) } } });
+	});
+	await page.goto('werkzeuge/pseudonymisierer/', { waitUntil: 'networkidle' });
+	const text = 'Yıldız Karaca fehlt wegen eines Bandscheibenvorfall. Karaca meldet sich.';
+	await page.getByLabel('Text', { exact: true }).fill(text);
+	const output = page.getByRole('textbox', { name: 'Pseudonymisierter Text' });
+	await expect(output).toHaveValue(NOTE + text);
+	expect(asked).toEqual([]);
+
+	await page.getByRole('button', { name: 'Mit lokaler KI suchen' }).click();
+	await expect(output).toHaveValue(
+		NOTE + '«NAME_1» fehlt wegen eines «SENSITIVE_1». «NAME_2» meldet sich.'
+	);
+	await expect(page.locator('.local-ai .status')).toHaveText(
+		'Fertig, Fundstellen der KI: 2. Bitte prüfen.'
+	);
+	expect(asked).toEqual([text, text]);
+	await expect(page.locator('.findings li', { hasText: 'Yıldız Karaca' })).toContainText(
+		'lokale KI'
+	);
+
+	// a finding of the AI is switched off like any other
+	await page.locator('.marked .anon-mark', { hasText: 'Bandscheibenvorfall' }).click();
+	await expect(output).toHaveValue(/eines Bandscheibenvorfall\./);
+
+	await page.getByLabel('Text', { exact: true }).fill(`${text} Auch Lohse.`);
+	await expect(page.locator('.local-ai .status')).toContainText('seit der Suche geändert');
+});
+
+test('preview: without Ollama the rules still apply and the set-up opens', async ({ page }) => {
+	await page.route(OLLAMA, (route) => route.abort('connectionrefused'));
+	await page.goto('werkzeuge/pseudonymisierer/', { waitUntil: 'networkidle' });
+	await page.getByLabel('Text', { exact: true }).fill('Frau Brandt und Lohse.');
+	await page.getByRole('button', { name: 'Mit lokaler KI suchen' }).click();
+	await expect(page.locator('.local-ai .status')).toHaveText(
+		'Ollama antwortet nicht. Es gelten nur die Regeln.'
+	);
+	await expect(page.getByText('ollama pull ministral-3:8b')).toBeVisible();
+	await expect(page.getByRole('textbox', { name: 'Pseudonymisierter Text' })).toHaveValue(
+		NOTE + 'Frau «NAME_1» und Lohse.'
+	);
+});

@@ -229,13 +229,13 @@
 
 **Business need.** Staff paste client data into AI chats; the tool replaces names and identifiers first and restores them in the answer.
 
-**What it does.** Pseudonymise text in the browser before it goes into an AI chat, then restore the real values in the reply. Nothing leaves the browser.
+**What it does.** Pseudonymise text in the browser before it goes into an AI chat, then restore the real values in the reply. Nothing leaves this computer.
 
-**What you get.** AI help: Its detection rules pseudonymise every text Daily sends to the AI model.; reachable from the start page as “A text is going into an AI chat”.
+**What you get.** AI help: On request, a language model in Ollama on the user's own computer marks names, companies and sensitive details no rule knows. Its detection rules pseudonymise every text Daily sends to the AI model.; reachable from the start page as “A text is going into an AI chat”.
 
 **Technology.**
 
-- Frontend: own page `src/routes/werkzeuge/pseudonymisierer/`, runs entirely in the browser.
+- Frontend: own page `src/routes/werkzeuge/pseudonymisierer/`, runs entirely in the browser; the optional search with local AI calls Ollama on `127.0.0.1:11434` (`local-ai.ts`).
 - Backend: none for the core function; AI via the gateway `src/lib/server/ai/` (pseudonymised, per-client switch, call log).
 - Business rules: pure functions in `src/lib/tools/pseudonymisierer/`.
 
