@@ -32,19 +32,50 @@ export const isBlockedBySafari = (origin: string, userAgent: string) =>
 export type OllamaRequest = {
 	system: string;
 	input: string;
-	/** JSON schema the answer has to follow */
-	format: object;
+	/** JSON schema the answer has to follow; plain text when absent */
+	format?: object;
 	/** tokens the model holds at once: instruction, input and answer; Ollama cuts off what is over */
 	contextTokens: number;
 	/** an answer that runs in circles is cut here */
 	answerTokens: number;
 	signal: AbortSignal;
+	/** called with the answer so far each time the model adds to it */
+	onPartial?: (answer: string) => void;
 	fetchFn?: typeof fetch;
 };
 
+type Chunk = { message?: { content?: unknown } } | null;
+
+const contentOf = (chunk: Chunk) => {
+	const content = chunk?.message?.content;
+	return typeof content === 'string' ? content : null;
+};
+
+/** joins the answer Ollama streams as one JSON object per line */
+async function readStream(
+	body: ReadableStream<Uint8Array>,
+	onPartial: (answer: string) => void
+): Promise<string | null> {
+	const reader = body.getReader();
+	const decoder = new TextDecoder();
+	let answer = '';
+	let rest = '';
+	for (;;) {
+		const { done, value } = await reader.read();
+		const lines = (rest + decoder.decode(value, { stream: !done })).split('\n');
+		rest = done ? '' : lines.pop()!;
+		for (const line of lines.filter((part) => part.trim())) {
+			answer += contentOf(JSON.parse(line) as Chunk) ?? '';
+		}
+		if (done) return answer || null;
+
+		onPartial(answer);
+	}
+}
+
 /** the model's answer as text, or null when it took too long or was no answer */
 export async function askOllama(request: OllamaRequest): Promise<string | null> {
-	const { signal, fetchFn = fetch } = request;
+	const { signal, onPartial, fetchFn = fetch } = request;
 	const timeout = AbortSignal.timeout(TIMEOUT_MS);
 	let response: Response;
 	try {
@@ -53,7 +84,7 @@ export async function askOllama(request: OllamaRequest): Promise<string | null> 
 			headers: { 'content-type': 'application/json' },
 			body: JSON.stringify({
 				model: LOCAL_MODEL,
-				stream: false,
+				stream: !!onPartial,
 				format: request.format,
 				options: {
 					temperature: 0,
@@ -78,10 +109,15 @@ export async function askOllama(request: OllamaRequest): Promise<string | null> 
 	if (response.status === 404) throw new LocalAiError('model');
 	if (response.status === 403) throw new LocalAiError('offline');
 	if (!response.ok) return null;
-	const body = (await response.json().catch(() => null)) as {
-		message?: { content?: unknown };
-	} | null;
-	signal.throwIfAborted();
-	const content = body?.message?.content;
-	return typeof content === 'string' ? content : null;
+	try {
+		const answer =
+			onPartial && response.body
+				? await readStream(response.body, onPartial)
+				: contentOf((await response.json()) as Chunk);
+		signal.throwIfAborted();
+		return answer;
+	} catch {
+		signal.throwIfAborted();
+		return null;
+	}
 }

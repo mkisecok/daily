@@ -2,10 +2,9 @@ import { formatValue } from '../../records/format.js';
 import type { RecordData } from '../../records/types.js';
 import { fieldById } from '../../records/validate.js';
 import { definition, riskLevel, RISKS } from './definition.js';
-import type { Treatment } from './treatment.js';
 
-export type Question = 'warum' | 'massnahmen' | 'frei';
-export const QUESTIONS: Question[] = ['warum', 'massnahmen', 'frei'];
+export type Question = 'warum' | 'frei';
+export const QUESTIONS: Question[] = ['warum', 'frei'];
 
 /** at most this many characters of a question of one's own */
 export const MAX_QUESTION = 300;
@@ -76,7 +75,6 @@ export function riskPrompt(
 	question: Question,
 	data: RecordData,
 	riskId: string,
-	open: Treatment[],
 	locale: 'de' | 'en',
 	own = ''
 ): { system: string; input: string } {
@@ -88,30 +86,8 @@ export function riskPrompt(
 			input: facts
 		};
 	}
-	if (question === 'massnahmen') {
-		const list = open.map((t) => `${t.key} = ${t.label[locale]}`).join('\n');
-		return {
-			system: `${BASE}\n${language}\nFrom the list of measures not yet in place, pick at most three that would lower this risk most, and say in one sentence each why, for this processing. Then end with one line of its own: KEYS: followed by the keys you picked, comma separated, exactly as listed.`,
-			input: `${facts}\n\nMeasures not yet in place:\n${list}`
-		};
-	}
 	return {
 		system: `${BASE}\n${language}\nAnswer the user's question about this risk. If it is not about this risk or this DPIA, say so in one sentence.`,
 		input: `${facts}\n\nQuestion: ${own.slice(0, MAX_QUESTION)}`
 	};
-}
-
-/** the answer without the KEYS line, and the keys in it that are on offer */
-export function parseAnswer(text: string, open: Treatment[]): { text: string; keys: string[] } {
-	const offered = new Set(open.map((t) => t.key));
-	const lines = text.trim().split('\n');
-	const index = lines.findIndex((line) => /^\s*KEYS:/i.test(line));
-	if (index === -1) return { text: text.trim(), keys: [] };
-	const keys = lines[index]
-		.replace(/^\s*KEYS:/i, '')
-		.split(',')
-		.map((key) => key.trim())
-		.filter((key) => offered.has(key));
-	lines.splice(index, 1);
-	return { text: lines.join('\n').trim(), keys: [...new Set(keys)].slice(0, 3) };
 }

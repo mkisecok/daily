@@ -9,7 +9,8 @@
 	chosen cell asks for and a link to rate it. With `onrate`, the panel
 	rates the cell in place: the goal on that level, the operations with a
 	gap and whether the processing performs them; the keys 1 to 4 rate the
-	level of the cell the arrow keys are on. The tables of the result carry
+	level of the cell the arrow keys are on. For a weak cell the AI recommends
+	measures, which go into the entry's planned measures. The tables of the result carry
 	the same values for print and screen readers.
 -->
 <script lang="ts">
@@ -17,8 +18,11 @@
 	import { resolve } from '$app/paths';
 	import { localized } from '#lib/i18n/links.js';
 	import { m } from '#lib/paraglide/messages.js';
-	import type { RecordView } from '../../records/types.js';
+	import type { ShownRecord } from '../../records/save-fields.js';
+	import Advice from '../_shared/Advice.svelte';
+	import AdviceSave from '../_shared/AdviceSave.svelte';
 	import { text } from '../i18n.js';
+	import { cellTopicId, planSteps } from './advice.js';
 	import {
 		activeVorgaenge,
 		cells,
@@ -39,14 +43,17 @@
 		record,
 		axis,
 		status: statusLabel,
-		onrate
+		onrate,
+		ai = false
 	}: {
 		/** the entry; with its id, a cell links to rating it */
-		record: RecordView & { id?: string };
+		record: ShownRecord;
 		axis: Axis;
 		status: Record<CellStatus, () => string>;
 		/** stores changed fields of the entry; resolves to an error message, or null once saved */
 		onrate?: (change: Record<string, unknown>) => Promise<string | null>;
+		/** the organisation switched AI on; otherwise the model on this computer answers */
+		ai?: boolean;
 	} = $props();
 
 	const cols = $derived(columns(axis));
@@ -308,6 +315,7 @@
 			(v) => column.vorgaenge.includes(v.id) && Array.isArray(marked) && marked.includes(v.id)
 		);
 		return {
+			topic: cellTopicId(goal.id, level.id),
 			name: name(read),
 			status: at(read),
 			requirement: REQUIREMENTS[goal.id]?.[read.y],
@@ -542,6 +550,20 @@
 						<p class="label">{m.sdm3d_requirement()}</p>
 						<p>{text(detail.requirement)}</p>
 					{/if}
+					{#key detail.topic}
+						<div class="recommend">
+							<Advice tool="tom-katalog" topic={detail.topic} data={record.data} {ai} auto>
+								{#snippet actions({ ticked })}
+									<AdviceSave
+										{record}
+										steps={ticked}
+										target={m.sdm3d_planned()}
+										changeFor={(chosen) => planSteps(record.data, chosen)}
+									/>
+								{/snippet}
+							</Advice>
+						</div>
+					{/key}
 					{#if detail.gaps.length > 0}
 						<p class="label">{m.sdm3d_gaps()}</p>
 						<p>{detail.gaps.join(', ')}</p>
@@ -606,15 +628,27 @@
 
 			& input {
 				width: 7rem;
-				accent-color: var(--primary);
+				accent-color: var(--ink2);
 			}
 		}
 	}
 
+	/* one choice of several: a soft bar, as above the TOM review's charts */
 	.group {
-		display: flex;
+		display: inline-flex;
 		flex-wrap: wrap;
-		gap: 0.35rem;
+		padding: 3px;
+		background: var(--paper);
+		border: 1px solid var(--rule);
+		border-radius: 20px;
+
+		& .toggle {
+			border-color: transparent;
+		}
+
+		& .toggle:not([aria-pressed='true']) {
+			background: none;
+		}
 	}
 
 	.toggle {
@@ -626,9 +660,10 @@
 		border-radius: 999px;
 
 		&[aria-pressed='true'] {
-			color: var(--on-primary);
-			background: var(--primary);
-			border-color: var(--primary);
+			font-weight: 600;
+			color: var(--ink);
+			background: var(--rule2);
+			border-color: var(--rule);
 		}
 	}
 
@@ -639,7 +674,13 @@
 		gap: 1rem;
 
 		@media (min-width: 56rem) {
-			grid-template-columns: minmax(0, 1fr) 19rem;
+			grid-template-columns: minmax(0, 1fr) 23rem;
+
+			/* the cube stays in view beside a long slice */
+			& .scene {
+				position: sticky;
+				top: 1rem;
+			}
 		}
 	}
 
@@ -860,6 +901,10 @@
 
 		& .notes {
 			white-space: pre-wrap;
+		}
+
+		& .recommend:not(:empty) {
+			margin-top: 0.75rem;
 		}
 
 		& .toolbar {

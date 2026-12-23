@@ -15,7 +15,7 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import Icon from '#lib/ui/Icon.svelte';
-	import type { RecordView } from '../../records/types.js';
+	import type { ShownRecord } from '../../records/save-fields.js';
 	import { text } from '../i18n.js';
 	import Asks from './auswertung/Asks.svelte';
 	import { Board } from './auswertung/board.svelte.js';
@@ -27,7 +27,14 @@
 	import Sun from './auswertung/Sun.svelte';
 	import { ANSWERS, percent, review, target, toTarget, type Answer } from './model.js';
 
-	let { record }: { record: RecordView } = $props();
+	let {
+		record,
+		ai = false
+	}: {
+		record: ShownRecord;
+		/** the organisation switched AI on, for recommendations against a gap */
+		ai?: boolean;
+	} = $props();
 
 	type View = 'radar' | 'overall' | 'heat' | 'sun' | 'asks';
 	const VIEWS: { id: View; label: () => string }[] = [
@@ -59,7 +66,7 @@
 		const weakest = board.sections
 			.filter((s) => s.tally.rate !== null)
 			.toSorted((a, b) => (a.tally.rate ?? 0) - (b.tally.rate ?? 0))[0];
-		if (weakest) board.select({ kind: 'section', id: weakest.section.id });
+		if (weakest) board.selection = { kind: 'section', id: weakest.section.id };
 	});
 
 	// the pages on paper follow the target the slider sets
@@ -112,7 +119,7 @@
 		<h2 id="tomp-title"><Icon name="chart-dots" size={18} />{m.tomp_title()}</h2>
 		<button
 			type="button"
-			class="quiet no-print"
+			class="button quiet no-print"
 			data-demo="excel"
 			onclick={downloadExcel}
 			disabled={exporting}
@@ -216,7 +223,7 @@
 					<Asks {board} data={record.data} />
 				{/if}
 			</div>
-			{#if !table && view !== 'asks'}<Detail {board} />{/if}
+			{#if !table && view !== 'asks'}<Detail {board} {record} {ai} />{/if}
 		</div>
 
 		{#if board.tip}
@@ -321,6 +328,12 @@
 			& :global(svg) {
 				color: var(--primary);
 			}
+		}
+
+		& .button {
+			display: inline-flex;
+			gap: 0.4rem;
+			align-items: center;
 		}
 	}
 
@@ -431,8 +444,15 @@
 
 	.stage {
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) minmax(0, 20rem);
+		grid-template-columns: minmax(0, 1fr) minmax(0, 22rem);
 		gap: 1.5rem;
+
+		/* the chart stays in view beside a long panel */
+		&:not(.wide) > div {
+			position: sticky;
+			top: 1rem;
+			align-self: start;
+		}
 
 		&.wide {
 			grid-template-columns: minmax(0, 1fr);
@@ -440,6 +460,10 @@
 
 		@container (max-width: 52rem) {
 			grid-template-columns: minmax(0, 1fr);
+
+			&:not(.wide) > div {
+				position: static;
+			}
 		}
 	}
 

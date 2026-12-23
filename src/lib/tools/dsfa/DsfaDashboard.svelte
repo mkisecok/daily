@@ -26,6 +26,7 @@
 		type Rating,
 		type RiskLevel
 	} from './definition.js';
+	import Figures from '../_shared/Figures.svelte';
 	import VvtFlow from '../vvt/VvtFlow.svelte';
 	import RiskMatrix from './RiskMatrix.svelte';
 	import RiskWorkbench from './RiskWorkbench.svelte';
@@ -147,9 +148,11 @@
 	let selectedId = $state<string | null>(null);
 	const selected = $derived(rated.find((risk) => risk.id === selectedId) ?? null);
 	let simulated = $state<Rating | undefined>(undefined);
+	let advised = $state<Rating | null>(null);
 	const select = (n: number) => {
 		selectedId = rated.find((risk) => risk.n === n)?.id ?? null;
 		simulated = undefined;
+		advised = null;
 	};
 	const markerLabel = (n: number) =>
 		m.dsfa_bench_marker({ n, title: text(risks.find((risk) => risk.n === n)!.title) });
@@ -179,40 +182,40 @@
 		</div>
 		{#if failed}<p class="failed" role="alert">{m.dsfa_xlsx_failed()}</p>{/if}
 	</div>
-	<div class="figures">
-		<div class="figure card">
-			<span class="icon"><Icon name="list-details" size={18} /></span>
-			<span class="caption">{m.dsfa_dash_risks()}</span>
-			<strong>{rated.length}</strong>
-			<span class="hint">{m.dsfa_dash_risks_of({ total: RISKS.length })}</span>
-		</div>
-		<div class="figure card" data-level="hoch">
-			<span class="icon"><Icon name="alert-triangle" size={18} /></span>
-			<span class="caption">{m.dsfa_dash_high_before()}</span>
-			<strong>{highBefore}</strong>
-			<span class="hint">{m.dsfa_dash_mid({ count: count('before', 'risiko') })}</span>
-		</div>
-		<div class="figure card" data-level="gering">
-			<span class="icon"><Icon name="shield-check" size={18} /></span>
-			<span class="caption">{m.dsfa_dash_high_after()}</span>
-			<strong>{highAfter}</strong>
-			<span class="hint good">
-				{highBefore > highAfter
-					? m.dsfa_dash_reduced({ count: highBefore - highAfter })
-					: m.dsfa_dash_unchanged()}
-			</span>
-		</div>
-		<div class="figure card" data-level={highAfter > 0 ? 'hoch' : 'gering'}>
-			<span class="icon"><Icon name="building" size={18} /></span>
-			<span class="caption">{m.dsfa_dash_consult()}</span>
-			<strong class="word">
-				{highAfter > 0 ? m.dsfa_dash_consult_yes() : m.dsfa_dash_consult_no()}
-			</strong>
-			<span class="hint level-ink">
-				{highAfter > 0 ? m.dsfa_dash_consult_yes_hint() : m.dsfa_dash_consult_no_hint()}
-			</span>
-		</div>
-	</div>
+	<Figures
+		figures={[
+			{
+				icon: 'list-details',
+				caption: m.dsfa_dash_risks(),
+				value: rated.length,
+				hint: m.dsfa_dash_risks_of({ total: RISKS.length })
+			},
+			{
+				icon: 'alert-triangle',
+				caption: m.dsfa_dash_high_before(),
+				value: highBefore,
+				hint: m.dsfa_dash_mid({ count: count('before', 'risiko') }),
+				tone: highBefore > 0 ? 'bad' : undefined
+			},
+			{
+				icon: 'shield-check',
+				caption: m.dsfa_dash_high_after(),
+				value: highAfter,
+				hint:
+					highBefore > highAfter
+						? m.dsfa_dash_reduced({ count: highBefore - highAfter })
+						: m.dsfa_dash_unchanged(),
+				tone: highAfter > 0 ? 'bad' : 'good'
+			},
+			{
+				icon: 'building',
+				caption: m.dsfa_dash_consult(),
+				value: highAfter > 0 ? m.dsfa_dash_consult_yes() : m.dsfa_dash_consult_no(),
+				hint: highAfter > 0 ? m.dsfa_dash_consult_yes_hint() : m.dsfa_dash_consult_no_hint(),
+				tone: highAfter > 0 ? 'bad' : 'good'
+			}
+		]}
+	/>
 
 	{#if selected}
 		<div class="bench card no-print">
@@ -229,21 +232,28 @@
 					onselect={select}
 					{markerLabel}
 					ghost={simulated ?? null}
+					{advised}
 					label={m.dsfa_bench_matrix_label({
 						title: text(selected.title),
 						before: rating(selected.initial),
 						after: rating(simulated ?? selected.initial)
 					})}
 				/>
+				{#if advised}
+					<p class="advised"><span aria-hidden="true"></span>{m.dsfa_bench_ai_target()}</p>
+				{/if}
 				{@render legend()}
 			</section>
-			<RiskWorkbench
-				{record}
-				risk={{ ...selected, initial: selected.initial! }}
-				tom={tom ?? null}
-				{ai}
-				onsimulate={(rating) => (simulated = rating)}
-			/>
+			{#key selected.id}
+				<RiskWorkbench
+					{record}
+					risk={{ ...selected, initial: selected.initial! }}
+					tom={tom ?? null}
+					{ai}
+					onsimulate={(rating) => (simulated = rating)}
+					onadvise={(rating) => (advised = rating)}
+				/>
+			{/key}
 		</div>
 	{/if}
 
@@ -262,7 +272,11 @@
 		<section class="card">
 			<h2><Icon name="shield-check" size={18} />{m.dsfa_dash_after()}</h2>
 			<RiskMatrix
-				points={rated.map((risk) => ({ n: risk.n, rating: risk.residual! }))}
+				points={rated.map((risk) => ({
+					n: risk.n,
+					rating: risk.residual!,
+					from: risk.initial!
+				}))}
 				filled
 				onselect={select}
 				{markerLabel}
@@ -293,7 +307,7 @@
 				<tbody>
 					{#each risks as risk (risk.id)}
 						<tr>
-							<td><span class="number">{risk.n}</span></td>
+							<td><span class="number" data-level={risk.after}>{risk.n}</span></td>
 							<th scope="row">{text(risk.title)}</th>
 							<td class="threats">
 								{#each risk.threats as id, index (id)}<span>{id}</span>{index <
@@ -443,69 +457,6 @@
 		--level-ink: var(--risk-high-ink);
 	}
 
-	.figures {
-		display: grid;
-		grid-template-columns: repeat(4, minmax(0, 1fr));
-		gap: 0.875rem;
-
-		@media (max-width: 64rem) {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-		}
-	}
-
-	.figure:not([data-level]) {
-		--level-soft: var(--primary-soft);
-		--level-ink: var(--primary);
-	}
-
-	.figure {
-		display: flex;
-		flex-direction: column;
-		gap: 0.2rem;
-		padding: var(--card-pad-compact);
-
-		& .icon {
-			display: grid;
-			place-items: center;
-			width: 2.1rem;
-			height: 2.1rem;
-			margin-bottom: 0.4rem;
-			color: var(--level-ink);
-			background: var(--level-soft);
-			border-radius: 9px;
-		}
-
-		& .caption {
-			font-size: 13px;
-			color: var(--ink3);
-		}
-
-		& strong {
-			font-size: 28px;
-			font-weight: 700;
-			line-height: 1.15;
-			letter-spacing: -0.02em;
-
-			&.word {
-				font-size: 21px;
-				padding-block: 0.2rem;
-			}
-		}
-
-		& .hint {
-			font-size: 12.5px;
-			color: var(--ink3);
-
-			&.good {
-				color: var(--risk-low-ink);
-			}
-
-			&.level-ink {
-				color: var(--level-ink);
-			}
-		}
-	}
-
 	.matrices {
 		display: grid;
 		grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -560,6 +511,22 @@
 			min-height: 0;
 			padding: 0.3rem 0.75rem;
 			font-size: 13px;
+		}
+	}
+
+	.advised {
+		display: flex;
+		gap: 0.45rem;
+		align-items: center;
+		margin: 0.35rem 0 0;
+		font-size: 12.5px;
+		color: var(--ink2);
+
+		& span {
+			width: 0.95rem;
+			height: 0.95rem;
+			border: 1.5px dashed var(--area-ki);
+			border-radius: 50%;
 		}
 	}
 
@@ -621,12 +588,6 @@
 		& .tom-need.low {
 			color: var(--wax);
 		}
-
-		/* goals with a gap carry a wax rule on the left */
-		& tr[data-status='luecke'] > th,
-		& tr[data-status='unbelegt'] > th {
-			box-shadow: inset 3px 0 0 var(--wax);
-		}
 	}
 
 	.signoff-card {
@@ -663,8 +624,9 @@
 				border-top: 0;
 			}
 
-			&[data-status='offen'] {
-				box-shadow: inset 3px 0 0 var(--wax);
+			&[data-status='erfuellt'] .badge {
+				color: var(--risk-low-ink);
+				background: var(--risk-low-soft);
 			}
 
 			& .badge {
@@ -735,8 +697,8 @@
 		height: 1.5rem;
 		font-size: 12px;
 		font-weight: 700;
-		color: var(--on-primary);
-		background: var(--primary);
+		color: var(--level-ink, var(--ink2));
+		background: var(--level-soft, var(--neutral-soft));
 		border-radius: 50%;
 	}
 
@@ -830,25 +792,6 @@
 			& h2 {
 				margin-bottom: 2mm;
 				font-size: 12pt;
-			}
-		}
-
-		.figures {
-			grid-template-columns: repeat(4, minmax(0, 1fr));
-			gap: 3mm;
-		}
-
-		.figure {
-			& .icon {
-				display: none;
-			}
-
-			& strong {
-				font-size: 16pt;
-
-				&.word {
-					font-size: 13pt;
-				}
 			}
 		}
 

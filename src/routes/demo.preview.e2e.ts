@@ -65,7 +65,7 @@ test('preview: the TOM demo turns the SDM cube and pulls a slice out, in 40 seco
 	const caption = page.locator('.demo-layer > .caption');
 	const sheet = page.locator('.demo-result .sheet');
 	await expect(sheet.locator('.cube-dash .focus')).toBeVisible({ timeout: 20_000 });
-	await expect(sheet.locator('.cube3d .slice h4')).toHaveText('Datenminimierung', {
+	await expect(sheet.locator('.cube3d .slice > h4')).toHaveText('Datenminimierung', {
 		timeout: 30_000
 	});
 	await expect(caption).toContainText('Tasten 1 bis 4');

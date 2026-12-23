@@ -12,9 +12,8 @@
 	import { localized } from '#lib/i18n/links.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import Icon from '#lib/ui/Icon.svelte';
-	import { invalidate } from '$app/navigation';
-	import { getStore } from '../../records/store/index.js';
-	import type { RecordView, StoredRecord } from '../../records/types.js';
+	import { isSavable, saveFields, type ShownRecord } from '../../records/save-fields.js';
+	import Figures from '../_shared/Figures.svelte';
 	import { text } from '../i18n.js';
 	import {
 		buildCube,
@@ -34,9 +33,13 @@
 	import { priorities, progress } from './focus.js';
 
 	let {
-		record
-	}: { record: RecordView & Partial<Pick<StoredRecord, 'id' | 'version' | 'archivedAt'>> } =
-		$props();
+		record,
+		ai = false
+	}: {
+		record: ShownRecord;
+		/** the organisation switched AI on, for recommendations against a weak cell */
+		ai?: boolean;
+	} = $props();
 
 	const uid = $props.id();
 	let chosenAxis = $state<Axis | null>(null);
@@ -72,6 +75,13 @@
 	const fromC = (y: number, x: number) =>
 		open(behind(range(ZIELE.length).map((z) => ({ x, y, z }))), 'column');
 
+	/** a goal's weak level opens in the cube, at an operation it matters for */
+	function openWeak(goal: string, level: string) {
+		const z = ZIELE.findIndex(({ id }) => id === goal);
+		const y = EBENEN.findIndex(({ id }) => id === level);
+		open(behind(range(cube.columns.length).map((x) => ({ x, y, z }))), 'goal');
+	}
+
 	const total = VORGAENGE.length * EBENEN.length * ZIELE.length;
 	const relevant = $derived(total - cube.counts.entfaellt);
 
@@ -80,17 +90,13 @@
 	 * shown, then the page loads it again. A saved, live entry only.
 	 */
 	const rate = $derived.by(() => {
-		const { id, version } = record;
-		if (!id || !version || record.archivedAt) return undefined;
+		if (!isSavable(record)) return undefined;
+
 		return async (change: Record<string, unknown>): Promise<string | null> => {
-			try {
-				const result = await getStore().update(id, { ...record.data, ...change }, version);
-				if (!result.ok) return result.error === 'conflict' ? m.sdm3d_conflict() : m.sdm3d_failed();
-				await invalidate('records:data');
-				return null;
-			} catch {
-				return m.sdm3d_failed();
-			}
+			const outcome = await saveFields(record, change);
+			if (outcome === 'saved') return null;
+
+			return outcome === 'conflict' ? m.sdm3d_conflict() : m.sdm3d_failed();
 		};
 	});
 
@@ -115,28 +121,36 @@
 			<span class="source">{m.sdm_cube_source()}</span>
 		</div>
 
-		<div class="figures">
-			<div class="figure card">
-				<span class="caption">{m.sdm_cube_fig_relevant()}</span>
-				<strong>{relevant}</strong>
-				<span class="hint">{m.sdm_cube_fig_relevant_of({ total })}</span>
-			</div>
-			<div class="figure card" data-status="luecke">
-				<span class="caption">{m.sdm_cube_fig_gaps()}</span>
-				<strong>{cube.counts.luecke}</strong>
-				<span class="hint">{m.sdm_cube_fig_cells()}</span>
-			</div>
-			<div class="figure card" data-status="teilweise">
-				<span class="caption">{m.sdm_cube_fig_partly()}</span>
-				<strong>{cube.counts.teilweise}</strong>
-				<span class="hint">{m.sdm_cube_fig_cells()}</span>
-			</div>
-			<div class="figure card" data-status="offen">
-				<span class="caption">{m.sdm_cube_fig_open()}</span>
-				<strong>{cube.counts.offen}</strong>
-				<span class="hint">{m.sdm_cube_fig_cells()}</span>
-			</div>
-		</div>
+		<Figures
+			figures={[
+				{
+					icon: 'box',
+					caption: m.sdm_cube_fig_relevant(),
+					value: relevant,
+					hint: m.sdm_cube_fig_relevant_of({ total })
+				},
+				{
+					icon: 'alert-triangle',
+					caption: m.sdm_cube_fig_gaps(),
+					value: cube.counts.luecke,
+					hint: m.sdm_cube_fig_cells(),
+					tone: cube.counts.luecke > 0 ? 'bad' : 'good'
+				},
+				{
+					icon: 'gauge',
+					caption: m.sdm_cube_fig_partly(),
+					value: cube.counts.teilweise,
+					hint: m.sdm_cube_fig_cells(),
+					tone: cube.counts.teilweise > 0 ? 'mid' : 'good'
+				},
+				{
+					icon: 'list-details',
+					caption: m.sdm_cube_fig_open(),
+					value: cube.counts.offen,
+					hint: m.sdm_cube_fig_cells()
+				}
+			]}
+		/>
 
 		<p class="progress">
 			<span class="label">{m.sdm_progress_label()}</span>
@@ -164,7 +178,15 @@
 										]()}</span
 									>
 								{/each}
-								{#if href}<a class="edit no-print" {href}>{m.sdm3d_edit()}</a>{/if}
+								<span class="links no-print">
+									<button
+										type="button"
+										class="link"
+										onclick={() => openWeak(item.goal, item.levels[0]!.level)}
+										><Icon name="sparkles" size={14} />{m.sdm_focus_advice()}</button
+									>
+									{#if href}<a class="edit" {href}>{m.sdm3d_edit()}</a>{/if}
+								</span>
 							</div>
 							{#each item.why as why (why.de)}<p class="why">{text(why)}</p>{/each}
 						</li>
@@ -188,7 +210,7 @@
 					>
 				{/each}
 			</div>
-			<Cube3D bind:this={cube3d} {record} {axis} status={STATUS} onrate={rate} />
+			<Cube3D bind:this={cube3d} {record} {axis} status={STATUS} onrate={rate} {ai} />
 			<p class="legend">
 				{#each ORDER as status (status)}
 					<span class="s-{status}">{STATUS[status]()}</span>
@@ -367,45 +389,6 @@
 		--ink-s: var(--ink3);
 	}
 
-	.figures {
-		display: grid;
-		grid-template-columns: repeat(4, minmax(0, 1fr));
-		gap: 0.875rem;
-
-		@media (max-width: 48rem) {
-			grid-template-columns: repeat(2, minmax(0, 1fr));
-		}
-	}
-
-	.figure {
-		display: flex;
-		flex-direction: column;
-		gap: 0.2rem;
-		padding: var(--card-pad-compact);
-		border-top: 3px solid var(--rule);
-
-		&[data-status='luecke'] {
-			border-top-color: var(--risk-high);
-		}
-
-		&[data-status='teilweise'] {
-			border-top-color: var(--risk-mid);
-		}
-
-		& .caption,
-		& .hint {
-			font-size: 12.5px;
-			color: var(--ink3);
-		}
-
-		& strong {
-			font-size: 28px;
-			font-weight: 700;
-			line-height: 1.15;
-		}
-	}
-
-	/* how far the rating has come, one quiet line */
 	.progress {
 		display: flex;
 		flex-wrap: wrap;
@@ -455,9 +438,25 @@
 				font-weight: 500;
 			}
 
-			& .edit {
+			& .links {
+				display: inline-flex;
+				gap: 0.9rem;
+				align-items: center;
 				margin-left: auto;
 				font-size: 13px;
+			}
+
+			& .link {
+				display: inline-flex;
+				gap: 0.3rem;
+				align-items: center;
+				min-height: 0;
+				padding: 0.15rem 0.6rem;
+				font: inherit;
+				color: var(--area-ki);
+				background: var(--area-ki-soft);
+				border: 0;
+				border-radius: 999px;
 			}
 		}
 
@@ -485,27 +484,28 @@
 		padding: var(--card-pad-compact);
 
 		& > .group {
-			display: flex;
+			display: inline-flex;
 			flex-wrap: wrap;
-			gap: 0.35rem;
+			justify-self: start;
+			padding: 3px;
+			background: var(--paper);
+			border: 1px solid var(--rule);
+			border-radius: 20px;
 		}
 	}
 
 	.toggle {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.35rem;
-		padding: 0.25rem 0.65rem;
+		padding: 0.25rem 0.8rem;
 		font-size: 13px;
 		color: var(--ink2);
-		background: var(--sheet);
-		border: 1px solid var(--rule);
+		background: none;
+		border: 0;
 		border-radius: 999px;
 
 		&[aria-pressed='true'] {
-			color: var(--on-primary);
-			background: var(--primary);
-			border-color: var(--primary);
+			font-weight: 600;
+			color: var(--ink);
+			background: var(--rule2);
 		}
 	}
 
