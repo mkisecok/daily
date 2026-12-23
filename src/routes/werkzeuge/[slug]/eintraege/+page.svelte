@@ -35,7 +35,7 @@
 	import { getRecordTool } from '#lib/tools/registry.js';
 	import ToolMeta from '#lib/tools/_shared/ToolMeta.svelte';
 	import Verdict from '#lib/tools/_shared/Verdict.svelte';
-	import { recordAssists } from '#lib/tools/assists.js';
+	import { localAssists, recordAssists } from '#lib/tools/assists.js';
 	import { recordDashboards, recordPanels } from '#lib/tools/dashboards.js';
 	import { alsoPrints, audiencePrints, entryPrints, registerPrints } from '#lib/tools/prints.js';
 	import ConfirmDialog from '#lib/ui/ConfirmDialog.svelte';
@@ -64,7 +64,9 @@
 	);
 	const Dashboard = $derived(recordDashboards[data.definition.slug]);
 	const Panel = $derived(recordPanels[data.definition.slug]);
-	const Assists = $derived((data.aiDrafts && recordAssists[data.definition.slug]) || []);
+	const Assists = $derived(
+		data.aiDrafts ? (recordAssists[data.definition.slug] ?? []) : localAssists(data.definition.slug)
+	);
 	// a register with a document of its own prints that instead of the Registerauszug
 	const RegisterPrint = $derived(registerPrints[data.definition.slug] ?? PrintRegister);
 	// an entry with a document of its own prints that instead of the Vorgangsblatt
@@ -339,7 +341,13 @@
 
 {#snippet assist(apply: (patch: FormValues) => void, current: RecordData)}
 	{#each Assists as Assist, index (index)}
-		<Assist definition={data.definition} {apply} data={current} details={data.details} />
+		<Assist
+			definition={data.definition}
+			{apply}
+			data={current}
+			details={data.details}
+			local={!data.aiDrafts}
+		/>
 	{/each}
 {/snippet}
 

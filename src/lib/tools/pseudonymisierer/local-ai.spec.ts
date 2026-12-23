@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { buildRun, detect } from './detect.js';
-import { LOCAL_MODEL, LocalAiError, piecesOf, searchWithLocalAi, toMarks } from './local-ai.js';
+import { LOCAL_MODEL, LocalAiError } from '../_shared/ollama.js';
+import { piecesOf, searchWithLocalAi, toMarks } from './local-ai.js';
 import { DEFAULT_OFF, RULE_KEYS } from './rules.js';
 import type { TokenType } from './types.js';
 

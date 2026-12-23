@@ -19,6 +19,11 @@ export type Point = {
 	values?: string[];
 	/** a checklist point that may also be met in part: "teilweise" */
 	partial?: boolean;
+	/**
+	 * what the passage behind an answer has to speak of. A small model backs a
+	 * field the text says nothing about with a real but unrelated passage.
+	 */
+	mentions?: RegExp;
 };
 
 export function questionsFor(points: Point[]): string {
@@ -56,7 +61,7 @@ const str = (value: unknown, max: number) =>
 	typeof value === 'string' && value.trim() ? value.trim().slice(0, max) : null;
 
 /** the model's value as a form value for its point, or null when it does not fit */
-function formValue(point: Point, value: unknown): FormValue {
+export function formValue(point: Point, value: unknown): FormValue {
 	const v = typeof value === 'string' ? value.trim().toLowerCase() : value;
 	switch (point.kind) {
 		case 'check':

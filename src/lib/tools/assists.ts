@@ -4,6 +4,7 @@ import type { RecordData, RecordToolDefinition } from '../records/types.js';
 import type { FormValues } from '../records/ui/inputs.js';
 import DocumentAssist from './_shared/DocumentAssist.svelte';
 import DraftAssist from './_shared/DraftAssist.svelte';
+import { documentReadings } from './readings.js';
 
 export type AssistProps = {
 	definition: RecordToolDefinition;
@@ -13,6 +14,8 @@ export type AssistProps = {
 	data: RecordData;
 	/** the organisation's details, such as the DPO's contact */
 	details: Details;
+	/** the model on the user's own computer answers, not one on the server */
+	local: boolean;
 };
 
 /**
@@ -28,5 +31,10 @@ export const recordAssists: Partial<Record<string, Component<AssistProps>[]>> = 
 	feststellungen: [DraftAssist],
 	'ki-register': [DocumentAssist],
 	pruefkatalog: [DocumentAssist],
-	'tom-pruefung': [DocumentAssist]
+	'tom-pruefung': [DocumentAssist],
+	vvt: [DocumentAssist]
 };
+
+/** the helpers that also work without a model on the server, with the one on the user's computer */
+export const localAssists = (slug: string): Component<AssistProps>[] =>
+	documentReadings[slug]?.local ? [DocumentAssist] : [];

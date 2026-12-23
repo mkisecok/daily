@@ -1,14 +1,9 @@
+import { askOllama } from '../_shared/ollama.js';
 import { pagesOf } from './pages.js';
 import type { TokenType } from './types.js';
 
-/** Ollama's own address on this computer; the text goes nowhere else */
-const OLLAMA_URL = 'http://127.0.0.1:11434/api/chat';
-export const LOCAL_MODEL = 'ministral-3:8b';
-
 /** a piece the model reads at once: in longer ones it overlooks more */
 const PIECE_CHARS = 1200;
-/** the first request also loads the model, which takes a while on a slow disk */
-const TIMEOUT_MS = 180_000;
 /** an answer that runs in circles is cut here and the piece asked again in halves */
 const MAX_ANSWER_TOKENS = 1500;
 
@@ -44,16 +39,6 @@ const QUESTIONS = [
 ];
 
 type Answer = { value: string; type: string };
-
-/** `offline`: Ollama does not answer or refuses this page; `model`: the model is not downloaded */
-export class LocalAiError extends Error {
-	constructor(
-		readonly reason: 'offline' | 'model',
-		options?: ErrorOptions
-	) {
-		super(reason, options);
-	}
-}
 
 const TITLE_RE = /^(?:(?:herrn?|frau|dr|prof|mrs?|ms)\b\.?\s+)+/i;
 const DATE_OR_TIME_RE = /^\d{1,2}[.:/]\d{1,2}(?:[.:/]\d{2,4})?(?:\s*uhr)?$/i;
@@ -124,8 +109,8 @@ export function toMarks(text: string, answers: Answer[]): Map<string, TokenType>
 	return marks;
 }
 
-function parseAnswers(content: unknown): Answer[] | null {
-	if (typeof content !== 'string') return null;
+function parseAnswers(content: string | null): Answer[] | null {
+	if (content === null) return null;
 	try {
 		const { findings } = JSON.parse(content) as { findings?: unknown };
 		if (!Array.isArray(findings)) return null;
@@ -145,53 +130,32 @@ async function ask(
 	fetchFn: typeof fetch,
 	signal: AbortSignal
 ): Promise<Answer[] | null> {
-	const timeout = AbortSignal.timeout(TIMEOUT_MS);
-	let response: Response;
-	try {
-		response = await fetchFn(OLLAMA_URL, {
-			method: 'POST',
-			headers: { 'content-type': 'application/json' },
-			body: JSON.stringify({
-				model: LOCAL_MODEL,
-				stream: false,
-				format: {
-					type: 'object',
-					required: ['findings'],
-					properties: {
-						findings: {
-							type: 'array',
-							items: {
-								type: 'object',
-								required: ['value', 'type'],
-								properties: {
-									value: { type: 'string' },
-									type: { type: 'string', enum: question.types }
-								}
-							}
+	const content = await askOllama({
+		system: question.system,
+		input: piece,
+		format: {
+			type: 'object',
+			required: ['findings'],
+			properties: {
+				findings: {
+					type: 'array',
+					items: {
+						type: 'object',
+						required: ['value', 'type'],
+						properties: {
+							value: { type: 'string' },
+							type: { type: 'string', enum: question.types }
 						}
 					}
-				},
-				options: { temperature: 0, seed: 1, num_ctx: 4096, num_predict: MAX_ANSWER_TOKENS },
-				messages: [
-					{ role: 'system', content: question.system },
-					{ role: 'user', content: piece }
-				]
-			}),
-			signal: AbortSignal.any([signal, timeout])
-		});
-	} catch (error) {
-		signal.throwIfAborted();
-		if (timeout.aborted) return null;
-		throw new LocalAiError('offline', { cause: error });
-	}
-	if (response.status === 404) throw new LocalAiError('model');
-	if (response.status === 403) throw new LocalAiError('offline');
-	if (!response.ok) return null;
-	const body = (await response.json().catch(() => null)) as {
-		message?: { content?: unknown };
-	} | null;
-	signal.throwIfAborted();
-	return parseAnswers(body?.message?.content);
+				}
+			}
+		},
+		contextTokens: 4096,
+		answerTokens: MAX_ANSWER_TOKENS,
+		signal,
+		fetchFn
+	});
+	return parseAnswers(content);
 }
 
 /** asks again in halves when a piece gives no usable answer; null when that fails too */
