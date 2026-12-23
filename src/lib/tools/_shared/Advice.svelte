@@ -30,6 +30,8 @@
 		ai = false,
 		auto = false,
 		selected = $bindable([]),
+		intro = m.advice_intro(),
+		question = m.advice_ask(),
 		tag,
 		actions,
 		onadvice
@@ -44,6 +46,10 @@
 		auto?: boolean;
 		/** keys of the ticked measures */
 		selected?: string[];
+		/** what a click on the button brings */
+		intro?: string;
+		/** the button's label */
+		question?: string;
 		/** a note beside a measure, such as what it lowers */
 		tag?: Snippet<[AdviceStep]>;
 		/** shown below a finished answer, with the ticked measures and all of them */
@@ -157,8 +163,8 @@
 		</header>
 
 		{#if phase.kind === 'idle'}
-			<p class="intro">{m.advice_intro()}</p>
-			<button type="button" class="ask" onclick={ask}>{m.advice_ask()}</button>
+			<p class="intro">{intro}</p>
+			<button type="button" class="ask" onclick={ask}>{question}</button>
 		{:else if phase.kind === 'error'}
 			<p class="failed" role="alert">{phase.text}</p>
 			<button type="button" class="ask" onclick={ask}>{m.advice_retry()}</button>

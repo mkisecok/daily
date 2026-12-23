@@ -413,11 +413,9 @@
 	<aside class="local no-print">
 		<span class="icon"><Icon name="lock" /></span>
 		<p>{m.records_local()}</p>
-		<p class="toolbar">
-			<button type="button" class="quiet" onclick={() => (confirmClear = true)}>
-				{m.records_local_clear()}
-			</button>
-		</p>
+		<button type="button" class="clear" onclick={() => (confirmClear = true)}>
+			{m.records_local_clear()}
+		</button>
 		<ConfirmDialog
 			bind:open={confirmClear}
 			title={m.records_local_clear_title()}
@@ -688,7 +686,7 @@
 			{/if}
 
 			{#if Panel && !detail.record.archivedAt}
-				<Panel record={detail.record} />
+				<Panel record={detail.record} ai={data.aiDrafts} />
 			{/if}
 
 			<div class="no-print">
@@ -897,7 +895,6 @@
 	}
 
 	/* soft navy info cards: the preview notice and status messages */
-	.local,
 	.message {
 		margin-bottom: 1.5rem;
 		padding: 0.75rem 1rem;
@@ -907,25 +904,37 @@
 		border-radius: var(--radius-card);
 	}
 
+	/* a quiet line, as on Fristen: it stands above every entry */
 	.local {
-		display: flex;
-		flex-wrap: wrap;
-		align-items: center;
-		gap: 0.75rem 1rem;
+		display: grid;
+		grid-template-columns: auto minmax(0, 1fr);
+		gap: 0 0.5rem;
+		max-width: var(--measure);
+		margin-bottom: 1.5rem;
+		font-size: 13px;
+		color: var(--ink3);
 
 		& .icon {
 			display: inline-flex;
-			color: var(--navy);
+			padding-top: 0.1rem;
 		}
+	}
 
-		& p {
-			flex: 1 1 16rem;
-			min-width: 0;
-			max-width: var(--measure);
-		}
+	.clear {
+		grid-column: 2;
+		justify-self: start;
+		min-height: 1.75rem;
+		padding: 0;
+		font: inherit;
+		color: var(--ink2);
+		text-decoration: underline;
+		text-underline-offset: 3px;
+		cursor: pointer;
+		background: none;
+		border: 0;
 
-		& .toolbar {
-			flex: 0 1 auto;
+		&:hover {
+			color: var(--ink);
 		}
 	}
 

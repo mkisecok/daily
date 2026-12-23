@@ -102,7 +102,15 @@
 {#snippet recommend(topic: string, section: string)}
 	{#key topic}
 		<div class="recommend">
-			<Advice tool="tom-pruefung" {topic} data={record.data} {ai} auto={board.touched}>
+			<Advice
+				tool="tom-pruefung"
+				{topic}
+				data={record.data}
+				{ai}
+				auto={board.touched}
+				intro={m.advice_gaps_intro()}
+				question={m.advice_gaps_ask()}
+			>
 				{#snippet tag(step)}<span class="ref">{step.key} · {step.status}</span>{/snippet}
 				{#snippet actions({ ticked })}
 					<AdviceSave

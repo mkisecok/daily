@@ -29,7 +29,9 @@ async function saveExample(page: Page, tool: string) {
 }
 
 const advice = (page: Page) => page.getByRole('region', { name: 'KI-Empfehlung' });
-const ask = (page: Page) => page.getByRole('button', { name: 'Maßnahmen vorschlagen' }).click();
+const ask = (page: Page, question = 'Maßnahmen vorschlagen') =>
+	page.getByRole('button', { name: question }).click();
+const GAPS = 'Was zuerst klären?';
 
 test('a point of the risk matrix brings measures, and ticking them moves the risk', async ({
 	page
@@ -81,7 +83,7 @@ test('a weak goal of the SDM cube takes a recommendation into the planned measur
 test('a section of the TOM review takes a recommendation over', async ({ page }) => {
 	await answerWith(page, ['301.3', 'Pseudonymisieren Sie im Quellsystem.']);
 	await saveExample(page, 'tom-pruefung');
-	await ask(page);
+	await ask(page, GAPS);
 
 	await expect(advice(page)).toContainText('301.3 · nicht erfüllt');
 	await advice(page).getByRole('checkbox').check();
@@ -91,10 +93,22 @@ test('a section of the TOM review takes a recommendation over', async ({ page })
 	).toBeVisible();
 });
 
+test('a contract with gaps takes the first step into the note of its clause', async ({ page }) => {
+	await answerWith(page, ['lit_d', 'Verlangen Sie eine Liste.']);
+	await saveExample(page, 'avv-pruefung');
+	await ask(page, GAPS);
+	await advice(page).getByRole('checkbox').check();
+	await page.getByRole('button', { name: 'In „Notizen der Punkte“ übernehmen' }).click();
+	// the history shows what was added to the note
+	await expect(page.getByRole('insertion')).toContainText(
+		'· Nächster Schritt: Verlangen Sie eine Liste.'
+	);
+});
+
 test('without Ollama the panel says how to set it up', async ({ page }) => {
 	await page.route(OLLAMA, (route) => route.abort('connectionrefused'));
 	await saveExample(page, 'tom-pruefung');
-	await ask(page);
+	await ask(page, GAPS);
 	await expect(advice(page).getByRole('alert')).toContainText('Ollama antwortet nicht.');
 	await expect(advice(page).getByRole('button', { name: 'Noch einmal versuchen' })).toBeVisible();
 });

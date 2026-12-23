@@ -260,11 +260,12 @@
 	TOM-Katalog einen Text mit lokaler KI auslesen, sendet Ihr Browser den Text an das Programm Ollama
 	auf Ihrem eigenen Computer (127.0.0.1); wir erhalten ihn dabei nicht. Was Sie daraus in das
 	Formular übernehmen, wird mit dem Eintrag gespeichert. Lassen Sie sich in der
-	Datenschutz-Folgenabschätzung, im TOM-Katalog oder in der TOM-Prüfung Maßnahmen von der lokalen KI
-	empfehlen oder die Einstufung eines Risikos erklären, sendet Ihr Browser die Angaben des Eintrags
-	zu dieser Schwachstelle ebenso nur an Ollama auf Ihrem Computer. Hat die KI dort einmal
-	geantwortet, merkt sich Ihr Browser das (localStorage, „daily:ai-advice“) und fragt beim nächsten
-	Risiko, das Sie öffnen, ohne weiteren Klick.
+	Datenschutz-Folgenabschätzung, im TOM-Katalog, in der TOM-Prüfung, in der AVV-Prüfung oder im
+	Prüfkatalog von der lokalen KI Maßnahmen oder nächste Schritte empfehlen oder die Einstufung eines
+	Risikos erklären, sendet Ihr Browser die Angaben des Eintrags zu dieser Schwachstelle ebenso nur
+	an Ollama auf Ihrem Computer. Hat die KI dort einmal geantwortet, merkt sich Ihr Browser das
+	(localStorage, „daily:ai-advice“) und fragt beim nächsten Risiko, das Sie öffnen, ohne weiteren
+	Klick.
 </p>
 
 <h2>{preview ? 6 : 8}. Nachrichten und Normtexte</h2>

@@ -77,6 +77,7 @@ reproduced. Screenshots come from the public preview with each tool’s example;
 
 - Frontend: generic record UI (`RecordForm`, record view, list) built from `src/lib/tools/pruefkatalog/definition.ts` (288 fields in 3 sections: each template question with its note and due date, shown for the chosen template); an example entry (“Beispiel laden”); print view.
 - Backend: records via `/api/records` in Postgres (Drizzle), per organisation, with history; in the static preview in browser storage.
+- Recommendations: with gaps, the AI names up to three to settle first, each with a first step for the note of its point (`_shared/GapAdvice.svelte`, `pruefkatalog/advice.ts`); from the server through `/api/ai/massnahmen` or from Ollama on the user's own computer.
 - Business rules: `engine.ts` rates each entry (verdict, reasons, citations).
 
 **Legal basis.** ISO 19011 Kap. 6.4.7, Anhang A.6, ISO 27001 Kap. 9.2, DSGVO Art. 39 Abs. 1 lit. b.

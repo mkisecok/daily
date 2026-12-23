@@ -535,7 +535,8 @@
 			padding: 0.9rem 1rem;
 
 			& .icon {
-				grid-row: span 2;
+				grid-row: 1 / span 2;
+				grid-column: 1;
 			}
 
 			& .summary {

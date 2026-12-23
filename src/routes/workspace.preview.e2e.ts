@@ -349,7 +349,8 @@ test('preview: the phone menu keeps focus inside, closes on desktop width, theme
 	page
 }) => {
 	await page.setViewportSize({ width: 375, height: 740 });
-	await page.goto('werkzeuge/');
+	// the menu button works once the page is hydrated
+	await page.goto('werkzeuge/', { waitUntil: 'networkidle' });
 	await page.getByRole('button', { name: 'Menü' }).click();
 	const sheet = page.getByRole('dialog');
 	for (let i = 0; i < 14; i++) await page.keyboard.press('Tab');
@@ -773,8 +774,10 @@ test('preview: the risk classification marks the AI Act tier', async ({ page }) 
 		['answer.s_ai', 'answer.h_employment', 'answer.x_profiling'].includes(name) ? 'yes' : 'no'
 	);
 	await page.getByRole('button', { name: 'Auswerten' }).click();
-	await expect(page.getByRole('img', { name: 'Risikoklasse: Hochrisiko' })).toBeVisible();
-	await expect(page.locator('.tier[data-active]')).toHaveAttribute('data-tier', 'hoch');
+	const tier = page.getByRole('region', { name: 'Risikoklasse' }).locator('[aria-current]');
+	await expect(tier).toHaveCount(1);
+	await expect(tier).toContainText('Hochrisiko');
+	await expect(tier).toContainText('Ihr System');
 });
 
 test('preview: a tool and its result show the law they are based on', async ({ page }) => {

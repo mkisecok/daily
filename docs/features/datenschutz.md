@@ -263,6 +263,7 @@
 
 - Frontend: generic record UI (`RecordForm`, record view, list) built from `src/lib/tools/avv-pruefung/definition.ts` (74 fields in 5 sections, shown by role); an example entry (“Beispiel laden”); print view.
 - Backend: records via `/api/records` in Postgres (Drizzle), per organisation, with history; in the static preview in browser storage; deadlines via `/api/deadlines`, shown under Fristen and in reports; AI via the gateway `src/lib/server/ai/` (pseudonymised, per-client switch, call log).
+- Recommendations: with gaps, the AI names up to three to settle first, each with a first step for the note of its point (`_shared/GapAdvice.svelte`, `avv-pruefung/advice.ts`); from the server through `/api/ai/massnahmen` or from Ollama on the user's own computer.
 - Business rules: `engine.ts` rates each entry (verdict, reasons, citations); `engine.ts` derives the deadlines.
 
 **Legal basis.** DSGVO Art. 28, Art. 26, EDPB Leitlinien 07/2020.

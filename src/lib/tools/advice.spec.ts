@@ -71,5 +71,11 @@ describe('a gap of a TOM review', () => {
 });
 
 it('every tool with advice is looked up by its id', () => {
-	expect(Object.keys(adviceTopics).sort()).toEqual(['dsfa', 'tom-katalog', 'tom-pruefung']);
+	expect(Object.keys(adviceTopics).sort()).toEqual([
+		'avv-pruefung',
+		'dsfa',
+		'pruefkatalog',
+		'tom-katalog',
+		'tom-pruefung'
+	]);
 });
