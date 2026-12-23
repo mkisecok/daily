@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseAnswer, riskFacts, riskPrompt } from './ask.js';
-import { treatmentsFor } from './treatment.js';
+import { riskFacts, riskPrompt } from './ask.js';
 
 const data = {
 	bezeichnung: 'Videoüberwachung Lager',
@@ -21,41 +20,9 @@ describe('riskFacts', () => {
 });
 
 describe('riskPrompt', () => {
-	it('offers only the measures not in place and asks for their keys', () => {
-		const open = treatmentsFor('vertraulichkeit', null).filter(
-			(t) => t.key !== 'vertraulichkeit:mfa'
-		);
-		const prompt = riskPrompt('massnahmen', data, 'vertraulichkeit', open, 'de');
-		expect(prompt.system).toContain('KEYS:');
-		expect(prompt.input).toContain('vertraulichkeit:rollen');
-		expect(prompt.input).not.toContain('vertraulichkeit:mfa');
-	});
-
 	it('cuts a long question of one’s own', () => {
-		const prompt = riskPrompt('frei', data, 'vertraulichkeit', [], 'en', 'x'.repeat(1000));
+		const prompt = riskPrompt('frei', data, 'vertraulichkeit', 'en', 'x'.repeat(1000));
 		expect(prompt.input.endsWith('x'.repeat(300))).toBe(true);
 		expect(prompt.input).not.toContain('x'.repeat(301));
-	});
-});
-
-describe('parseAnswer', () => {
-	const open = treatmentsFor('vertraulichkeit', null);
-
-	it('takes the keys on offer off the last line', () => {
-		const result = parseAnswer(
-			'MFA hilft am meisten.\nKEYS: vertraulichkeit:mfa, erfunden:x, vertraulichkeit:rollen',
-			open
-		);
-		expect(result).toEqual({
-			text: 'MFA hilft am meisten.',
-			keys: ['vertraulichkeit:mfa', 'vertraulichkeit:rollen']
-		});
-	});
-
-	it('leaves an answer without keys as it is', () => {
-		expect(parseAnswer(' Weil die Daten heikel sind. ', open)).toEqual({
-			text: 'Weil die Daten heikel sind.',
-			keys: []
-		});
 	});
 });

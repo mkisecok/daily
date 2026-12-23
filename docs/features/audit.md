@@ -103,6 +103,7 @@ reproduced. Screenshots come from the public preview with each tool’s example;
 
 - Frontend: generic record UI (`RecordForm`, record view, list) built from `src/lib/tools/tom-pruefung/definition.ts` (1,099 fields in 11 sections; the questions in `questions.ts`); sub-area headings and own questions use the record fields' `heading` and the check's `labelFrom`; the evaluation is `TomDashboard.svelte` with its views in `auswertung/`, the workbook `excel.ts` (write-excel-file); an example entry (“Beispiel laden”); print view, where the entry page's Drucken menu chooses with or without the evaluation for every tool with a dashboard.
 - Backend: records via `/api/records` in Postgres (Drizzle), per organisation, with history; in the static preview in browser storage.
+- AI: for a section or sub-area with gaps, up to three unmet questions to settle first, each with a first step (`tom-pruefung/advice.ts`); from the server through `/api/ai/massnahmen` or from Ollama on the user's own computer. Ticked ones go into the section's recommendation.
 - Business rules: `engine.ts` rates each entry (verdict, reasons, citations) and lists the deadlines; `model.ts` counts the answers per section and sub-area.
 
 **Legal basis.** DSGVO Art. 32, Art. 28 Abs. 1.

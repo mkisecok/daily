@@ -38,6 +38,7 @@ Phase 0 is done when no row has an open finding of severity "wrong result".
 | Pseudonymisierer: Suche mit lokaler KI (Ollama auf dem Gerät, Hinweis in der Datenschutzerklärung)    | `pseudonymisierer`        | Datenschutz |          |      |          |          | open   |
 | VVT: Beschreibung mit lokaler KI auslesen (Ollama auf dem Gerät, Hinweis in der Datenschutzerklärung) | `vvt`                     | Datenschutz |          |      |          |          | open   |
 | TOM-Katalog: Dokument mit lokaler KI auslesen (Ollama, Hinweis in der Datenschutzerklärung)           | `tom-katalog`             | Datenschutz |          |      |          |          | open   |
+| DSFA, TOM-Katalog, TOM-Prüfung: Maßnahmen von der KI (Server oder Ollama, Datenschutzerklärung)       | `dsfa`                    | Datenschutz |          |      |          |          | open   |
 | AVV-Prüfung                                                                                           | `avv-pruefung`            | Datenschutz |          |      |          |          | open   |
 | TOM-Katalog                                                                                           | `tom-katalog`             | Datenschutz |          |      |          |          | open   |
 | Datenschutz-Grundlagen                                                                                | `schulung-grundlagen`     | Schulung    |          |      |          |          | open   |

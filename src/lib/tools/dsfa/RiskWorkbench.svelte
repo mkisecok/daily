@@ -5,19 +5,22 @@
 	start, each with the axis it moves the risk on. Ticking a measure moves
 	the point `onsimulate` reports, which the matrix beside it draws. The
 	shortest way one band down ticks the fewest measures that get there. Taking it over writes the
-	measures and the rating after measures into the stored entry. With `ai`,
-	the AI answers questions about this one risk and may suggest measures,
-	which are only marked, never ticked on their own.
+	measures and the rating after measures into the stored entry. The AI, on the
+	server with `ai` and otherwise on the user's computer, recommends measures,
+	which are never ticked on their own, and answers questions about this risk.
 -->
 <script lang="ts">
-	import { untrack } from 'svelte';
-	import { invalidate } from '$app/navigation';
+	import { onDestroy, untrack } from 'svelte';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import Icon from '#lib/ui/Icon.svelte';
-	import { getStore } from '../../records/store/index.js';
-	import type { RecordView, StoredRecord } from '../../records/types.js';
+	import { isSavable, saveFields, type ShownRecord } from '../../records/save-fields.js';
+	import type { RecordView } from '../../records/types.js';
+	import Advice from '../_shared/Advice.svelte';
+	import type { AdviceStep } from '../_shared/advice.js';
+	import { askOllama, LOCAL_MODEL, LocalAiError } from '../_shared/ollama.js';
 	import { text } from '../i18n.js';
+	import { riskPrompt, type Question } from './ask.js';
 	import {
 		riskLevel,
 		SCALE,
@@ -25,16 +28,23 @@
 		type Rating,
 		type RiskLevel
 	} from './definition.js';
-	import { applyTreatment, shortestPath, simulate, treatmentsFor } from './treatment.js';
+	import {
+		applyTreatment,
+		shortestPath,
+		simulate,
+		treatmentsFor,
+		type Effect
+	} from './treatment.js';
 
 	let {
 		record,
 		risk,
 		tom,
 		ai = false,
-		onsimulate
+		onsimulate,
+		onadvise
 	}: {
-		record: RecordView & Partial<Pick<StoredRecord, 'id' | 'version' | 'archivedAt' | 'draft'>>;
+		record: ShownRecord;
 		/** a rated risk with its number in the matrix */
 		risk: AssessedRisk & { n: number; initial: Rating };
 		/** the linked TOM entry, null while none is linked or found */
@@ -43,6 +53,8 @@
 		ai?: boolean;
 		/** where the risk lands with the measures ticked, on every change */
 		onsimulate?: (rating: Rating) => void;
+		/** where it would land with all measures the AI recommends, null without an answer */
+		onadvise?: (rating: Rating | null) => void;
 	} = $props();
 
 	const uid = $props.id();
@@ -54,12 +66,10 @@
 	const startKey = $derived(`${risk.id}|${[...inPlace].join(',')}`);
 
 	let chosen = $state<Set<string>>(new Set());
-	let suggested = $state<Set<string>>(new Set());
 	let pathNone = $state(false);
 	$effect.pre(() => {
 		void startKey;
 		chosen = new Set(untrack(() => inPlace));
-		suggested = new Set();
 		pathNone = false;
 	});
 
@@ -102,6 +112,11 @@
 		message = null;
 	}
 
+	function pick(keys: string[]) {
+		chosen = new Set(keys);
+		message = null;
+	}
+
 	function shortest() {
 		const path = shortestPath(risk.initial, treatments);
 		pathNone = path === null;
@@ -111,80 +126,99 @@
 
 	function reset() {
 		chosen = new Set(inPlace);
-		suggested = new Set();
 		pathNone = false;
 		message = null;
 	}
 
 	let saving = $state(false);
 	let message = $state<{ text: string; tone: 'status' | 'alert' } | null>(null);
-	const canSave = $derived(!!record.id && !!record.version && !record.archivedAt);
+	const canSave = $derived(isSavable(record));
+	const SAVED = {
+		saved: { text: m.dsfa_bench_applied, tone: 'status' },
+		conflict: { text: m.dsfa_bench_conflict, tone: 'alert' },
+		failed: { text: m.dsfa_bench_failed, tone: 'alert' }
+	} as const;
 
 	async function take() {
-		if (!record.id || !record.version) return;
 		saving = true;
 		message = null;
-		try {
-			const patch = applyTreatment(record, risk.id, treatments, chosen, result, locale);
-			const outcome = await getStore().update(
-				record.id,
-				{ ...record.data, ...patch },
-				record.version,
-				{ draft: record.draft === true }
-			);
-			if (!outcome.ok) {
-				message = {
-					text: outcome.error === 'conflict' ? m.dsfa_bench_conflict() : m.dsfa_bench_failed(),
-					tone: 'alert'
-				};
-				return;
-			}
-			message = { text: m.dsfa_bench_applied(), tone: 'status' };
-			await invalidate('records:data');
-		} catch {
-			message = { text: m.dsfa_bench_failed(), tone: 'alert' };
-		} finally {
-			saving = false;
-		}
+		const patch = applyTreatment(record, risk.id, treatments, chosen, result, locale);
+		const { text: outcomeText, tone } = SAVED[await saveFields(record, patch)];
+		message = { text: outcomeText(), tone };
+		saving = false;
 	}
+
+	const effectLabel = (effect: Effect) => {
+		if (effect.axis === 's') return effect.weight === 1 ? m.dsfa_bench_s() : m.dsfa_bench_s_part();
+
+		return effect.weight === 1 ? m.dsfa_bench_w() : m.dsfa_bench_w_part();
+	};
+	const effectOf = (step: AdviceStep) => treatments.find((t) => t.key === step.key)?.effect;
+
+	/** where the risk lands with all measures the AI recommends on top of the ticked ones */
+	const ratingWith = (steps: AdviceStep[]) =>
+		simulate(risk.initial, treatments, new Set([...chosen, ...steps.map(({ key }) => key)]));
+	let advised = $state<AdviceStep[]>([]);
+	$effect.pre(() => {
+		onadvise?.(advised.length > 0 ? ratingWith(advised) : null);
+	});
 
 	type Answer =
-		{ kind: 'busy' } | { kind: 'error' } | { kind: 'done'; text: string; keys: string[] };
+		| { kind: 'busy'; text: string }
+		| { kind: 'error'; text: string }
+		| { kind: 'done'; text: string };
 	let answer = $state<Answer | null>(null);
 	let own = $state('');
+	let controller: AbortController | null = null;
+	onDestroy(() => controller?.abort());
 
-	async function ask(question: 'warum' | 'massnahmen' | 'frei') {
-		if (question === 'frei' && !own.trim()) return;
-		answer = { kind: 'busy' };
-		try {
-			const response = await fetch('/api/ai/risiko', {
-				method: 'POST',
-				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify({
-					data: record.data,
-					risk: risk.id,
-					question,
-					inPlace: [...inPlace],
-					text: own,
-					locale
-				})
-			});
-			const body = await response.json().catch(() => null);
-			if (!body?.ok) {
-				answer = { kind: 'error' };
-				return;
+	async function askServer(question: Question, signal: AbortSignal): Promise<string | null> {
+		const response = await fetch('/api/ai/risiko', {
+			method: 'POST',
+			headers: { 'content-type': 'application/json' },
+			body: JSON.stringify({ data: record.data, risk: risk.id, question, text: own, locale }),
+			signal
+		});
+		const body = await response.json().catch(() => null);
+		return body?.ok ? String(body.text) : null;
+	}
+
+	const askLocally = (question: Question, signal: AbortSignal) =>
+		askOllama({
+			...riskPrompt(question, record.data, risk.id, locale, own),
+			contextTokens: 8192,
+			answerTokens: 400,
+			signal,
+			onPartial: (partial) => {
+				if (!signal.aborted) answer = { kind: 'busy', text: partial };
 			}
-			const keys: string[] = Array.isArray(body.keys) ? body.keys : [];
-			answer = { kind: 'done', text: String(body.text), keys };
-			suggested = new Set(keys);
-		} catch {
-			answer = { kind: 'error' };
+		});
+
+	async function ask(question: Question) {
+		if (question === 'frei' && !own.trim()) return;
+
+		controller?.abort();
+		controller = new AbortController();
+		const { signal } = controller;
+		answer = { kind: 'busy', text: '' };
+		try {
+			const reply = await (ai ? askServer(question, signal) : askLocally(question, signal));
+			if (signal.aborted) return;
+			answer = reply?.trim()
+				? { kind: 'done', text: reply.trim() }
+				: { kind: 'error', text: m.dsfa_bench_ai_failed() };
+		} catch (cause) {
+			if (signal.aborted) return;
+			answer = { kind: 'error', text: failure(cause) };
 		}
 	}
 
-	function takeSuggestions() {
-		chosen = new Set([...chosen, ...suggested]);
-		message = null;
+	function failure(cause: unknown) {
+		if (!(cause instanceof LocalAiError)) return m.dsfa_bench_ai_failed();
+		if (cause.reason === 'model') return m.local_ai_model({ model: LOCAL_MODEL });
+		if (cause.reason === 'browser') return m.local_ai_browser();
+
+		return m.dsfa_bench_ai_offline();
 	}
 </script>
 
@@ -209,6 +243,42 @@
 		</div>
 	</header>
 
+	<Advice
+		tool="dsfa"
+		topic={risk.id}
+		data={record.data}
+		inPlace={[...inPlace]}
+		{ai}
+		auto
+		onadvice={(steps) => (advised = steps)}
+		bind:selected={() => [...chosen], (keys) => pick(keys)}
+	>
+		{#snippet tag(step)}
+			{@const effect = effectOf(step)}
+			{#if effect}
+				<span class="effect" class:severity={effect.axis === 's'}>{effectLabel(effect)}</span>
+			{/if}
+		{/snippet}
+		{#snippet actions({ all })}
+			{@const reached = ratingWith(all)}
+			{@const level = riskLevel(reached.likelihood, reached.severity)}
+			<p class="reach">
+				{m.dsfa_bench_ai_reach({ count: all.length })}
+				<span class="level" data-level={level}>{LEVEL[level]()}</span>
+				<small>{step(reached.likelihood)} · {step(reached.severity)}</small>
+				{#if all.some(({ key }) => !chosen.has(key))}
+					<button
+						type="button"
+						class="link"
+						onclick={() => pick([...chosen, ...all.map(({ key }) => key)])}
+					>
+						{m.dsfa_bench_ai_take()}
+					</button>
+				{/if}
+			</p>
+		{/snippet}
+	</Advice>
+
 	<div class="label">
 		<h4 id="{uid}-measures">{m.dsfa_bench_measures()}</h4>
 		{#if before !== 'gering'}
@@ -221,7 +291,7 @@
 
 	<ul class="measures" aria-labelledby="{uid}-measures">
 		{#each treatments as t (t.key)}
-			<li class:suggested={suggested.has(t.key)}>
+			<li>
 				<label>
 					<input
 						type="checkbox"
@@ -233,24 +303,16 @@
 						<small>
 							{#if t.inPlace}<span class="in-place">✓ {m.dsfa_bench_in_place()}</span>
 							{:else}{m.dsfa_bench_new()}{/if}
-							{#if suggested.has(t.key)}· <span class="ai-tag">{m.dsfa_bench_ai_suggested()}</span
-								>{/if}
 						</small>
 					</span>
 					<span class="effect" class:severity={t.effect.axis === 's'}>
-						{t.effect.axis === 's'
-							? t.effect.weight === 1
-								? m.dsfa_bench_s()
-								: m.dsfa_bench_s_part()
-							: t.effect.weight === 1
-								? m.dsfa_bench_w()
-								: m.dsfa_bench_w_part()}
+						{effectLabel(t.effect)}
 					</span>
 				</label>
 			</li>
 		{/each}
 	</ul>
-	<p class="rule">{m.dsfa_bench_rule()} <small>({m.dsfa_bench_rule_cite()})</small></p>
+	<p class="principle">{m.dsfa_bench_rule()} <small>({m.dsfa_bench_rule_cite()})</small></p>
 
 	<p class="outcome" data-level={now}>{outcome}</p>
 
@@ -274,76 +336,57 @@
 		</p>
 	{/if}
 
-	{#if ai}
-		<section class="ai" aria-labelledby="{uid}-ai">
-			<h4 id="{uid}-ai">
-				<span class="ai-icon"><Icon name="sparkles" size={14} /></span>{m.dsfa_bench_ai_title()}
-			</h4>
-			<div class="asks">
-				<button
-					type="button"
-					class="ask"
-					onclick={() => ask('warum')}
-					disabled={answer?.kind === 'busy'}
-				>
-					{m.dsfa_bench_ai_why()}
-				</button>
-				<button
-					type="button"
-					class="ask"
-					onclick={() => ask('massnahmen')}
-					disabled={answer?.kind === 'busy'}
-				>
-					{m.dsfa_bench_ai_best()}
-				</button>
-			</div>
-			<form
-				class="own"
-				onsubmit={(event) => {
-					event.preventDefault();
-					ask('frei');
-				}}
+	<section class="ai" aria-labelledby="{uid}-ai">
+		<h4 id="{uid}-ai">
+			<span class="ai-icon"><Icon name="sparkles" size={14} /></span>{m.dsfa_bench_ai_title()}
+		</h4>
+		<div class="asks">
+			<button
+				type="button"
+				class="ask"
+				onclick={() => ask('warum')}
+				disabled={answer?.kind === 'busy'}
 			>
-				<input
-					type="text"
-					maxlength="300"
-					bind:value={own}
-					placeholder={m.dsfa_bench_ai_placeholder()}
-					aria-label={m.dsfa_bench_ai_placeholder()}
-				/>
-				<button
-					type="submit"
-					class="button quiet"
-					disabled={answer?.kind === 'busy' || !own.trim()}
-				>
-					{m.dsfa_bench_ai_ask()}
-				</button>
-			</form>
-			<div aria-live="polite">
-				{#if answer?.kind === 'busy'}
-					<p class="answer busy">{m.dsfa_bench_ai_busy()}</p>
-				{:else if answer?.kind === 'error'}
-					<p class="answer alert" role="alert">{m.dsfa_bench_ai_failed()}</p>
-				{:else if answer?.kind === 'done'}
-					<div class="answer">
-						<p class="reply">{answer.text}</p>
-						{#if answer.keys.some((key) => !chosen.has(key))}
-							<button type="button" class="link" onclick={takeSuggestions}>
-								{m.dsfa_bench_ai_take()}
-							</button>
-						{/if}
-						<small>{m.dsfa_bench_ai_note()}</small>
-					</div>
-				{/if}
-			</div>
-		</section>
-	{/if}
+				{m.dsfa_bench_ai_why()}
+			</button>
+		</div>
+		<form
+			class="own"
+			onsubmit={(event) => {
+				event.preventDefault();
+				ask('frei');
+			}}
+		>
+			<input
+				type="text"
+				maxlength="300"
+				bind:value={own}
+				placeholder={m.dsfa_bench_ai_placeholder()}
+				aria-label={m.dsfa_bench_ai_placeholder()}
+			/>
+			<button type="submit" class="button quiet" disabled={answer?.kind === 'busy' || !own.trim()}>
+				{m.dsfa_bench_ai_ask()}
+			</button>
+		</form>
+		<div aria-live="polite">
+			{#if answer?.kind === 'error'}
+				<p class="answer alert" role="alert">{answer.text}</p>
+			{:else if answer?.text}
+				<div class="answer">
+					<p class="reply">{answer.text}</p>
+					<small>{answer.kind === 'busy' ? m.dsfa_bench_ai_busy() : m.dsfa_bench_ai_note()}</small>
+				</div>
+			{:else if answer}
+				<p class="answer busy">{m.dsfa_bench_ai_busy()}</p>
+			{/if}
+		</div>
+	</section>
 </div>
 
 <style>
 	.bench {
 		display: grid;
-		gap: 0.25rem;
+		gap: 0.35rem;
 		align-content: start;
 	}
 
@@ -351,6 +394,7 @@
 		display: flex;
 		gap: 0.75rem;
 		align-items: flex-start;
+		margin-bottom: 0.5rem;
 
 		& h3 {
 			margin: 0;
@@ -446,7 +490,7 @@
 	}
 
 	.note,
-	.rule,
+	.principle,
 	.hint {
 		margin: 0.25rem 0 0;
 		font-size: 13px;
@@ -480,6 +524,17 @@
 			&:hover {
 				background: var(--neutral-soft);
 			}
+
+			/* the effect moves below the name on a phone */
+			@media (width <= 40rem) {
+				grid-template-columns: 1.1rem minmax(0, 1fr);
+				row-gap: 0.15rem;
+
+				& .effect {
+					grid-column: 2;
+					justify-self: start;
+				}
+			}
 		}
 
 		& input {
@@ -487,10 +542,6 @@
 			height: 1rem;
 			margin: 0.15rem 0 0;
 			accent-color: var(--ink);
-		}
-
-		& .suggested label {
-			background: var(--area-ki-soft);
 		}
 
 		& small {
@@ -504,8 +555,13 @@
 		color: var(--risk-low-ink);
 	}
 
-	.ai-tag {
-		color: var(--area-ki);
+	.reach {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.3rem 0.5rem;
+		align-items: center;
+		font-size: 13px;
+		color: var(--ink2);
 	}
 
 	.effect {

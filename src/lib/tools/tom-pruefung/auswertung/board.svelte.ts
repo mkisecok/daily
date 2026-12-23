@@ -28,6 +28,8 @@ export class Board {
 	selection = $state<Selection>({ kind: 'section', id: '01' });
 	/** a question to mark in the panel, by ref */
 	hot = $state<string | null>(null);
+	/** the user picked something; before that the panel only shows the start */
+	touched = $state(false);
 	tip = $state<(Tip & { x: number; y: number }) | null>(null);
 	frame: HTMLElement | undefined;
 
@@ -40,6 +42,7 @@ export class Board {
 
 	select = (selection: Selection, hot: string | null = null) => {
 		this.selection = selection;
+		this.touched = true;
 		this.hot = hot;
 	};
 

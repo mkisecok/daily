@@ -49,4 +49,29 @@ describe('askOllama', () => {
 			new LocalAiError('offline')
 		);
 	});
+
+	it('hands over the answer as it is written, whatever the network cuts in two', async () => {
+		const lines = ['Für', ' die', ' Prüfung'].map(
+			(content) => `${JSON.stringify({ message: { content } })}\n`
+		);
+		const bytes = new TextEncoder().encode(lines.join(''));
+		const seen: string[] = [];
+		const body = new ReadableStream({
+			start(controller) {
+				for (let at = 0; at < bytes.length; at += 7) controller.enqueue(bytes.slice(at, at + 7));
+				controller.close();
+			}
+		});
+		const answer = await askOllama({
+			system: 's',
+			input: 'i',
+			contextTokens: 4096,
+			answerTokens: 100,
+			signal: new AbortController().signal,
+			onPartial: (text) => seen.push(text),
+			fetchFn: async () => new Response(body)
+		});
+		expect(answer).toBe('Für die Prüfung');
+		expect(seen).toContain('Für die');
+	});
 });

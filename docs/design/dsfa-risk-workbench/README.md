@@ -4,6 +4,11 @@ Status on 15 December 2026: built. A click on a point in the Risikobild opens th
 (`RiskWorkbench.svelte`); the effect of each measure is in `treatment.ts`, the AI questions in
 `ask.ts` and `/api/ai/risiko`. The HTML prototype is gone.
 
+Since 24 December 2026 the workbench opens with the AI's recommendation (`_shared/Advice.svelte`):
+up to three measures from the list below, each with a reason and a first step. A dashed marker shows
+where the risk would land with all of them; the app works that out, not the model. Without AI on the
+server, Ollama on the user's computer answers. This replaces the question "what helps most".
+
 ## The problem
 
 The Risikobild shows where each risk sits before and after measures, but it is a report. When a point

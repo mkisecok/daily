@@ -86,9 +86,9 @@ html[data-theme='light'] {
 	--law-betrvg: #15803d;
 
 	/* the DSK risk bands: matrix fills, then tinted pills with their text colour */
-	--risk-low: #5a9a1a;
-	--risk-mid: #f2b700;
-	--risk-high: #b3191b;
+	--risk-low: #6f9f4a;
+	--risk-mid: #ebb740;
+	--risk-high: #c04a3a;
 	--risk-low-soft: #eef6e4;
 	--risk-mid-soft: #fff4cf;
 	--risk-high-soft: #fde9e8;
@@ -188,9 +188,9 @@ html[data-theme='dark'] {
 	--law-tdddg: #ff9f66;
 	--law-betrvg: #5ccf86;
 
-	--risk-low: #6fb22c;
-	--risk-mid: #eeb914;
-	--risk-high: #d63b36;
+	--risk-low: #7bab55;
+	--risk-mid: #e2b144;
+	--risk-high: #d2604f;
 	--risk-low-soft: rgba(124, 194, 58, 0.14);
 	--risk-mid-soft: rgba(245, 196, 49, 0.14);
 	--risk-high-soft: rgba(239, 83, 80, 0.15);

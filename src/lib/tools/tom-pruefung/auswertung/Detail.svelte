@@ -2,16 +2,22 @@
 	@component
 	The panel beside the chart: what the selected section, sub-area or answer
 	stands for, with its rate against the target, the answer mix and the
-	findings behind it, notes and deadlines first.
+	findings behind it, notes and deadlines first. For a section or sub-area
+	with gaps the AI recommends which to settle first.
 -->
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages.js';
+	import { getLocale } from '#lib/paraglide/runtime.js';
+	import type { ShownRecord } from '../../../records/save-fields.js';
+	import Advice from '../../_shared/Advice.svelte';
+	import AdviceSave from '../../_shared/AdviceSave.svelte';
 	import { text } from '../../i18n.js';
+	import { recommendSteps } from '../advice.js';
 	import { ANSWERS, percent, toTarget, type Entry, type Tally } from '../model.js';
 	import type { Board } from './board.svelte.js';
 	import { day, LABEL, short } from './text.js';
 
-	let { board }: { board: Board } = $props();
+	let { board, record, ai }: { board: Board; record: ShownRecord; ai: boolean } = $props();
 
 	const ORDER = { nein: 0, teilweise: 1, offen: 2, ja: 3, entfaellt: 4 } as const;
 	const SHOWN = 10;
@@ -93,12 +99,32 @@
 	{#if quiet}<p class="counts">{m.tomp_quiet({ count: quiet })}</p>{/if}
 {/snippet}
 
+{#snippet recommend(topic: string, section: string)}
+	{#key topic}
+		<div class="recommend">
+			<Advice tool="tom-pruefung" {topic} data={record.data} {ai} auto={board.touched}>
+				{#snippet tag(step)}<span class="ref">{step.key} · {step.status}</span>{/snippet}
+				{#snippet actions({ ticked })}
+					<AdviceSave
+						{record}
+						steps={ticked}
+						target={m.tomp_advice()}
+						changeFor={(chosen) =>
+							recommendSteps(record.data, section, chosen, getLocale() === 'en' ? 'en' : 'de')}
+					/>
+				{/snippet}
+			</Advice>
+		</div>
+	{/key}
+{/snippet}
+
 <aside class="detail" aria-live="polite">
 	{#if picked?.kind === 'section'}
 		{@const { stats } = picked}
 		<p class="kicker">{m.tomp_section()} {stats.section.id}</p>
 		<h3>{text(stats.section.title)}</h3>
 		{@render rate(stats.tally)}
+		{@render recommend(stats.section.id, stats.section.id)}
 		<ul class="areas">
 			{#each stats.areas as area (area.ref)}
 				<li>
@@ -129,6 +155,7 @@
 		</p>
 		<h3><span class="ref">{area.ref}</span> {text(area.title)}</h3>
 		{@render rate(area.tally)}
+		{@render recommend(area.ref, stats.section.id)}
 		{@render list(area.entries)}
 		{#if stats.advice}<p class="advice"><b>{m.tomp_advice()}</b>{stats.advice}</p>{/if}
 	{:else if picked?.kind === 'answer'}
@@ -370,8 +397,13 @@
 		border-radius: 4px;
 	}
 
+	.recommend:not(:empty) {
+		margin-top: 1rem;
+	}
+
 	.advice {
 		margin-top: 1.1rem;
+		white-space: pre-line;
 		padding-top: 0.8rem;
 		color: var(--ink2);
 		border-top: 1px solid var(--rule2);

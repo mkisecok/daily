@@ -66,12 +66,13 @@
 
 **What you fill in.** Sections: Description; Principles and data subject rights; Unauthorised disclosure; Unauthorised alteration; Loss or unavailability; Excessive processing; Function creep and linkage; Opaque processing; Impairment of data subject rights; Outcome.
 
-**What you get.** A saved entry with history, its own rating, deadlines, print; a print document ready to send or file; AI help: AI words the risk in this case and the reasons for the rating; the level comes from the DSK matrix..
+**What you get.** A saved entry with history, its own rating, deadlines, print; a print document ready to send or file; AI help: AI words the risk in this case and the reasons for the rating; the level comes from the DSK matrix. A click on a point in the risk matrix opens the workbench: the AI recommends up to three measures with the first step, and the matrix shows where the risk would land with them.
 
 **Technology.**
 
 - Frontend: generic record UI (`RecordForm`, record view, list) built from `src/lib/tools/dsfa/definition.ts` (113 fields in 10 sections); an example entry (“Beispiel laden”); DPIA dashboard (risk matrix, TOM coverage); print view with a dedicated document layout.
-- Backend: records via `/api/records` in Postgres (Drizzle), per organisation, with history; in the static preview in browser storage; deadlines via `/api/deadlines`, shown under Fristen and in reports; AI via the gateway `src/lib/server/ai/` (pseudonymised, per-client switch, call log).
+- Backend: records via `/api/records` in Postgres (Drizzle), per organisation, with history; in the static preview in browser storage; deadlines via `/api/deadlines`, shown under Fristen and in reports; AI via the gateway `src/lib/server/ai/` (pseudonymised, per-client switch, call log), or for the workbench Ollama on the user's own computer.
+- Recommendations: `_shared/advice.ts` (prompt, schema, reading), `_shared/Advice.svelte` and `/api/ai/massnahmen`, shared with the TOM-Katalog and the TOM-Prüfung. The model only picks from the catalogue's measures; how far they lower the risk is worked out in `treatment.ts`.
 - Business rules: workflow Draft → Assessed → Consultation → Signed off with checked transitions; `engine.ts` rates each entry (verdict, reasons, citations); `engine.ts` derives the deadlines.
 
 **Legal basis.** DSGVO Art. 35, DSGVO Art. 36.
@@ -276,7 +277,7 @@
 
 **Business need.** Security measures (Art. 32) must be documented per system; DPIA and RoPA refer to them.
 
-**What it does.** Measures per system along the seven protection goals of the Standard Data Protection Model, with protection requirement, organisational and open measures, a check against Art. 32(1)(a) to (d) and review dates for effectiveness reviews. Each goal can also be rated on the three SDM levels (business process, application, infrastructure) and for the operations of the processing; the entry then shows the SDM cube in 3D with every gap, ranks what to fix first and lets a cell be rated in place. The cube was a tool of its own (SDM-Würfel) until 30 November 2026. “Maßnahmen aus Dokument übernehmen” reads a document such as the TOM annex of a contract and suggests which of the 52 measures it says are in place, each with the sentence it rests on; the user ticks what to take over. Planned or missing measures are left out, and the ratings are never suggested.
+**What it does.** Measures per system along the seven protection goals of the Standard Data Protection Model, with protection requirement, organisational and open measures, a check against Art. 32(1)(a) to (d) and review dates for effectiveness reviews. Each goal can also be rated on the three SDM levels (business process, application, infrastructure) and for the operations of the processing; the entry then shows the SDM cube in 3D with every gap, ranks what to fix first and lets a cell be rated in place. The cube was a tool of its own (SDM-Würfel) until 30 November 2026. “Maßnahmen aus Dokument übernehmen” reads a document such as the TOM annex of a contract and suggests which of the 52 measures it says are in place, each with the sentence it rests on; the user ticks what to take over. Planned or missing measures are left out, and the ratings are never suggested. For a goal with a gap the AI recommends which of the missing measures to take first; ticked ones go into the planned measures.
 
 **What you fill in.** Sections: System; Confidentiality; Integrity; Availability; Data minimisation; Unlinkability; Transparency; Intervenability; Organisation; Open measures; Review.
 
