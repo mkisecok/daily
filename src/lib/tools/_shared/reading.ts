@@ -43,6 +43,8 @@ export type Suggestion = {
 	quote: string | null;
 	/** the quote was found in the document, or the answer is a "no" that needs none */
 	backed: boolean;
+	/** the value joins what the list field already holds instead of replacing it */
+	adds?: boolean;
 };
 
 /** lower case, one space, plain quotes and dashes, no soft hyphens or broken words */

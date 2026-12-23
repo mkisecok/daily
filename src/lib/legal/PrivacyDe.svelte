@@ -256,10 +256,10 @@
 	Browser. Texte, Dateien und Ergebnisse werden nicht an uns übertragen. Der Guardrail-Test sendet
 	Anfragen nur an den Endpunkt, den Sie selbst eintragen, und zwar direkt aus Ihrem Browser; für
 	diese Verbindung gelten die Bedingungen des jeweiligen Anbieters. Starten Sie im Pseudonymisierer
-	die Suche mit lokaler KI oder lassen Sie im Verzeichnis von Verarbeitungstätigkeiten eine
-	Beschreibung mit lokaler KI auslesen, sendet Ihr Browser den Text an das Programm Ollama auf Ihrem
-	eigenen Computer (127.0.0.1); wir erhalten ihn dabei nicht. Was Sie daraus in das Formular
-	übernehmen, wird mit dem Eintrag gespeichert.
+	die Suche mit lokaler KI oder lassen Sie im Verzeichnis von Verarbeitungstätigkeiten oder im
+	TOM-Katalog einen Text mit lokaler KI auslesen, sendet Ihr Browser den Text an das Programm Ollama
+	auf Ihrem eigenen Computer (127.0.0.1); wir erhalten ihn dabei nicht. Was Sie daraus in das
+	Formular übernehmen, wird mit dem Eintrag gespeichert.
 </p>
 
 <h2>{preview ? 6 : 8}. Nachrichten und Normtexte</h2>

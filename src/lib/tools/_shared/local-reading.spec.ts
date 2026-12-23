@@ -39,6 +39,41 @@ describe('sentencesOf', () => {
 		]);
 	});
 
+	it('keeps a table row together that its narrow column broke', () => {
+		const table = [
+			'2. Zugangskontrolle',
+			'3 Sicherung des Netzwerks gegen Zugriffe von außen',
+			'(Firewalls, Einrichtung',
+			'einer demilitarisierten Zone)',
+			'X durch jeweiligen',
+			'Rechenzentrums-',
+			'betreiber',
+			'4 Sicherung von Arbeitsplätzen (zum Beispiel',
+			'Bildschirmsperre)',
+			'X'
+		].join('\n');
+		expect(sentencesOf(table)).toEqual([
+			'2. Zugangskontrolle',
+			'3 Sicherung des Netzwerks gegen Zugriffe von außen (Firewalls, Einrichtung einer demilitarisierten Zone)',
+			'X durch jeweiligen',
+			'Rechenzentrumsbetreiber',
+			'4 Sicherung von Arbeitsplätzen (zum Beispiel Bildschirmsperre)',
+			'X'
+		]);
+	});
+
+	it('does not join the rest of the text to a bracket that is never closed', () => {
+		const rows = Array.from({ length: 20 }, (_, i) => `Maßnahme ${i} ist hier umgesetzt`);
+		const text = ['Erste Zeile (ohne Ende', ...rows, 'und noch eine Zeile mit genug Zeichen'];
+		expect(sentencesOf(text.join('\n')).length).toBeGreaterThan(10);
+	});
+
+	it('does not end a sentence at an abbreviation', () => {
+		expect(
+			sentencesOf('Zugang nur gesichert, z. B. per VPN. Verträge nach Art. 28 DSGVO.')
+		).toEqual(['Zugang nur gesichert, z. B. per VPN.', 'Verträge nach Art. 28 DSGVO.']);
+	});
+
 	it.each([
 		['a short list', ['Vorname', 'Nachname', 'Anschrift']],
 		[
@@ -53,6 +88,21 @@ describe('sentencesOf', () => {
 			[
 				'Fachbereich: Marketing und Vertrieb International',
 				'Ansprechpartner: Leitung Marketing und Vertrieb'
+			]
+		],
+		[
+			'table rows',
+			[
+				'Automatische Löschung von Bewerberdaten | umgesetzt | nachts',
+				'Löschkonzept mit Fristen je Datenart | umgesetzt | beim DSB'
+			]
+		],
+		[
+			'items without a bullet',
+			[
+				'Zutritt zum Serverraum nur mit Chipkarte',
+				'Alarmanlage mit Meldung an den Wachdienst',
+				'Besucher werden am Empfang abgeholt'
 			]
 		],
 		[

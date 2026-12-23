@@ -18,38 +18,62 @@ const RULES = `Regeln:
 - "saetze": die Nummern der Sätze, die die Angabe belegen, höchstens ${MAX_SENTENCES}.
 - "wert": bei Textfeldern eine kurze, sachliche Angabe, nur mit Tatsachen aus dem Text; sonst nur die genannten Werte.`;
 
+export type LocalOptions = { signal: AbortSignal; fetchFn?: typeof fetch };
+
 /** how the model on the user's computer reads a kind of document */
 export type LocalReading = {
-	/** what the model reads and fills in, in German */
-	intro: string;
-	/** a last check of an answer against its passage */
-	isSupported?: (suggestion: Suggestion) => boolean;
+	/** a long document in parts, read one after another; the whole at once when absent */
+	partsOf?: (document: string) => string[];
+	/** suggestions from one part, or null when the model gave no usable answer */
+	read: (part: string, options: LocalOptions) => Promise<Suggestion[] | null>;
 };
 
 /** share of the longest line from which a line counts as full; letters differ in width */
 const FULL_LINE = 0.8;
 /** below, the lines are a list; above, they are whole paragraphs, not lines of a page */
 const PAGE_WIDTH_CHARS = { min: 40, max: 160 };
-/** a list item, or a line of a form such as "Fachbereich: Marketing" */
-const NEW_LINE_RE = /^(?:[-–—•*·▪◦]\s|\p{Lu}[\p{L} -]{1,30}:(?:\s|$))/u;
+/** a list item, also with the bullet of a symbol font, or a line of a form such as "Fachbereich: Marketing" */
+const NEW_LINE_RE = /^(?:\([+xX✓]\)|[-–—•*·▪◦\uE000-\uF8FF]\s?|\p{Lu}[\p{L} -]{1,30}:(?:\s|$))/u;
+
+/** a line that starts within a sentence, or starts one and ends before it does */
+const RUNS_ON_RE = /^\p{Ll}|[.!?] \p{Lu}[^.!?:]*$/u;
+
+/** words a sentence cannot end with, so the line goes on in the next one */
+const OPEN_END_RE =
+	/\b(?:zum|zur|zu|vom|von|am|an|im|in|mit|für|durch|bei|auf|aus|nach|über|der|die|das|den|dem|des|ein|eine|einen|einem|einer|eines|und|oder|sowie|bzw\.|the|a|an|of|to|for|with|by|and|or)$/i;
+
+/** a bracket still open after this many characters was never closed */
+const LONGEST_BRACKET = 250;
+
+/** whether a line breaks off visibly: in brackets, within a word or before the word it needs */
+const breaksOff = (line: string): boolean =>
+	(line.lastIndexOf('(') > line.lastIndexOf(')') && line.length < LONGEST_BRACKET) ||
+	/\p{L}[-\u00AD]$/u.test(line) ||
+	OPEN_END_RE.test(line);
 
 /**
  * the text with the lines joined that a PDF or an e-mail broke at the page
  * width: a line was broken there when the next word would not have fitted.
- * Shorter lines, list items, lines of a form and empty lines keep their break.
+ * In the narrow column of a table it shows by how the line ends or the next starts.
+ * Other short lines, list items, lines of a form and empty lines keep their break.
+ * Where no sentence visibly runs on, the lines are items or table rows.
  */
 function joinBrokenLines(text: string): string {
 	const lines = text.replaceAll(`\n${PAGE_BREAK}\n`, '\n').split('\n');
 	const width = Math.max(...lines.map((line) => line.trim().length));
 	if (width < PAGE_WIDTH_CHARS.min || width > PAGE_WIDTH_CHARS.max) return text;
+	if (!lines.some((line) => RUNS_ON_RE.test(line.trim()))) return text;
 
 	let joined = '';
 	let previous = '';
+	let sentence = '';
 	for (const line of lines.map((part) => part.trim())) {
 		const [nextWord] = line.split(' ', 1);
 		const isFull = previous.length + 1 + nextWord.length > width * FULL_LINE;
-		if (!previous || !line || !isFull || NEW_LINE_RE.test(line)) {
+		const runsOn = isFull || /^[\p{Ll}(]/u.test(line) || breaksOff(sentence);
+		if (!previous || !line || !runsOn || NEW_LINE_RE.test(line)) {
 			joined += `\n${line}`;
+			sentence = '';
 		} else if (/\p{L}[-\u00AD]$/u.test(previous) && !/^(?:und|oder|bzw|and|or)\b/.test(line)) {
 			// "verschlüs-|selt" is one word, "E-Mail-|Adresse" keeps its hyphen
 			joined = (/^\p{Ll}/u.test(line) ? joined.slice(0, -1) : joined) + line;
@@ -57,16 +81,29 @@ function joinBrokenLines(text: string): string {
 			joined += ` ${line}`;
 		}
 		previous = line;
+		sentence += ` ${line}`;
 	}
 	return joined.trim();
 }
+
+/** "z. B.", "Art.", the number of a heading and the like, which the segmenter takes for the end of a sentence */
+const ABBREVIATION_RE =
+	/^\d+(?:\.\d+)*\.\s*$|(?:^|[\s(])(?:z\.\s?B|z|d\.\s?h|d|u\.\s?a|u|i\.\s?d\.\s?R|bzw|ca|etc|evtl|ggf|inkl|s|sog|vgl|Abs|Art|Nr|lit|e\.g|i\.e)\.\s*$/;
 
 /** the text sentence by sentence; a line break that is meant ends one as well */
 export function sentencesOf(text: string): string[] {
 	const segmenter = new Intl.Segmenter('de', { granularity: 'sentence' });
 	return joinBrokenLines(text)
 		.split(/\n+/)
-		.flatMap((line) => [...segmenter.segment(line)].map(({ segment }) => segment.trim()))
+		.flatMap((line) => {
+			const sentences: string[] = [];
+			for (const { segment } of segmenter.segment(line)) {
+				const last = sentences.length - 1;
+				if (last >= 0 && ABBREVIATION_RE.test(sentences[last])) sentences[last] += segment;
+				else sentences.push(segment);
+			}
+			return sentences.map((sentence) => sentence.trim());
+		})
 		.filter(Boolean);
 }
 
@@ -152,12 +189,19 @@ export function toSuggestions(
 	});
 }
 
-/** suggestions for a record form from a document, or null when the model gave no usable answer */
+/**
+ * suggestions for a record form from a document, or null when the model gave
+ * no usable answer. `intro` says in German what the model reads and fills in,
+ * `isSupported` is a last check of an answer against its passage.
+ */
 export async function readLocally(
-	{ intro, isSupported = () => true }: LocalReading,
+	{
+		intro,
+		isSupported = () => true
+	}: { intro: string; isSupported?: (suggestion: Suggestion) => boolean },
 	points: Point[],
 	document: string,
-	options: { signal: AbortSignal; fetchFn?: typeof fetch }
+	options: LocalOptions
 ): Promise<Suggestion[] | null> {
 	const sentences = sentencesOf(document);
 	const fields = points.map((point) => `- ${point.id}: ${point.ask}`).join('\n');

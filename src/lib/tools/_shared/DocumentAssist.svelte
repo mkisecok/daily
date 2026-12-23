@@ -22,7 +22,6 @@
 	import { noteId } from '../../records/checks.js';
 	import type { AssistProps } from '../assists.js';
 	import { documentReadings } from '../readings.js';
-	import { readLocally } from './local-reading.js';
 	import LocalAiSetup from './LocalAiSetup.svelte';
 	import { LOCAL_MODEL, LocalAiError } from './ollama.js';
 	import type { Suggestion } from './reading.js';
@@ -70,6 +69,16 @@
 			long: m.pk_ai_err_long,
 			unbacked: m.pk_ai_unbacked
 		},
+		'tom-katalog': {
+			title: m.tomk_ai_title,
+			intro: m.tomk_ai_intro,
+			introLocal: m.tomk_ai_intro_local,
+			choose: m.ki_ai_choose,
+			asking: m.tomk_ai_asking,
+			short: m.tomp_ai_err_short,
+			long: m.tomk_ai_err_long,
+			unbacked: m.tomp_ai_unbacked
+		},
 		vvt: {
 			title: m.vvt_ai_title,
 			intro: m.vvt_ai_intro,
@@ -112,7 +121,7 @@
 		| { kind: 'applied'; count: number };
 
 	let phase = $state<Phase>({ kind: 'idle' });
-	/** chosen suggestions by field id */
+	/** chosen suggestions by their key */
 	let chosen = $state<Record<string, boolean>>({});
 	let setupOpen = $state(false);
 	/** the running reading on this computer, which can take a minute and be stopped */
@@ -167,20 +176,10 @@
 	type Answer =
 		{ ok: true; suggestions: Suggestion[]; pseudonymised: number } | { ok: false; error?: string };
 
-	/** the same reading by the model on this computer; the text does not leave it */
-	async function askPartLocally(
-		document: string,
-		variant: string | undefined,
-		signal: AbortSignal
-	): Promise<Answer> {
-		const points = reading.pointsFor(variant);
-		const text = document.trim();
-		if (!reading.local || !points) return { ok: false };
-		if (text.length < reading.minChars) return { ok: false, error: 'empty' };
-		if (text.length > reading.maxChars) return { ok: false, error: 'too-long' };
-
+	/** a part of the document read by the model on this computer; the text does not leave it */
+	async function askPartLocally(part: string, signal: AbortSignal): Promise<Answer> {
 		try {
-			const suggestions = await readLocally(reading.local, points, text, { signal });
+			const suggestions = await reading.local!.read(part, { signal });
 			return suggestions ? { ok: true, suggestions, pseudonymised: 0 } : { ok: false };
 		} catch (cause) {
 			return { ok: false, error: cause instanceof LocalAiError ? cause.reason : undefined };
@@ -205,8 +204,20 @@
 	async function ask(document: string, name: string, file = false) {
 		const own = new AbortController();
 		controller = own;
-		const parts = reading.variantsOf ? reading.variantsOf(data) : [undefined];
-		const total = parts.length;
+		const { length } = document.trim();
+		if (local && (length < reading.minChars || length > reading.maxChars)) {
+			phase = { kind: 'error', text: errorText(length < reading.minChars ? 'empty' : 'too-long') };
+			return;
+		}
+		/** the server reads the whole document once per variant, the local model part by part */
+		const asks = local
+			? (reading.local?.partsOf?.(document) ?? [document.trim()]).map(
+					(part) => () => askPartLocally(part, own.signal)
+				)
+			: (reading.variantsOf?.(data) ?? [undefined]).map(
+					(variant) => () => askPart(document, variant)
+				);
+		const total = asks.length;
 		let done = 0;
 		const progress = () =>
 			total > 1 ? `${T.asking()} ${m.doc_ai_progress({ done, total })}` : T.asking();
@@ -216,15 +227,16 @@
 		async function worker() {
 			while (next < total) {
 				const index = next++;
-				answers[index] = local
-					? await askPartLocally(document, parts[index], own.signal)
-					: await askPart(document, parts[index]);
+				const answer = await asks[index]();
 				if (own.signal.aborted) return;
+				answers[index] = answer;
+				// without Ollama the other parts would fail the same way
+				if (!answer.ok && answer.error) next = total;
 				done++;
 				phase = { kind: 'busy', text: progress() };
 			}
 		}
-		await Promise.all(Array.from({ length: Math.min(AT_ONCE, total) }, worker));
+		await Promise.all(Array.from({ length: Math.min(local ? 1 : AT_ONCE, total) }, worker));
 		if (own.signal.aborted) return;
 		const read = answers.filter((a): a is Extract<Answer, { ok: true }> => a.ok);
 		if (read.length === 0) {
@@ -234,11 +246,11 @@
 			if (code === 'offline' || code === 'model') setupOpen = true;
 			return;
 		}
-		const suggestions = read.flatMap((a) => a.suggestions);
+		const suggestions = onlyNew(read.flatMap((a) => a.suggestions));
 		// a field already filled is not overwritten unless the user ticks it; the local model names
 		// a real sentence even for a wrong answer, so there the user ticks everything
 		chosen = Object.fromEntries(
-			suggestions.map((s) => [s.field, !local && s.backed && isEmpty(data[s.field])])
+			suggestions.map((s) => [keyOf(s), !local && s.backed && (s.adds || isEmpty(data[s.field]))])
 		);
 		phase = {
 			kind: 'review',
@@ -256,8 +268,23 @@
 		phase = { kind: 'idle' };
 	}
 
-	function label(field: string) {
-		const def = fieldById(definition, field);
+	/** several suggestions may add to the same field */
+	const keyOf = (s: Suggestion) => (s.adds ? `${s.field}:${s.value}` : s.field);
+
+	/** what two parts of a document both say appears once, and nothing the field already holds */
+	function onlyNew(suggestions: Suggestion[]): Suggestion[] {
+		const keys = suggestions.map(keyOf);
+		return suggestions.filter(
+			(s, index) =>
+				keys.indexOf(keys[index]) === index &&
+				!(s.adds && [data[s.field]].flat().includes(String(s.value)))
+		);
+	}
+
+	function label({ field, adds }: Suggestion) {
+		// the lists of measures share one label, so there the section says which it is
+		const section = definition.sections.find(({ fields }) => fields.some(({ id }) => id === field));
+		const def = adds && section ? { label: section.title } : fieldById(definition, field);
 		return def ? text(def.label) : field;
 	}
 
@@ -271,7 +298,7 @@
 
 	const count = $derived(
 		phase.kind === 'review'
-			? phase.suggestions.filter((s) => s.backed && chosen[s.field]).length
+			? phase.suggestions.filter((s) => s.backed && chosen[keyOf(s)]).length
 			: 0
 	);
 
@@ -279,8 +306,10 @@
 		if (phase.kind !== 'review') return;
 		const patch: FormValues = {};
 		for (const s of phase.suggestions) {
-			if (!s.backed || !chosen[s.field]) continue;
-			patch[s.field] = s.value;
+			if (!s.backed || !chosen[keyOf(s)]) continue;
+			patch[s.field] = s.adds
+				? ([patch[s.field] ?? data[s.field] ?? [], s.value].flat() as string[])
+				: s.value;
 			// the quote goes into the point's note, so the record and its history show the source
 			if (reading.noteFor && fieldById(definition, s.field)?.type === 'check') {
 				// a note written before stays; the source follows it, on the one line a note has
@@ -300,13 +329,9 @@
 				patch[reading.evidenceField] = [...lines, phase.name].join('\n');
 			}
 		}
+		const taken = count;
 		apply(patch);
-		phase = {
-			kind: 'applied',
-			count: Object.keys(patch).filter(
-				(id) => !id.endsWith('_notiz') && id !== reading.evidenceField
-			).length
-		};
+		phase = { kind: 'applied', count: taken };
 	}
 </script>
 
@@ -324,12 +349,12 @@
 				{#if phase.missed > 0}{m.doc_ai_missed({ count: phase.missed })}{/if}
 			</p>
 			<ul class="suggestions">
-				{#each phase.suggestions as s (s.field)}
+				{#each phase.suggestions as s (keyOf(s))}
 					<li data-backed={s.backed}>
 						<label>
-							<input type="checkbox" bind:checked={chosen[s.field]} disabled={!s.backed} />
+							<input type="checkbox" bind:checked={chosen[keyOf(s)]} disabled={!s.backed} />
 							<span class="what">
-								<span class="field">{label(s.field)}</span>
+								<span class="field">{label(s)}</span>
 								<span class="value">{shown(s)}</span>
 							</span>
 						</label>

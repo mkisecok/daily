@@ -276,7 +276,7 @@
 
 **Business need.** Security measures (Art. 32) must be documented per system; DPIA and RoPA refer to them.
 
-**What it does.** Measures per system along the seven protection goals of the Standard Data Protection Model, with protection requirement, organisational and open measures, a check against Art. 32(1)(a) to (d) and review dates for effectiveness reviews. Each goal can also be rated on the three SDM levels (business process, application, infrastructure) and for the operations of the processing; the entry then shows the SDM cube in 3D with every gap, ranks what to fix first and lets a cell be rated in place. The cube was a tool of its own (SDM-Würfel) until 30 November 2026.
+**What it does.** Measures per system along the seven protection goals of the Standard Data Protection Model, with protection requirement, organisational and open measures, a check against Art. 32(1)(a) to (d) and review dates for effectiveness reviews. Each goal can also be rated on the three SDM levels (business process, application, infrastructure) and for the operations of the processing; the entry then shows the SDM cube in 3D with every gap, ranks what to fix first and lets a cell be rated in place. The cube was a tool of its own (SDM-Würfel) until 30 November 2026. “Maßnahmen aus Dokument übernehmen” reads a document such as the TOM annex of a contract and suggests which of the 52 measures it says are in place, each with the sentence it rests on; the user ticks what to take over. Planned or missing measures are left out, and the ratings are never suggested.
 
 **What you fill in.** Sections: System; Confidentiality; Integrity; Availability; Data minimisation; Unlinkability; Transparency; Intervenability; Organisation; Open measures; Review.
 
@@ -286,6 +286,7 @@
 
 - Frontend: generic record UI (`RecordForm`, record view, list) built from `src/lib/tools/tom-katalog/definition.ts` (56 fields in 11 sections); an example entry (“Beispiel laden”); the SDM cube (`SdmCube.svelte`, `Cube3D.svelte`, CSS 3D, keyboard operable); print view.
 - Backend: records via `/api/records` in Postgres (Drizzle), per organisation, with history; in the static preview in browser storage; deadlines via `/api/deadlines`, shown under Fristen and in reports.
+- AI: with a model on the server through `/api/ai/lesen`, otherwise from the browser with Ollama on the user's own computer, part by part (`_shared/local-reading.ts`, `_shared/ollama.ts`); the measures and what a sentence has to mention are in `reading.ts`.
 - Business rules: `engine.ts` rates each entry (verdict, reasons, citations) and derives the deadlines; `cube.ts` folds the ratings into the cube (the worse status wins) and `focus.ts` ranks what to fix first. Gaps rated in the cube are points to consider, never defects under Art. 32: they are the entry's own judgement.
 
 **Legal basis.** DSGVO Art. 32, DSK Standard-Datenschutzmodell V3.1, D2.1–D2.6.

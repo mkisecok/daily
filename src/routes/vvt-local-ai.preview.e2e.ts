@@ -66,7 +66,7 @@ test('a running reading can be cancelled', async ({ page }) => {
 	await expect(page.getByRole('button', { name: 'Eingefügten Text auslesen' })).toBeEnabled();
 });
 
-test('only the record of processing activities offers the local reading', async ({ page }) => {
+test('a tool without a local reading offers none', async ({ page }) => {
 	await page.goto('werkzeuge/tom-pruefung/eintraege?neu=1');
 	await expect(page.locator('#field-auftragnehmer')).toBeVisible();
 	await expect(page.locator('.assist')).toHaveCount(0);
