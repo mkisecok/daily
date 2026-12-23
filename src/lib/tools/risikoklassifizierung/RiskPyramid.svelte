@@ -1,6 +1,6 @@
 <!--
 	@component
-	The four tiers of the AI Act as a pyramid with the system's tier picked
+	The four tiers of the AI Act as a stepped pyramid with the system's tier picked
 	out, from the result's outcome code. Systems outside the AI Act (not an AI
 	system, out of scope) light no tier.
 -->
@@ -30,37 +30,19 @@
 	};
 
 	const tier = $derived(result.outcome ? OUTCOME_TIER[result.outcome] : undefined);
-
-	const ROW = 78;
-	const MID = 220;
-	/** a trapezoid per tier, widening downwards */
-	const half = (row: number) => (90 + row * 85) / 2;
-	const shape = (index: number) => {
-		const top = index * ROW + 6;
-		const bottom = (index + 1) * ROW;
-		return `M${MID - half(index)},${top} L${MID + half(index)},${top} L${MID + half(index + 1)},${bottom} L${MID - half(index + 1)},${bottom} Z`;
-	};
-	const label = $derived(
-		tier ? `${m.aiact_title()}: ${TIERS.find((t) => t.id === tier)!.label()}` : m.aiact_outside()
-	);
 </script>
 
 <section class="pyramid card" aria-label={m.aiact_title()}>
 	<h2><Icon name="stack-2" size={18} />{m.aiact_title()}</h2>
-	<svg viewBox="0 0 540 320" role="img" aria-label={label}>
-		{#each TIERS as item, index (item.id)}
-			<g class="tier" data-tier={item.id} data-active={item.id === tier ? '' : undefined}>
-				<path d={shape(index)} />
-				<text class="name" x={MID} y={index * ROW + 40}>{item.label()}</text>
-				<text class="basis" x={MID} y={index * ROW + 60}>{item.basis()}</text>
-				{#if item.id === tier}
-					<text class="yours" x={MID + half(index + 0.5) + 12} y={index * ROW + 46}
-						>◀ {m.aiact_yours()}</text
-					>
-				{/if}
-			</g>
+	<ol>
+		{#each TIERS as item (item.id)}
+			<li data-tier={item.id} aria-current={item.id === tier ? 'true' : undefined}>
+				<span class="name">{item.label()}</span>
+				<span class="basis">{item.basis()}</span>
+				{#if item.id === tier}<span class="yours">{m.aiact_yours()}</span>{/if}
+			</li>
 		{/each}
-	</svg>
+	</ol>
 	{#if !tier}<p class="outside">{m.aiact_outside()}</p>{/if}
 </section>
 
@@ -76,88 +58,83 @@
 			font-size: 17px;
 
 			& :global(svg) {
-				color: var(--primary);
+				color: var(--ink3);
 			}
 		}
 
-		& svg {
-			display: block;
-			width: 100%;
+		& ol {
+			display: grid;
+			gap: 0.375rem;
+			justify-items: center;
 			max-width: 30rem;
+			padding: 0;
 			margin-inline: auto;
-			font-family: var(--sans);
+			list-style: none;
 		}
 	}
 
-	/* every tier faint; the system's tier solid, outlined and named */
-	.tier {
-		--fill: var(--risk-low);
-		--on-fill: #fff;
+	/* a step per tier, wider downwards; the system's tier stronger and outlined */
+	li {
+		--tone: var(--risk-low);
+
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: center;
+		gap: 0.1rem 0.6rem;
+		width: 100%;
+		padding: 0.7rem 0.75rem;
+		color: var(--ink2);
+		text-align: center;
+		background: color-mix(in srgb, var(--tone) 14%, var(--sheet));
+		border-radius: var(--radius-card);
 
 		&[data-tier='verboten'] {
-			--fill: var(--risk-high);
+			--tone: var(--risk-high);
+
+			width: 60%;
 		}
 
 		&[data-tier='hoch'] {
-			--fill: var(--area-audit);
+			--tone: var(--area-audit);
+
+			width: 72%;
 		}
 
 		&[data-tier='transparenz'] {
-			--fill: var(--risk-mid);
-			--on-fill: #1c1b19;
+			--tone: var(--risk-mid);
+
+			width: 86%;
 		}
 
-		& path {
-			fill: var(--fill);
-			opacity: 0.25;
-		}
-
-		& text {
-			text-anchor: middle;
-			fill: var(--ink);
-		}
-
-		& .name {
-			font-size: 15px;
-			font-weight: 700;
-		}
-
-		& .basis {
-			font-size: 12px;
-			fill: var(--ink2);
-		}
-
-		& .yours {
-			font-size: 13px;
-			font-weight: 700;
-			text-anchor: start;
-		}
-
-		&[data-active] {
-			& path {
-				opacity: 1;
-				stroke: var(--ink);
-				stroke-width: 3;
-			}
-
-			& .name,
-			& .basis {
-				fill: var(--on-fill);
-			}
-
-			& .name {
-				font-size: 17px;
-			}
+		&[aria-current] {
+			color: var(--ink);
+			background: color-mix(in srgb, var(--tone) 32%, var(--sheet));
+			box-shadow: inset 0 0 0 2px var(--tone);
+			print-color-adjust: exact;
 		}
 	}
 
-	/* the dark theme's tier colours are light; their text turns dark */
-	:global(html[data-theme='dark']) .tier {
-		--on-fill: #0e1014;
+	.name {
+		font-size: 15px;
+		font-weight: 650;
+	}
+
+	.basis {
+		font-size: 13px;
+	}
+
+	.yours {
+		padding: 0.05rem 0.55rem;
+		font-size: 12px;
+		font-weight: 600;
+		color: var(--ink);
+		background: var(--sheet);
+		border-radius: 999px;
 	}
 
 	.outside {
-		margin-top: 0.5rem;
+		margin-top: 0.75rem;
 		font-size: 14px;
 		color: var(--ink2);
 		text-align: center;
