@@ -132,6 +132,23 @@ describe('searchWithLocalAi', () => {
 		expect(await never.result).toBe(1);
 	});
 
+	it('keeps what one half gave when the other cannot be read', async () => {
+		const filler = 'Ein Satz ohne Namen. '.repeat(10);
+		const text = `Lohse kommt. ${filler}\n\nEs folgt der Rest. ${filler}Auch Harms kommt.`;
+		const answerHalf = (name: string) => async (_: unknown, init?: RequestInit) => {
+			const piece: string = JSON.parse(String(init?.body)).messages[1].content;
+			const isHalf = piece.length < text.length / 1.5;
+			return isHalf && piece.includes(name)
+				? reply([{ value: name, type: 'NAME' }])
+				: new Response('{}');
+		};
+		for (const name of ['Lohse', 'Harms']) {
+			const { result, marks } = run(text, answerHalf(name));
+			expect(await result).toBe(1);
+			expect([...marks.keys()]).toEqual([name]);
+		}
+	});
+
 	it('stops when it is cancelled', async () => {
 		const controller = new AbortController();
 		const { result } = run(

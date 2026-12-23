@@ -4,7 +4,8 @@
 	computer, for what no rule knows: names without a title, companies, and
 	sensitive details. What it finds goes into `marks` piece by piece, so the
 	page marks it while the search goes on; the user checks it like any other
-	finding. When Ollama does not answer, the set-up steps open.
+	finding. A new search keeps the earlier marks until it has read the whole
+	text. When Ollama does not answer, the set-up steps open.
 -->
 <script lang="ts">
 	import { onDestroy } from 'svelte';
@@ -44,9 +45,14 @@
 			return marks.size === 0 ? m.anon_ai_none() : m.anon_ai_done({ count: String(marks.size) });
 		}
 		if (phase.kind === 'error') {
-			if (phase.reason === 'offline') return m.anon_ai_offline();
+			if (phase.reason === 'offline') {
+				return marks.size === 0 ? m.anon_ai_offline() : m.local_ai_offline();
+			}
 			if (phase.reason === 'browser') return m.local_ai_browser();
-			if (phase.reason === 'model') return m.anon_ai_model({ model: LOCAL_MODEL });
+			if (phase.reason === 'model') {
+				const model = { model: LOCAL_MODEL };
+				return marks.size === 0 ? m.anon_ai_model(model) : m.local_ai_model(model);
+			}
 			return m.anon_ai_failed();
 		}
 		return '';
@@ -58,16 +64,23 @@
 		const own = new AbortController();
 		controller = own;
 		const searched = text;
-		marks.clear();
+		const fresh: string[] = [];
 		phase = { kind: 'busy', done: 0, total: 1 };
 		try {
 			const unread = await searchWithLocalAi(searched, {
 				signal: own.signal,
 				onprogress: (done, total) => (phase = { kind: 'busy', done, total }),
 				onmarks: (found) => {
-					for (const [value, type] of found) if (!marks.has(value)) marks.set(value, type);
+					for (const [value, type] of found) {
+						if (fresh.includes(value)) continue;
+						fresh.push(value);
+						marks.set(value, type);
+					}
 				}
 			});
+			if (unread === 0 && searched === text) {
+				for (const value of [...marks.keys()]) if (!fresh.includes(value)) marks.delete(value);
+			}
 			phase = { kind: 'done', searched, unread };
 		} catch (error) {
 			if (own.signal.aborted) return;

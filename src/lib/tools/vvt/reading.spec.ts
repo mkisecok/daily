@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { fieldById } from '../../records/validate.js';
 import { toSuggestions } from '../_shared/local-reading.js';
+import { questionsFor } from '../_shared/reading.js';
+import { buildRun, detect } from '../pseudonymisierer/detect.js';
+import { DEFAULT_OFF, RULE_KEYS } from '../pseudonymisierer/rules.js';
 import { definition } from './definition.js';
 import { isSupported, POINTS, suggestionsFrom } from './reading.js';
 
@@ -18,6 +21,14 @@ describe('reading a description of a processing activity', () => {
 				expect(values.length).toBeGreaterThan(0);
 			}
 		}
+	});
+
+	it('has questions that reach the model on the server without placeholders', () => {
+		const questions = questionsFor(POINTS);
+		const rules = new Set(RULE_KEYS.filter((key) => !DEFAULT_OFF.has(key)));
+		expect(buildRun(questions, detect(questions, rules, new Map(), new Set())).text).toBe(
+			questions
+		);
 	});
 
 	it('never asks for what is a legal judgement', () => {

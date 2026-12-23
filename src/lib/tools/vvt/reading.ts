@@ -45,7 +45,7 @@ export const POINTS: Point[] = [
 	list(
 		'datenkategorien',
 		'Alle Arten von Daten, die der Text nennt.',
-		' Name, Geburtsdatum, Personalnummer = stammdaten; Anschrift, E-Mail, Telefon = kontakt, nur wenn der Text eines davon nennt; Gehalt, Vertragsnummer = vertrag; E-Mails, Chats, Gespräche = kommunikation; Gesundheit, Behinderung, Krankenkasse, Religion, Kirchensteuer = art9; Fotos, Video, Tonaufnahmen = bild.'
+		' Name, Geburtsdatum, Personalnummer = stammdaten; Anschrift, E-Mail, Telefon = kontakt, nur wenn der Text eines davon nennt; Gehalt, Vertragsnummer = vertrag; E-Mails, Chats, Gespräche = kommunikation; Gesundheit, Behinderung, Religion, Kirchensteuer, Krankenkasse = art9; Fotos, Video, Tonaufnahmen = bild.'
 	),
 	text('datenkategorien_details', 'Die einzelnen Daten, wie der Text sie aufzählt.'),
 	list(

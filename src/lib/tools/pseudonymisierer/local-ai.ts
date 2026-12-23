@@ -158,23 +158,27 @@ async function ask(
 	return parseAnswers(content);
 }
 
-/** asks again in halves when a piece gives no usable answer; null when that fails too */
+/** what the model read in a piece; `complete` is false when a stretch of it stayed unread */
+type PieceReading = { answers: Answer[]; complete: boolean };
+
+/** asks again in halves when a piece gives no usable answer; a half that fails too costs only itself */
 async function read(
 	piece: string,
 	question: (typeof QUESTIONS)[number],
 	fetchFn: typeof fetch,
 	signal: AbortSignal
-): Promise<Answer[] | null> {
+): Promise<PieceReading> {
 	const whole = await ask(piece, question, fetchFn, signal);
-	if (whole || piece.length < 200) return whole;
+	if (whole || piece.length < 200) return { answers: whole ?? [], complete: whole !== null };
 
 	const answers: Answer[] = [];
+	let complete = true;
 	for (const half of pagesOf(piece, Math.ceil(piece.length / 2))) {
 		const part = await ask(piece.slice(half.start, half.end), question, fetchFn, signal);
-		if (!part) return null;
-		answers.push(...part);
+		if (part) answers.push(...part);
+		else complete = false;
 	}
-	return answers;
+	return { answers, complete };
 }
 
 /** the text in pieces the model can read at once, cut at pages, then at paragraphs and sentences */
@@ -212,9 +216,9 @@ export async function searchWithLocalAi(
 		onprogress(index, pieces.length);
 		let complete = true;
 		for (const question of QUESTIONS) {
-			const answers = await read(piece, question, fetchFn, signal);
-			if (answers) onmarks(toMarks(piece, answers));
-			else complete = false;
+			const reading = await read(piece, question, fetchFn, signal);
+			onmarks(toMarks(piece, reading.answers));
+			if (!reading.complete) complete = false;
 		}
 		if (!complete) unread++;
 	}

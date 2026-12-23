@@ -129,6 +129,13 @@
 
 	onDestroy(() => controller?.abort());
 
+	/** starts a reading that `cancel` or leaving the form stops, also while its file is opened */
+	function begin(): AbortSignal {
+		controller?.abort();
+		controller = new AbortController();
+		return controller.signal;
+	}
+
 	function errorText(code: unknown) {
 		switch (code) {
 			case 'empty':
@@ -152,22 +159,25 @@
 		input.value = '';
 		if (!file) return;
 		const name = file.name;
+		const signal = begin();
 		phase = { kind: 'busy', text: m.doc_ai_reading({ name }) };
 		let document: string;
 		try {
 			// pdf.js is large; it loads only when a document is read
 			const { extract } = await import('#lib/tools/pseudonymisierer/ingest/index.js');
 			const result = await extract(file);
+			if (signal.aborted) return;
 			if (result.needsOcr) {
 				phase = { kind: 'error', text: m.doc_ai_err_scan({ name }) };
 				return;
 			}
 			document = result.text;
 		} catch {
+			if (signal.aborted) return;
 			phase = { kind: 'error', text: m.doc_ai_err_file({ name }) };
 			return;
 		}
-		await ask(document, name, true);
+		await ask(document, name, signal, true);
 	}
 
 	/** parts of a long checklist asked at once; the rest wait their turn */
@@ -201,9 +211,7 @@
 	}
 
 	/** reads the document against every part of the checklist and joins the suggestions */
-	async function ask(document: string, name: string, file = false) {
-		const own = new AbortController();
-		controller = own;
+	async function ask(document: string, name: string, signal: AbortSignal, file = false) {
 		const { length } = document.trim();
 		if (local && (length < reading.minChars || length > reading.maxChars)) {
 			phase = { kind: 'error', text: errorText(length < reading.minChars ? 'empty' : 'too-long') };
@@ -212,7 +220,7 @@
 		/** the server reads the whole document once per variant, the local model part by part */
 		const asks = local
 			? (reading.local?.partsOf?.(document) ?? [document.trim()]).map(
-					(part) => () => askPartLocally(part, own.signal)
+					(part) => () => askPartLocally(part, signal)
 				)
 			: (reading.variantsOf?.(data) ?? [undefined]).map(
 					(variant) => () => askPart(document, variant)
@@ -228,7 +236,7 @@
 			while (next < total) {
 				const index = next++;
 				const answer = await asks[index]();
-				if (own.signal.aborted) return;
+				if (signal.aborted) return;
 				answers[index] = answer;
 				// without Ollama the other parts would fail the same way
 				if (!answer.ok && answer.error) next = total;
@@ -237,7 +245,7 @@
 			}
 		}
 		await Promise.all(Array.from({ length: Math.min(local ? 1 : AT_ONCE, total) }, worker));
-		if (own.signal.aborted) return;
+		if (signal.aborted) return;
 		const read = answers.filter((a): a is Extract<Answer, { ok: true }> => a.ok);
 		if (read.length === 0) {
 			const failed = answers.find((a) => !a.ok);
@@ -408,7 +416,7 @@
 					<button
 						type="button"
 						class="button quiet"
-						onclick={() => ask(pasted, m.ki_ai_pasted_name())}
+						onclick={() => ask(pasted, m.ki_ai_pasted_name(), begin())}
 						disabled={phase.kind === 'busy' || pasted.trim() === ''}
 					>
 						{m.ki_ai_read_paste()}
