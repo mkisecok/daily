@@ -18,6 +18,7 @@
 	import type { RecordView } from '../../records/types.js';
 	import Advice from '../_shared/Advice.svelte';
 	import type { AdviceStep } from '../_shared/advice.js';
+	import LocalAiSetup from '../_shared/LocalAiSetup.svelte';
 	import { askOllama, LOCAL_MODEL, LocalAiError } from '../_shared/ollama.js';
 	import { text } from '../i18n.js';
 	import { riskPrompt, type Question } from './ask.js';
@@ -67,10 +68,13 @@
 
 	let chosen = $state<Set<string>>(new Set());
 	let pathNone = $state(false);
+	/** the measures the AI recommends */
+	let advised = $state<AdviceStep[]>([]);
 	$effect.pre(() => {
 		void startKey;
 		chosen = new Set(untrack(() => inPlace));
 		pathNone = false;
+		advised = [];
 	});
 
 	const result = $derived(simulate(risk.initial, treatments, chosen));
@@ -158,14 +162,13 @@
 	/** where the risk lands with all measures the AI recommends on top of the ticked ones */
 	const ratingWith = (steps: AdviceStep[]) =>
 		simulate(risk.initial, treatments, new Set([...chosen, ...steps.map(({ key }) => key)]));
-	let advised = $state<AdviceStep[]>([]);
 	$effect.pre(() => {
 		onadvise?.(advised.length > 0 ? ratingWith(advised) : null);
 	});
 
 	type Answer =
 		| { kind: 'busy'; text: string }
-		| { kind: 'error'; text: string }
+		| { kind: 'error'; text: string; setup: boolean }
 		| { kind: 'done'; text: string };
 	let answer = $state<Answer | null>(null);
 	let own = $state('');
@@ -206,10 +209,11 @@
 			if (signal.aborted) return;
 			answer = reply?.trim()
 				? { kind: 'done', text: reply.trim() }
-				: { kind: 'error', text: m.dsfa_bench_ai_failed() };
+				: { kind: 'error', text: m.dsfa_bench_ai_failed(), setup: false };
 		} catch (cause) {
 			if (signal.aborted) return;
-			answer = { kind: 'error', text: failure(cause) };
+			const setup = cause instanceof LocalAiError && cause.reason !== 'browser';
+			answer = { kind: 'error', text: failure(cause), setup };
 		}
 	}
 
@@ -218,7 +222,7 @@
 		if (cause.reason === 'model') return m.local_ai_model({ model: LOCAL_MODEL });
 		if (cause.reason === 'browser') return m.local_ai_browser();
 
-		return m.dsfa_bench_ai_offline();
+		return m.local_ai_offline();
 	}
 </script>
 
@@ -243,41 +247,44 @@
 		</div>
 	</header>
 
-	<Advice
-		tool="dsfa"
-		topic={risk.id}
-		data={record.data}
-		inPlace={[...inPlace]}
-		{ai}
-		auto
-		onadvice={(steps) => (advised = steps)}
-		bind:selected={() => [...chosen], (keys) => pick(keys)}
-	>
-		{#snippet tag(step)}
-			{@const effect = effectOf(step)}
-			{#if effect}
-				<span class="effect" class:severity={effect.axis === 's'}>{effectLabel(effect)}</span>
-			{/if}
-		{/snippet}
-		{#snippet actions({ all })}
-			{@const reached = ratingWith(all)}
-			{@const level = riskLevel(reached.likelihood, reached.severity)}
-			<p class="reach">
-				{m.dsfa_bench_ai_reach({ count: all.length })}
-				<span class="level" data-level={level}>{LEVEL[level]()}</span>
-				<small>{step(reached.likelihood)} · {step(reached.severity)}</small>
-				{#if all.some(({ key }) => !chosen.has(key))}
-					<button
-						type="button"
-						class="link"
-						onclick={() => pick([...chosen, ...all.map(({ key }) => key)])}
-					>
-						{m.dsfa_bench_ai_take()}
-					</button>
+	<!-- asked anew once the linked TOM entry says what is in place -->
+	{#key startKey}
+		<Advice
+			tool="dsfa"
+			topic={risk.id}
+			data={record.data}
+			inPlace={[...inPlace]}
+			{ai}
+			auto
+			onadvice={(steps) => (advised = steps)}
+			bind:selected={() => [...chosen], (keys) => pick(keys)}
+		>
+			{#snippet tag(step)}
+				{@const effect = effectOf(step)}
+				{#if effect}
+					<span class="effect" class:severity={effect.axis === 's'}>{effectLabel(effect)}</span>
 				{/if}
-			</p>
-		{/snippet}
-	</Advice>
+			{/snippet}
+			{#snippet actions({ all })}
+				{@const reached = ratingWith(all)}
+				{@const level = riskLevel(reached.likelihood, reached.severity)}
+				<p class="reach">
+					{m.dsfa_bench_ai_reach({ count: all.length })}
+					<span class="level" data-level={level}>{LEVEL[level]()}</span>
+					<small>{step(reached.likelihood)} · {step(reached.severity)}</small>
+					{#if all.some(({ key }) => !chosen.has(key))}
+						<button
+							type="button"
+							class="link"
+							onclick={() => pick([...chosen, ...all.map(({ key }) => key)])}
+						>
+							{m.dsfa_bench_ai_take()}
+						</button>
+					{/if}
+				</p>
+			{/snippet}
+		</Advice>
+	{/key}
 
 	<div class="label">
 		<h4 id="{uid}-measures">{m.dsfa_bench_measures()}</h4>
@@ -371,6 +378,7 @@
 		<div aria-live="polite">
 			{#if answer?.kind === 'error'}
 				<p class="answer alert" role="alert">{answer.text}</p>
+				{#if answer.setup}<LocalAiSetup open />{/if}
 			{:else if answer?.text}
 				<div class="answer">
 					<p class="reply">{answer.text}</p>

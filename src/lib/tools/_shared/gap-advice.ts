@@ -3,7 +3,7 @@ import { formatValue } from '../../records/format.js';
 import type { RecordData, RecordToolDefinition } from '../../records/types.js';
 import { fieldById, isEmpty } from '../../records/validate.js';
 import type { Localized } from '../types.js';
-import type { AdviceStep, AdviceTopic, Locale } from './advice.js';
+import { shortFact, type AdviceStep, type AdviceTopic, type Locale } from './advice.js';
 
 /** the one topic of a checklist: all its gaps together */
 export const GAPS = 'luecken';
@@ -28,11 +28,16 @@ export function gapsTopic(
 		intro,
 		points,
 		facts
-	}: { intro: string; points: { id: string; label: Localized }[]; facts: string[] },
+	}: {
+		intro: string;
+		/** `status` where the point is no checklist answer */
+		points: { id: string; label: Localized; status?: CheckStatus }[];
+		facts: string[];
+	},
 	locale: Locale
 ): AdviceTopic | null {
 	const gaps = points
-		.map((point) => ({ ...point, status: checkStatus(data[point.id]) }))
+		.map((point) => ({ ...point, status: point.status ?? checkStatus(data[point.id]) }))
 		.filter(({ status }) => gap(status))
 		.toSorted((a, b) => Number(a.status !== 'nein') - Number(b.status !== 'nein'))
 		.slice(0, MAX_GAPS);
@@ -41,12 +46,12 @@ export function gapsTopic(
 	const described = facts.flatMap((id) => {
 		const field = fieldById(definition, id);
 		return field && !isEmpty(data[id])
-			? [`${field.label[locale]}: ${formatValue(field, data[id], locale)}`]
+			? [`${field.label[locale]}: ${shortFact(formatValue(field, data[id], locale))}`]
 			: [];
 	});
 	const notes = gaps.flatMap(({ id }) => {
 		const note = data[noteId(id)];
-		return typeof note === 'string' && note.trim() ? [`Notiz zu ${id}: ${note.trim()}`] : [];
+		return typeof note === 'string' && note.trim() ? [`Notiz zu ${id}: ${shortFact(note)}`] : [];
 	});
 	return {
 		intro,
@@ -59,19 +64,27 @@ export function gapsTopic(
 	};
 }
 
+/** the entry's own notes, for a point without a note of its own */
+const NOTES = 'notizen';
+
 /** the first steps in the notes of their points, after what is noted there */
 export function noteSteps(
+	definition: RecordToolDefinition,
 	data: RecordData,
 	steps: AdviceStep[],
 	locale: Locale
 ): Record<string, string> {
 	const lead = locale === 'en' ? 'Next step' : 'Nächster Schritt';
-	return Object.fromEntries(
-		steps.map(({ key, how, why }) => {
-			const id = noteId(key);
-			const before = typeof data[id] === 'string' ? data[id].trim() : '';
-			const line = `${lead}: ${how || why}`;
-			return [id, before.includes(line) ? before : [before, line].filter(Boolean).join(' · ')];
-		})
-	);
+	const change: Record<string, string> = {};
+	for (const { key, label, how, why } of steps) {
+		const own = !!fieldById(definition, noteId(key));
+		const id = own ? noteId(key) : NOTES;
+		const stored = data[id];
+		const before = change[id] ?? (typeof stored === 'string' ? stored.trim() : '');
+		const line = `${own ? '' : `${label} – `}${lead}: ${how || why}`;
+		change[id] = before.includes(line)
+			? before
+			: [before, line].filter(Boolean).join(own ? ' · ' : '\n');
+	}
+	return change;
 }

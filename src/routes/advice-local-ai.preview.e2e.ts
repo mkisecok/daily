@@ -98,11 +98,45 @@ test('a contract with gaps takes the first step into the note of its clause', as
 	await saveExample(page, 'avv-pruefung');
 	await ask(page, GAPS);
 	await advice(page).getByRole('checkbox').check();
-	await page.getByRole('button', { name: 'In „Notizen der Punkte“ übernehmen' }).click();
+	await page.getByRole('button', { name: 'In „Notizen“ übernehmen' }).click();
 	// the history shows what was added to the note
 	await expect(page.getByRole('insertion')).toContainText(
 		'· Nächster Schritt: Verlangen Sie eine Liste.'
 	);
+});
+
+test('advice on one contract does not follow to the next', async ({ page }) => {
+	await answerWith(page, ['lit_d', 'Verlangen Sie eine Liste.']);
+	await saveExample(page, 'avv-pruefung');
+	const first = page.url();
+	await saveExample(page, 'avv-pruefung');
+	await ask(page, GAPS);
+	await advice(page).getByRole('checkbox').check();
+
+	// a link within the page, so the app changes the entry without loading anew
+	await page.evaluate((href) => {
+		const link = Object.assign(document.createElement('a'), {
+			href,
+			textContent: 'Anderer Vertrag'
+		});
+		document.querySelector('main')!.prepend(link);
+	}, first);
+	await page.getByRole('link', { name: 'Anderer Vertrag' }).click();
+	await page.waitForURL(first);
+	// the same gaps bring the same answer, with nothing ticked yet
+	await expect(advice(page).getByRole('checkbox')).not.toBeChecked();
+});
+
+test('a question about a risk shows how to set Ollama up', async ({ page }) => {
+	await page.route(OLLAMA, (route) => route.abort('connectionrefused'));
+	await saveExample(page, 'dsfa');
+	await page
+		.getByRole('button', { name: /^Risiko 5/ })
+		.first()
+		.click();
+	await page.getByRole('button', { name: 'Warum ist es so eingestuft?' }).click();
+	await expect(page.locator('.ai').getByRole('alert')).toContainText('Ollama antwortet nicht.');
+	await expect(page.locator('.ai').getByText('ollama pull')).toBeVisible();
 });
 
 test('without Ollama the panel says how to set it up', async ({ page }) => {

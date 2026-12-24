@@ -29,6 +29,7 @@
 		type Mode,
 		type Pos
 	} from './cube.js';
+	import { cellTopic, cellTopicId } from './advice.js';
 	import Cube3D from './Cube3D.svelte';
 	import { priorities, progress } from './focus.js';
 
@@ -81,6 +82,10 @@
 		const y = EBENEN.findIndex(({ id }) => id === level);
 		open(behind(range(cube.columns.length).map((x) => ({ x, y, z }))), 'goal');
 	}
+
+	/** nothing is left to recommend once every typical measure of the goal is in place */
+	const hasAdvice = (goal: string, level: string) =>
+		cellTopic(record.data, cellTopicId(goal, level), 'de') !== null;
 
 	const total = VORGAENGE.length * EBENEN.length * ZIELE.length;
 	const relevant = $derived(total - cube.counts.entfaellt);
@@ -179,12 +184,14 @@
 									>
 								{/each}
 								<span class="links no-print">
-									<button
-										type="button"
-										class="link"
-										onclick={() => openWeak(item.goal, item.levels[0]!.level)}
-										><Icon name="sparkles" size={14} />{m.sdm_focus_advice()}</button
-									>
+									{#if hasAdvice(item.goal, item.levels[0]!.level)}
+										<button
+											type="button"
+											class="link"
+											onclick={() => openWeak(item.goal, item.levels[0]!.level)}
+											><Icon name="sparkles" size={14} />{m.sdm_focus_advice()}</button
+										>
+									{/if}
 									{#if href}<a class="edit" {href}>{m.sdm3d_edit()}</a>{/if}
 								</span>
 							</div>

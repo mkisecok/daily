@@ -1,6 +1,7 @@
 import { formatValue } from '../../records/format.js';
 import type { RecordData } from '../../records/types.js';
 import { fieldById } from '../../records/validate.js';
+import { shortFact } from '../_shared/advice.js';
 import { definition, riskLevel, RISKS } from './definition.js';
 
 export type Question = 'warum' | 'frei';
@@ -50,7 +51,7 @@ export function riskFacts(data: RecordData, riskId: string, locale: 'de' | 'en')
 	const lines = ids.flatMap((id) => {
 		const field = fieldById(definition, id);
 		if (!field || !filled(data[id])) return [];
-		return [`${field.label[locale]}: ${formatValue(field, data[id], locale)}`];
+		return [`${field.label[locale]}: ${shortFact(formatValue(field, data[id], locale))}`];
 	});
 	const w = Number(data[`${riskId}_w`]);
 	const s = Number(data[`${riskId}_s`]);

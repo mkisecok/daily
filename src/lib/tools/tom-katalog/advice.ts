@@ -1,5 +1,5 @@
 import type { RecordData } from '../../records/types.js';
-import type { AdviceStep, AdviceTopic, Locale } from '../_shared/advice.js';
+import { shortFact, type AdviceStep, type AdviceTopic, type Locale } from '../_shared/advice.js';
 import { EBENEN, LEVEL_STATUS, REQUIREMENTS, VORGAENGE } from './cube.js';
 import { definition, GOALS } from './definition.js';
 
@@ -50,10 +50,10 @@ export function cellTopic(data: RecordData, id: string, locale: Locale): AdviceT
 		need?.type === 'select'
 			? need.options.find(({ value }) => value === data.schutzbedarf)?.label[locale]
 			: undefined;
-	const facts: [string, string | undefined][] = [
+	const facts: [string, string][] = [
 		['System', written(data.system)],
 		['Beschreibung', written(data.beschreibung)],
-		['Schutzbedarf', needLabel],
+		['Schutzbedarf', needLabel ?? ''],
 		['Gewährleistungsziel', goal.title[locale]],
 		['Ebene', `${EBENEN[index].title[locale]}, ${status?.label[locale] ?? 'offen'}`],
 		['Diese Ebene verlangt', REQUIREMENTS[goal.id][index][locale]],
@@ -66,7 +66,7 @@ export function cellTopic(data: RecordData, id: string, locale: Locale): AdviceT
 		intro: INTRO,
 		facts: facts
 			.filter(([, value]) => value)
-			.map(([label, value]) => `${label}: ${value}`)
+			.map(([label, value]) => `${label}: ${shortFact(value)}`)
 			.join('\n'),
 		options: open.map(({ value, label }) => ({ key: value, label: label[locale] }))
 	};
