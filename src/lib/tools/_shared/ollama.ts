@@ -44,14 +44,17 @@ export type OllamaRequest = {
 	fetchFn?: typeof fetch;
 };
 
-type Chunk = { message?: { content?: unknown } } | null;
+type Chunk = { message?: { content?: unknown }; error?: unknown } | null;
 
 const contentOf = (chunk: Chunk) => {
 	const content = chunk?.message?.content;
 	return typeof content === 'string' ? content : null;
 };
 
-/** joins the answer Ollama streams as one JSON object per line */
+/**
+ * joins the answer Ollama streams as one JSON object per line; null when the
+ * model breaks off, which it reports in a line of its own
+ */
 async function readStream(
 	body: ReadableStream<Uint8Array>,
 	onPartial: (answer: string) => void
@@ -65,7 +68,9 @@ async function readStream(
 		const lines = (rest + decoder.decode(value, { stream: !done })).split('\n');
 		rest = done ? '' : lines.pop()!;
 		for (const line of lines.filter((part) => part.trim())) {
-			answer += contentOf(JSON.parse(line) as Chunk) ?? '';
+			const chunk = JSON.parse(line) as Chunk;
+			if (chunk?.error) return null;
+			answer += contentOf(chunk) ?? '';
 		}
 		if (done) return answer || null;
 

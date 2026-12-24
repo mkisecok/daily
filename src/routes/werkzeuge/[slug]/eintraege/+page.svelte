@@ -686,7 +686,9 @@
 			{/if}
 
 			{#if Panel && !detail.record.archivedAt}
-				<Panel record={detail.record} ai={data.aiDrafts} />
+				{#key detail.record.id}
+					<Panel record={detail.record} ai={data.aiDrafts} />
+				{/key}
 			{/if}
 
 			<div class="no-print">

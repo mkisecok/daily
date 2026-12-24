@@ -50,6 +50,21 @@ describe('askOllama', () => {
 		);
 	});
 
+	it('gives nothing when the model breaks off midway', async () => {
+		const lines =
+			'{"message":{"content":"Die Schwere ist hoch, weil"}}\n{"error":"runner stopped"}\n';
+		const answer = await askOllama({
+			system: 's',
+			input: 'i',
+			contextTokens: 4096,
+			answerTokens: 100,
+			signal: new AbortController().signal,
+			onPartial: () => {},
+			fetchFn: async () => new Response(lines)
+		});
+		expect(answer).toBeNull();
+	});
+
 	it('hands over the answer as it is written, whatever the network cuts in two', async () => {
 		const lines = ['Für', ' die', ' Prüfung'].map(
 			(content) => `${JSON.stringify({ message: { content } })}\n`

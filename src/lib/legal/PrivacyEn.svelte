@@ -20,7 +20,9 @@
 			'Hetzner as host',
 			...(operator.mailProvider ? [`${operator.mailProvider.name} for sending emails`] : []),
 			...(operator.aiProvider
-				? [`${operator.aiProvider.name} (${operator.aiProvider.seat}) for AI drafts`]
+				? [
+						`${operator.aiProvider.name} (${operator.aiProvider.seat}) for AI drafts and recommendations`
+					]
 				: [])
 		])
 	);
@@ -223,8 +225,9 @@
 	</p>
 	{#if operator.aiProvider}
 		<p>
-			AI drafts are switched off until an owner of an organisation switches them on under “Client
-			organisations”. Our server then sends the text you request a draft for to the AI model of
+			AI drafts and recommendations are switched off until an owner of an organisation switches them
+			on under “Client organisations”. Our server then sends the text you request a draft for, or
+			the details of the entry you request measures, next steps or an answer for, to the AI model of
 			{operator.aiProvider.name} ({operator.aiProvider.region}). Before that we replace names,
 			addresses, identifiers and special categories under Art. 9 GDPR with placeholders. We log only
 			the time, purpose, model and text length, not the text. The provider may not use the data for

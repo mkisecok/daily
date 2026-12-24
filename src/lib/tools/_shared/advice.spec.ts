@@ -4,6 +4,7 @@ import {
 	adviceSchema,
 	closeJson,
 	readAdvice,
+	shortFact,
 	withoutInventedPeriods,
 	type AdviceTopic
 } from './advice.js';
@@ -24,6 +25,13 @@ describe('the prompt', () => {
 		const { input } = advicePrompt(topic, 'de');
 		expect(input).toContain('mfa = Mehr-Faktor-Authentisierung\n');
 		expect(input).toContain('301.3 = Wird pseudonymisiert? (nicht erfüllt)');
+	});
+
+	it('shortens what would not fit the local model', () => {
+		expect(shortFact(` ${'x'.repeat(5000)}`)).toHaveLength(700);
+		const { input } = advicePrompt({ ...topic, facts: 'x'.repeat(50_000) }, 'de');
+		expect(input.length).toBeLessThan(8000);
+		expect(input).toContain('mfa = ');
 	});
 
 	it('lets the model name only measures on offer', () => {
@@ -59,6 +67,25 @@ describe('readAdvice', () => {
 		expect(readAdvice(reply(), topic)).toBeNull();
 		expect(readAdvice('Gern! Hier sind', topic)).toBeNull();
 		expect(readAdvice('null', topic)).toBeNull();
+	});
+
+	it('finds the answer between other words, with a line break inside', () => {
+		const json =
+			'{"lage": "Gilt für\nHauptstr. 1.", "empfehlungen": [{"massnahme": "mfa", "warum": "Hilft."}]}';
+		const advice = readAdvice(
+			`Hier ist die Antwort:\n\`\`\`json\n${json}\n\`\`\`\nViel Erfolg!`,
+			topic
+		);
+		expect(advice?.summary).toBe('Gilt für Hauptstr. 1.');
+		expect(advice?.steps).toHaveLength(1);
+	});
+
+	it('keeps a period that a point on the list names', () => {
+		const review = { ...topic, options: [{ key: 'r', label: 'Rechte alle 12 Monate geprüft?' }] };
+		const how = 'Prüfen Sie die Rechte mindestens alle 12 Monate.';
+		expect(
+			readAdvice(reply({ massnahme: 'r', warum: how, schritt: how }), review)?.steps[0].how
+		).toBe(how);
 	});
 
 	it('reads an answer still being written at every length', () => {

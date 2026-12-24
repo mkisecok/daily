@@ -1,5 +1,5 @@
 import type { RecordData } from '../../records/types.js';
-import type { AdviceStep, AdviceTopic, Locale } from '../_shared/advice.js';
+import { shortFact, type AdviceStep, type AdviceTopic, type Locale } from '../_shared/advice.js';
 import { adviceId } from './definition.js';
 import { percent, review, target, type AreaStats, type SectionStats } from './model.js';
 
@@ -54,7 +54,7 @@ export function gapTopic(data: RecordData, id: string, locale: Locale): AdviceTo
 		intro: INTRO,
 		facts: facts
 			.filter(([, value]) => value)
-			.map(([label, value]) => `${label}: ${value}`)
+			.map(([label, value]) => `${label}: ${shortFact(value)}`)
 			.join('\n'),
 		options: gaps.map(({ ref, text, answer }) => ({
 			key: ref,
