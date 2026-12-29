@@ -373,6 +373,15 @@ export const definition: RecordToolDefinition = {
 					id: 'gegenstand',
 					type: 'textarea',
 					label: L('Worum es geht', 'What it is about')
+				},
+				{
+					id: 'fragen',
+					type: 'textarea',
+					label: L('Fragen und Anforderungen der Behörde', 'The authority’s questions and demands'),
+					help: L(
+						'Im Wortlaut und in der Reihenfolge des Schreibens; die Antwort geht sie einzeln durch.',
+						'In its own words and in the order of the letter; the reply takes them one by one.'
+					)
 				}
 			]
 		},
@@ -466,6 +475,8 @@ export const definition: RecordToolDefinition = {
 		verantwortlich: 'Datenschutzbeauftragte',
 		gegenstand:
 			'Eine Kundin hat sich beschwert, ihre Auskunftsanfrage vom August sei nicht beantwortet worden.',
+		fragen:
+			'Wann ist die Anfrage bei Ihnen eingegangen?\nWarum wurde sie nicht innerhalb eines Monats beantwortet?\nBitte übersenden Sie eine Kopie der Auskunft.',
 		e_frist: 'ja',
 		e_intern: 'ja',
 		b_nachgeholt: 'nein',

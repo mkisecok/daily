@@ -3,6 +3,27 @@ import type { LetterDraft } from '../_shared/letters.js';
 
 const L = (de: string, en: string) => ({ de, en });
 
+/** what the breach can mean for the people, the third of the contents of Art. 33(3) */
+export const consequences: LetterDraft = {
+	id: 'folgen',
+	field: 'folgen',
+	label: L('Wahrscheinliche Folgen für die Betroffenen', 'Likely consequences for data subjects'),
+	applies: (data) => typeof data.folgen !== 'string' || data.folgen.trim() === '',
+	needs: ['beschreibung', 'datenkategorien'],
+	facts: [
+		'beschreibung',
+		'art',
+		'datenkategorien',
+		'anzahl_betroffene',
+		'gruppen',
+		'verschluesselt',
+		'massnahmen'
+	],
+	brief: `Describe the likely consequences of a personal data breach for the people affected (Art. 33(3)(c) GDPR), from the facts below.
+Name only harm that these kinds of data make possible in this incident, such as identity theft, fraud, phishing, discrimination, damage to reputation or not having the data when it is needed, and say through what it could come about. Take the measures already taken into account.
+One paragraph of two to four sentences. Do not rate the risk, and do not say whether the authority or the people must be told.`
+};
+
 /**
  * the communication to data subjects under Art. 34: the model explains in
  * plain language what happened, what it can mean for them and what was done

@@ -242,14 +242,13 @@
 	Texts, files and results are not sent to us. The guardrail test sends requests only to the
 	endpoint you enter yourself, directly from your browser; that connection is subject to the
 	provider's terms. When you start the search with local AI in the Pseudonymiser, or have the local
-	AI read a text in the record of processing activities or the catalogue of measures, your browser
-	sends the text to the program Ollama on your own computer (127.0.0.1); we do not receive it. What
-	you take over into the form is stored with the entry. When you have the local AI recommend
-	measures or next steps in the data protection impact assessment, the catalogue of measures, the
-	TOM review, the processing agreement check or the audit checklist, or ask it why a risk is rated
-	as it is, your browser likewise sends what the entry says about that weak spot only to Ollama on
-	your computer. Once the AI has answered there, your browser remembers this (localStorage,
-	“daily:ai-advice”) and asks about the next risk you open without another click.
+	AI read a text while you fill in an entry, such as a request, a letter or a description, your
+	browser sends the text to the program Ollama on your own computer (127.0.0.1); we do not receive
+	it. What you take over into the form is stored with the entry. When you have the local AI
+	recommend measures or next steps for an entry, or ask it why a risk is rated as it is, your
+	browser likewise sends what the entry says about that weak spot only to Ollama on your computer.
+	Once the AI has answered there, your browser remembers this (localStorage, “daily:ai-advice”) and
+	asks about the next risk you open without another click.
 </p>
 
 <h2>{preview ? 6 : 8}. News and legal texts</h2>
