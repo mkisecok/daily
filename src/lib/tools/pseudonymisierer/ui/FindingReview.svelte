@@ -9,9 +9,9 @@
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages.js';
 	import { contextOf, pageAt, type Page } from '../pages.js';
-	import { TOKEN_TIER } from '../rules.js';
+	import { groupOf } from '../groups.js';
 	import type { Span, TokenType } from '../types.js';
-	import './tiers.css';
+	import './groups.css';
 
 	let {
 		text,
@@ -83,12 +83,12 @@
 		<p class="context">
 			{#if context.cutBefore}…{/if}{context.before}<span
 				class="anon-mark"
-				data-anon-tier={TOKEN_TIER[span.type]}
+				data-anon-group={groupOf(span)}
 				aria-pressed={!span.muted}>{span.value}</span
 			>{context.after}{#if context.cutAfter}…{/if}
 		</p>
 
-		<div class="facts" data-anon-tier={TOKEN_TIER[span.type]}>
+		<div class="facts" data-anon-group={groupOf(span)}>
 			<span class="kind">{typeLabel(span.type)}</span>
 			<code class="token">{span.muted ? '—' : span.replacement}</code>
 			{#if times > 1}<span class="times">{m.anon_review_count({ count: String(times) })}</span>{/if}
@@ -107,7 +107,7 @@
 					type="button"
 					tabindex="-1"
 					class="spot"
-					data-anon-tier={TOKEN_TIER[other.type]}
+					data-anon-group={groupOf(other)}
 					data-muted={other.muted || undefined}
 					aria-current={at === current ? 'true' : undefined}
 					aria-label={m.anon_review_of({ n: String(at + 1), total: String(spans.length) })}
@@ -159,15 +159,15 @@
 				padding: 0.1rem 0.5rem;
 				font-size: 12px;
 				font-weight: 500;
-				color: var(--tier);
-				background: var(--tier-soft);
+				color: var(--mark);
+				background: var(--mark-soft);
 				border-radius: var(--radius-badge);
 			}
 
 			& .token {
 				font-family: var(--mono);
 				font-size: 12px;
-				color: var(--tier);
+				color: var(--mark);
 			}
 
 			& .times {
@@ -196,7 +196,7 @@
 				height: 8px;
 				padding: 0;
 				margin-left: -2px;
-				background: var(--tier);
+				background: var(--mark);
 				border: 0;
 				border-radius: 1px;
 				cursor: pointer;

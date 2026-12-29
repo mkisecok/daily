@@ -10,7 +10,7 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { drawPage } from '../document/pdf.js';
 	import { lineRects, rangeInBox, type Glyph, type Rect } from '../document/pdf-layout.js';
-	import { TOKEN_TIER } from '../rules.js';
+	import { groupOf } from '../groups.js';
 	import type { Span } from '../types.js';
 
 	let {
@@ -128,7 +128,7 @@
 			aria-pressed={!span.muted}
 			aria-label={first ? `${span.value} → ${span.replacement ?? '—'}` : undefined}
 			class="anon-mark"
-			data-anon-tier={TOKEN_TIER[span.type]}
+			data-anon-group={groupOf(span)}
 			title={span.muted ? undefined : span.replacement}
 			style:left={at.left}
 			style:top={at.top}
@@ -196,13 +196,14 @@
 		/* over the page a mark is a tinted box, the page's own text shows through */
 		& .anon-mark {
 			padding: 0;
-			background: color-mix(in srgb, var(--tier) 22%, transparent);
-			border-bottom-width: 2px;
+			background: color-mix(in srgb, var(--mark) 22%, transparent);
+			border-bottom: 2px solid var(--mark);
 			border-radius: 2px;
 
 			&[aria-pressed='false'] {
 				background: none;
-				border-bottom-style: dashed;
+				border-bottom: 2px dashed var(--rule);
+				box-shadow: none;
 			}
 		}
 

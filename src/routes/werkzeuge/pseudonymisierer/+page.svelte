@@ -1,136 +1,84 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
+	import { onDestroy, onMount, tick } from 'svelte';
 	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 	import { m } from '#lib/paraglide/messages.js';
+	import { getLocale } from '#lib/paraglide/runtime.js';
+	import { demo } from '#lib/tools/_shared/demo/demo.svelte.js';
+	import LocalAiSetup from '#lib/tools/_shared/LocalAiSetup.svelte';
+	import { LOCAL_MODEL } from '#lib/tools/_shared/ollama.js';
+	import ToolHeader from '#lib/tools/_shared/ToolHeader.svelte';
+	import { text } from '#lib/tools/i18n.js';
 	import { buildRun, detect, suggest } from '#lib/tools/pseudonymisierer/detect.js';
-	import { extract, ExtractError } from '#lib/tools/pseudonymisierer/ingest/index.js';
-	import { restoreFrom } from '#lib/tools/pseudonymisierer/restore.js';
 	import {
-		DEFAULT_OFF,
-		RULE_GROUPS,
-		RULE_KEYS,
-		TIER_ORDER,
-		TOKEN_TIER,
-		TOKEN_TYPES
-	} from '#lib/tools/pseudonymisierer/rules.js';
+		groupOf,
+		withChoices,
+		withDates,
+		type FindingGroup
+	} from '#lib/tools/pseudonymisierer/groups.js';
+	import { extract, ExtractError } from '#lib/tools/pseudonymisierer/ingest/index.js';
 	import { PAGE_BREAK, pagesOf } from '#lib/tools/pseudonymisierer/pages.js';
-	import LocalAi from '#lib/tools/pseudonymisierer/ui/LocalAi.svelte';
-	import FindingReview from '#lib/tools/pseudonymisierer/ui/FindingReview.svelte';
-	import ModeNav from '#lib/tools/pseudonymisierer/ui/ModeNav.svelte';
-	import PageView from '#lib/tools/pseudonymisierer/ui/PageView.svelte';
+	import { DEFAULT_OFF, RULE_KEYS } from '#lib/tools/pseudonymisierer/rules.js';
 	import { SAMPLE } from '#lib/tools/pseudonymisierer/sample.js';
 	import {
 		AI_NOTE,
 		readTerms,
 		termList,
 		withoutNever,
-		writeTerms
+		writeTerms,
+		type Terms
 	} from '#lib/tools/pseudonymisierer/terms.js';
-	import { getLocale } from '#lib/paraglide/runtime.js';
-	import type {
-		Finding,
-		Mapping,
-		RuleKey,
-		Tier,
-		TokenType
-	} from '#lib/tools/pseudonymisierer/types.js';
-	import { text } from '#lib/tools/i18n.js';
-	import ToolHeader from '#lib/tools/_shared/ToolHeader.svelte';
-	import '#lib/tools/pseudonymisierer/ui/tiers.css';
+	import type { Mapping, RuleKey, TokenType } from '#lib/tools/pseudonymisierer/types.js';
+	import DetectionSettings from '#lib/tools/pseudonymisierer/ui/DetectionSettings.svelte';
+	import FindingList from '#lib/tools/pseudonymisierer/ui/FindingList.svelte';
+	import FindingReview from '#lib/tools/pseudonymisierer/ui/FindingReview.svelte';
+	import GroupFilter from '#lib/tools/pseudonymisierer/ui/GroupFilter.svelte';
+	import { TYPE_LABEL, typeItems } from '#lib/tools/pseudonymisierer/ui/labels.js';
+	import { LocalSearch } from '#lib/tools/pseudonymisierer/ui/local-search.svelte.js';
+	import ModeNav from '#lib/tools/pseudonymisierer/ui/ModeNav.svelte';
+	import PageView from '#lib/tools/pseudonymisierer/ui/PageView.svelte';
+	import ReplyRestore from '#lib/tools/pseudonymisierer/ui/ReplyRestore.svelte';
 	import Select from '#lib/ui/form/Select.svelte';
-	import Switch from '#lib/ui/form/Switch.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 
-	const RULE_LABEL: Record<RuleKey, () => string> = {
-		name: m.anon_rule_name,
-		email: m.anon_rule_email,
-		phone: m.anon_rule_phone,
-		address: m.anon_rule_address,
-		date: m.anon_rule_date,
-		anydate: m.anon_rule_anydate,
-		postcode: m.anon_rule_postcode,
-		plate: m.anon_rule_plate,
-		pension: m.anon_rule_pension,
-		kvnr: m.anon_rule_kvnr,
-		passport: m.anon_rule_passport,
-		ip: m.anon_rule_ip,
-		iban: m.anon_rule_iban,
-		creditcard: m.anon_rule_creditcard,
-		taxid: m.anon_rule_taxid,
-		insurance: m.anon_rule_insurance,
-		health: m.anon_rule_health,
-		religion: m.anon_rule_religion,
-		political: m.anon_rule_political,
-		sexual: m.anon_rule_sexual,
-		ethnic: m.anon_rule_ethnic,
-		union: m.anon_rule_union,
-		genetic: m.anon_rule_genetic,
-		biometric: m.anon_rule_biometric
-	};
-	const TYPE_LABEL: Record<TokenType, () => string> = {
-		NAME: m.anon_type_name,
-		EMAIL: m.anon_type_email,
-		PHONE: m.anon_type_phone,
-		ADDRESS: m.anon_type_address,
-		DATE: m.anon_type_date,
-		NUMBER: m.anon_type_number,
-		HEALTH_DATA: m.anon_type_health,
-		RELIGION: m.anon_type_religion,
-		POLITICAL: m.anon_type_political,
-		SEXUAL_ORIENT: m.anon_type_sexual,
-		ETHNIC_ORIGIN: m.anon_type_ethnic,
-		TRADE_UNION: m.anon_type_union,
-		GENETIC_DATA: m.anon_type_genetic,
-		BIOMETRIC_DATA: m.anon_type_biometric,
-		ORGANISATION: m.anon_type_organisation,
-		SENSITIVE: m.anon_type_sensitive,
-		CUSTOM: m.anon_type_custom
-	};
-	const GROUP_CHIP: Record<(typeof RULE_GROUPS)[number]['id'], () => string> = {
-		standard: m.anon_chip_standard,
-		financial: m.anon_chip_financial,
-		art9: m.anon_chip_art9
-	};
-	const GROUP_TITLE: Record<(typeof RULE_GROUPS)[number]['id'], () => string> = {
-		standard: m.anon_group_standard,
-		financial: m.anon_group_financial,
-		art9: m.anon_group_art9
-	};
-	const TIER_TITLE: Record<Tier, () => string> = {
-		3: m.anon_tier_art9,
-		1: m.anon_tier_direct,
-		2: m.anon_tier_numbers,
-		0: m.anon_tier_other
-	};
 	const ACCEPT = '.pdf,.docx,.txt,.md,.markdown,.csv,.tsv,.log,.json,.xml';
+	/** long enough that the AI does not start in the middle of a sentence being typed */
+	const TYPING_PAUSE_MS = 1500;
 
 	let source = $state('');
-	/** the user's own standard where one is saved, else the standard set */
-	const savedMine = readTerms().mine?.filter((key): key is RuleKey =>
-		(RULE_KEYS as string[]).includes(key)
-	);
+	/** the text field is open; else the text shows with its findings */
+	let editing = $state(true);
+	let fileName = $state('');
+	let heading = $state<HTMLElement | null>(null);
+
+	/** the browser's own term lists and settings, kept across visits */
+	let terms = $state(readTerms());
+	const isRuleKey = (key: string): key is RuleKey => (RULE_KEYS as string[]).includes(key);
+	/** the user's saved standard, when there is one */
+	const mine = $derived(terms.mine?.filter(isRuleKey) ?? null);
 	const active = new SvelteSet<RuleKey>(
-		savedMine ?? RULE_KEYS.filter((key) => !DEFAULT_OFF.has(key))
+		readTerms().mine?.filter(isRuleKey) ?? RULE_KEYS.filter((key) => !DEFAULT_OFF.has(key))
 	);
+	const saved = $derived(
+		mine !== null && active.size === mine.length && mine.every((key) => active.has(key))
+	);
+
+	const search = new LocalSearch();
 	const manualMarks = new SvelteMap<string, TokenType>();
-	const mutedValues = new SvelteSet<string>();
-	/** what the model on this computer found in the text */
-	const aiMarks = new SvelteMap<string, TokenType>();
-	let localAi = $state<LocalAi>();
+	/** a value the user ruled on: true replaces it, false leaves it readable */
+	const choices = new SvelteMap<string, boolean>();
+	const groupsOff = new SvelteSet<FindingGroup>();
 
 	let manualValue = $state('');
 	let manualType = $state<TokenType>('NAME');
 	let status = $state<{ text: string; error: boolean } | null>(null);
 	let reading = $state(false);
-	let copyStatus = $state<{ text: string; error: boolean } | null>(null);
+	let dropping = $state(false);
 	/** what was copied out last; a reply is restored against this mapping */
-	let sent = $state<{ text: string; mapping: Mapping } | null>(null);
-	let reply = $state('');
+	let sent = $state.raw<{ text: string; mapping: Mapping } | null>(null);
+	let copyFailed = $state(false);
 
-	/** the browser's own term lists and the note setting, kept across visits */
-	let terms = $state(readTerms());
 	const always = $derived(termList(terms.always));
 	const never = $derived(termList(terms.never));
 	/** own terms count as marks; a hand mark on the same value wins */
@@ -140,124 +88,151 @@
 			...manualMarks
 		])
 	);
-
-	function saveTerms(change: Partial<typeof terms>) {
-		terms = { ...terms, ...change };
-		writeTerms(terms);
-	}
-
+	const readable = $derived(
+		new Set([...choices].filter(([, replace]) => !replace).map(([value]) => value))
+	);
+	const found = $derived(detect(source, active, marks, readable, [], search.marks));
 	const spans = $derived(
-		withoutNever(detect(source, active, marks, mutedValues, [], aiMarks), never)
+		withChoices(
+			withoutNever(withDates(source, found), never),
+			// dates are switched by their rule, so the saved standard keeps them
+			new Set<FindingGroup>([...groupsOff, ...(active.has('anydate') ? [] : ['date' as const])]),
+			choices
+		)
 	);
 	const run = $derived(buildRun(source, spans));
-	const note = getLocale() === 'de' ? AI_NOTE.de : AI_NOTE.en;
-	/** exactly what goes into the AI chat: the note, if wanted, then the text */
-	/** the text for the AI: page breaks of an imported PDF become blank lines */
-	const sendable = $derived(run.text.replaceAll(PAGE_BREAK, ''));
-	const outgoing = $derived(sendable.trim() && terms.note ? `${note}\n\n${sendable}` : sendable);
+	const rows = $derived([...run.findings, ...run.muted]);
 	const suggestions = $derived(suggest(source, spans));
 
-	// an earlier version could load a name model; whatever it left in the cache goes
-	onMount(() => {
-		if ('caches' in window) void caches.delete('daily-gliner-v1').catch(() => {});
-	});
+	const note = getLocale() === 'de' ? AI_NOTE.de : AI_NOTE.en;
+	/** the text for the AI: page breaks of an imported PDF become blank lines */
+	const sendable = $derived(run.text.replaceAll(PAGE_BREAK, ''));
+	/** exactly what goes into the AI chat: the note, if wanted, then the text */
+	const outgoing = $derived(sendable.trim() && terms.note ? `${note}\n\n${sendable}` : sendable);
+	const isStale = $derived(sent !== null && sent.text !== outgoing);
+	const isCopied = $derived(sent !== null && !isStale && !copyFailed);
 
-	const rows = $derived([...run.findings, ...run.muted]);
-	const groups = $derived(
-		TIER_ORDER.map((tier) => ({
-			tier,
-			rows: rows.filter((row) => TOKEN_TIER[row.type] === tier)
-		})).filter((group) => group.rows.length > 0)
-	);
-	/** the text in pages, and where the page view and the review stand */
+	const isSensitive = (row: (typeof rows)[number]) => groupOf(row) === 'sensitive';
+	const sensitiveMasked = $derived(run.findings.filter(isSensitive).length);
+	const sensitiveReadable = $derived(run.muted.filter(isSensitive).length);
+	const aiCount = $derived(rows.filter((row) => row.ai).length);
+
 	const pages = $derived(pagesOf(source));
 	let page = $state(0);
 	let finding = $state(0);
-	let view = $state<'pages' | 'review'>('pages');
-	const restored = $derived(reply.trim() ? restoreFrom(reply, sent?.mapping ?? run.mapping) : null);
-	const stale = $derived(sent !== null && sent.text !== outgoing);
-
-	const typeItems = $derived(
-		TOKEN_TYPES.map((type) => ({ value: type, label: TYPE_LABEL[type]() }))
-	);
-
-	/** the user's saved standard, when there is one */
-	const mine = $derived(
-		terms.mine?.filter((key): key is RuleKey => (RULE_KEYS as string[]).includes(key)) ?? null
-	);
-	/** whether the switches are exactly the saved standard */
-	const saved = $derived(
-		mine !== null && active.size === mine.length && mine.every((key) => active.has(key))
-	);
-
-	/** keeps the current switches as the user's own standard, the start of every visit */
-	function saveMine() {
-		saveTerms({ mine: [...active] });
-	}
-
-	/**
-	 * a group counts as on when its everyday rules are; the rules a standard run
-	 * leaves off (every date) stay out of the group button
-	 */
-	const everyday = (keys: readonly RuleKey[]) => keys.filter((key) => !DEFAULT_OFF.has(key));
-	const groupOn = (keys: readonly RuleKey[]) => everyday(keys).every((key) => active.has(key));
-
-	/** a group chip switches its rules together: all off when they were on, else on */
-	function toggleGroup(keys: readonly RuleKey[]) {
-		if (groupOn(keys)) {
-			for (const key of keys) active.delete(key);
-		} else {
-			for (const key of everyday(keys)) active.add(key);
-		}
-	}
-
-	/** replaced values a group's rules found, counted once each */
-	const groupCount = (keys: readonly RuleKey[]) =>
-		run.findings.filter((finding) => finding.ruleKey && keys.includes(finding.ruleKey)).length;
-
+	let view = $state<'masked' | 'real' | 'review'>('masked');
+	const views = [
+		{ id: 'masked', label: m.anon_view_masked },
+		{ id: 'real', label: m.anon_view_real },
+		{ id: 'review', label: m.anon_view_review }
+	] as const;
 	let marked = $state<HTMLElement | null>(null);
 
-	/** a selection inside the highlighted text becomes the value to mark */
-	function takeMarkedSelection() {
-		const selection = document.getSelection();
-		if (!marked || !selection?.anchorNode || !marked.contains(selection.anchorNode)) return;
-		const selected = selection.toString().trim();
-		if (selected && selected.length <= 120) manualValue = selected;
+	const aiState = $derived.by((): { tone: 'ok' | 'busy' | 'alert' | 'off'; label: string } => {
+		const { phase } = search;
+		if (!terms.ai) return { tone: 'off', label: m.anon_ai_off() };
+		if (phase.kind === 'waiting') return { tone: 'busy', label: m.anon_ai_reading() };
+		if (phase.kind === 'busy') {
+			const progress = { n: String(phase.done + 1), total: String(phase.total) };
+			return { tone: 'busy', label: m.anon_ai_reading_part(progress) };
+		}
+		if (phase.kind === 'error') return { tone: 'alert', label: m.anon_ai_unreachable() };
+		if (phase.kind === 'done' && source.trim()) {
+			return phase.unread > 0
+				? { tone: 'alert', label: m.anon_ai_partly() }
+				: { tone: 'ok', label: m.anon_ai_read({ count: String(aiCount) }) };
+		}
+		return { tone: 'ok', label: m.anon_ai_ready() };
+	});
+
+	/** what the user has to know before copying when the AI did not read everything */
+	const aiProblem = $derived.by(() => {
+		const { phase } = search;
+		if (!terms.ai) return null;
+		if (phase.kind === 'done' && phase.unread > 0) {
+			return m.anon_ai_unread({ count: String(phase.unread) });
+		}
+		if (phase.kind !== 'error') return null;
+		if (phase.reason === 'browser') return m.local_ai_browser();
+		if (phase.reason === 'failed') return m.anon_ai_failed();
+		const cause =
+			phase.reason === 'model' ? m.anon_ai_model({ model: LOCAL_MODEL }) : m.anon_ai_offline();
+		return `${cause} ${m.anon_ai_missing()}`;
+	});
+	const needsSetup = $derived(
+		search.phase.kind === 'error' &&
+			(search.phase.reason === 'offline' || search.phase.reason === 'model')
+	);
+
+	/** the demo shows the rules alone: a search would keep the viewer waiting */
+	function readAlong(delay: number) {
+		if (terms.ai && !demo.active) search.schedule(source, delay);
+	}
+
+	/** closes the text field and puts the keyboard where the result starts */
+	async function show() {
+		editing = false;
+		page = 0;
+		finding = 0;
+		await tick();
+		heading?.focus({ preventScroll: true });
+	}
+
+	function typed(event: Event & { currentTarget: HTMLTextAreaElement }) {
+		const wasEmpty = !source.trim();
+		source = event.currentTarget.value;
+		const isPaste = event instanceof InputEvent && event.inputType === 'insertFromPaste';
+		readAlong(isPaste ? 0 : TYPING_PAUSE_MS);
+		if (wasEmpty && isPaste && source.trim()) void show();
+	}
+
+	function saveTerms(change: Partial<Terms>) {
+		terms = { ...terms, ...change };
+		writeTerms(terms);
+		if (change.ai) readAlong(0);
+		else if (change.ai === false) search.cancel();
 	}
 
 	function toggle(value: string) {
-		if (mutedValues.has(value)) mutedValues.delete(value);
-		else mutedValues.add(value);
+		choices.set(value, !run.findings.some((row) => row.original === value));
 	}
 
-	/** a new category is a manual mark, which wins over every detector */
-	function retype(finding: Finding, type: TokenType) {
-		manualMarks.set(finding.original, type);
-		mutedValues.delete(finding.original);
+	function toggleGroup(group: FindingGroup, replace: boolean) {
+		for (const row of rows) if (groupOf(row) === group) choices.delete(row.original);
+		if (group === 'date') {
+			if (replace) active.add('anydate');
+			else active.delete('anydate');
+		} else if (replace) {
+			groupsOff.delete(group);
+		} else {
+			groupsOff.add(group);
+		}
 	}
 
-	function mark() {
-		const value = manualValue.trim();
-		if (!value) return;
-		manualMarks.set(value, manualType);
-		mutedValues.delete(value);
-		manualValue = '';
+	/** a mark by hand wins over every detector and every group */
+	function markAs(value: string, type: TokenType) {
+		manualMarks.set(value, type);
+		choices.set(value, true);
 	}
 
-	function takeSelection(event: Event & { currentTarget: HTMLTextAreaElement }) {
-		const field = event.currentTarget;
-		const selected = field.value.slice(field.selectionStart, field.selectionEnd).trim();
-		if (selected) manualValue = selected;
+	function unmark(value: string) {
+		manualMarks.delete(value);
+		choices.delete(value);
 	}
 
-	async function importFile(event: Event & { currentTarget: HTMLInputElement }) {
-		const input = event.currentTarget;
-		const file = input.files?.[0];
-		input.value = '';
-		if (!file) return;
+	/** a selection inside the text becomes the value to mark, unless it holds a placeholder */
+	function takeSelection() {
+		const selection = document.getSelection();
+		if (!marked || !selection?.anchorNode || !marked.contains(selection.anchorNode)) return;
+		const selected = selection.toString().trim();
+		if (selected && selected.length <= 120 && source.includes(selected)) manualValue = selected;
+	}
+
+	async function importFile(file: File | undefined) {
+		if (!file || reading) return;
 		reading = true;
 		status = { text: m.anon_reading(), error: false };
-		const name = file.name;
+		const { name } = file;
 		try {
 			const result = await extract(file);
 			if (result.needsOcr) {
@@ -265,12 +240,10 @@
 				return;
 			}
 			source = source.trim() ? `${source.trimEnd()}\n\n${result.text}` : result.text;
-			status = {
-				text: result.pages
-					? m.anon_imported_pages({ name, pages: result.pages })
-					: m.anon_imported({ name }),
-				error: false
-			};
+			fileName = name;
+			status = null;
+			readAlong(0);
+			await show();
 		} catch (failure) {
 			const reason = failure instanceof ExtractError ? failure.reason : null;
 			status = {
@@ -287,35 +260,50 @@
 		}
 	}
 
-	async function copy(value: string, onCopied?: () => void) {
+	function loadSample() {
+		source = SAMPLE;
+		readAlong(0);
+		void show();
+	}
+
+	async function copy(value: string): Promise<boolean> {
 		try {
 			await navigator.clipboard.writeText(value);
-			onCopied?.();
-			copyStatus = { text: m.anon_copied(), error: false };
+			return true;
 		} catch {
-			copyStatus = { text: m.anon_copy_failed(), error: true };
+			return false;
 		}
 	}
 
-	function copyOutput() {
+	async function copyOutgoing() {
 		const snapshot = { text: outgoing, mapping: { ...run.mapping } };
-		copy(snapshot.text, () => (sent = snapshot));
+		// the demo leaves the viewer's clipboard alone
+		copyFailed = !demo.active && !(await copy(snapshot.text));
+		sent = snapshot;
 	}
 
 	function clear() {
 		source = '';
-		reply = '';
+		fileName = '';
+		editing = true;
 		sent = null;
 		status = null;
-		copyStatus = null;
+		copyFailed = false;
+		manualValue = '';
 		manualMarks.clear();
-		mutedValues.clear();
-		localAi?.cancel();
-		aiMarks.clear();
+		choices.clear();
+		groupsOff.clear();
+		search.reset();
 	}
+
+	// an earlier version could load a name model; whatever it left in the cache goes
+	onMount(() => {
+		if ('caches' in window) void caches.delete('daily-gliner-v1').catch(() => {});
+	});
+	onDestroy(() => search.cancel());
 </script>
 
-<svelte:document onselectionchange={takeMarkedSelection} />
+<svelte:document onselectionchange={takeSelection} />
 
 <svelte:head>
 	<title>{text(data.tool.name)} — Daily</title>
@@ -323,666 +311,547 @@
 </svelte:head>
 
 <ToolHeader tool={data.tool} />
-<ModeNav current="text" />
 
-<section class="input card">
-	<p class="measure intro">{m.anon_intro()}</p>
-	<div class="toolbar">
-		<label class="button quiet file" aria-disabled={reading || undefined}>
-			{m.anon_import()}
-			<input type="file" accept={ACCEPT} disabled={reading} onchange={importFile} />
-		</label>
-		<button type="button" class="quiet" data-demo="sample" onclick={() => (source = SAMPLE)}
-			>{m.anon_sample()}</button
-		>
-		<button type="button" class="quiet" onclick={clear}>{m.anon_clear()}</button>
-		<span class="status" class:error={status?.error} aria-live="polite">{status?.text ?? ''}</span>
-	</div>
+<div class="workbench">
+	<header class="band">
+		<ModeNav current="text" />
+		<p>{m.anon_band()}</p>
+		<span class="ai-state" data-tone={aiState.tone} role="status">{aiState.label}</span>
+	</header>
 
-	<label class="daily-label field-label" for="anon-source">{m.anon_source()}</label>
-	<textarea id="anon-source" rows="10" bind:value={source} onselect={takeSelection}></textarea>
-</section>
-
-<section class="card detection" aria-labelledby="anon-rules">
-	<div class="head">
-		<h2 id="anon-rules">{m.anon_rules()}</h2>
-		<button type="button" class="button quiet" disabled={saved} onclick={saveMine}
-			>{saved ? m.anon_mine_saved() : m.anon_mine_save()}</button
-		>
-	</div>
-
-	<!-- what is on, at a glance; the switches themselves are under "Einzelne Regeln" -->
-	<ul class="summary" aria-label={m.anon_summary()}>
-		{#each RULE_GROUPS as group (group.id)}
-			<li data-art9={group.art9 || undefined}>
-				<span class="name">{GROUP_CHIP[group.id]()}</span>
-				<span class="state"
-					>{m.anon_summary_on({
-						on: String(group.keys.filter((key) => active.has(key)).length),
-						total: String(group.keys.length)
-					})}</span
-				>
-				<span class="found"
-					>{groupCount(group.keys) === 1
-						? m.anon_summary_found_one()
-						: m.anon_summary_found({ count: String(groupCount(group.keys)) })}</span
-				>
-			</li>
-		{/each}
-	</ul>
-
-	<LocalAi bind:this={localAi} text={source} marks={aiMarks} />
-
-	<details class="single">
-		<summary>{m.anon_rules_single()}</summary>
-		<div class="rule-groups">
-			{#each RULE_GROUPS as group (group.id)}
-				<fieldset data-art9={group.art9 || undefined}>
-					<legend>{GROUP_TITLE[group.id]()}</legend>
-					<button type="button" class="button ghost all" onclick={() => toggleGroup(group.keys)}
-						>{groupOn(group.keys) ? m.anon_group_all_off() : m.anon_group_all_on()}</button
-					>
-					{#each group.keys as key (key)}
-						<Switch
-							id="rule-{key}"
-							bind:checked={
-								() => active.has(key), (on) => (on ? active.add(key) : active.delete(key))
-							}>{RULE_LABEL[key]()}</Switch
-						>
-					{/each}
-				</fieldset>
-			{/each}
-		</div>
-	</details>
-	<details class="single own">
-		<summary
-			>{m.anon_terms()}{#if always.length + never.length > 0}
-				<span class="badge num">{always.length + never.length}</span>{/if}</summary
-		>
-		<p class="hint">{m.anon_terms_hint()}</p>
-		<div class="term-lists">
-			<label>
-				<span class="daily-label">{m.anon_terms_always()}</span>
-				<textarea
-					rows="4"
-					value={terms.always}
-					oninput={(event) => saveTerms({ always: event.currentTarget.value })}
-					placeholder={m.anon_terms_always_placeholder()}></textarea>
-			</label>
-			<label>
-				<span class="daily-label">{m.anon_terms_never()}</span>
-				<textarea
-					rows="4"
-					value={terms.never}
-					oninput={(event) => saveTerms({ never: event.currentTarget.value })}
-					placeholder={m.anon_terms_never_placeholder()}></textarea>
-			</label>
-		</div>
-	</details>
-</section>
-
-{#if source.trim()}
-	<section class="card" aria-labelledby="anon-marked">
-		<h2 id="anon-marked">{m.anon_marked()}</h2>
-		<p class="hint">{m.anon_marked_hint()}</p>
-		<div class="views" role="group" aria-label={m.anon_views()}>
-			<button
-				type="button"
-				class="daily-chip"
-				aria-pressed={view === 'pages'}
-				onclick={() => (view = 'pages')}>{m.anon_view_pages()}</button
-			>
-			<button
-				type="button"
-				class="daily-chip"
-				aria-pressed={view === 'review'}
-				onclick={() => (view = 'review')}
-				>{m.anon_view_review()} <span class="badge num">{spans.length}</span></button
-			>
-		</div>
-		{#if view === 'pages'}
-			<!-- a selection here fills the field below, as one in the source text does -->
-			<PageView text={source} {spans} {pages} bind:page bind:element={marked} ontoggle={toggle} />
-		{:else}
-			<FindingReview
-				text={source}
-				{spans}
-				{pages}
-				bind:index={finding}
-				onpage={(at) => (page = at)}
-				typeLabel={(type) => TYPE_LABEL[type]()}
-				ontoggle={toggle}
-			/>
-		{/if}
-
-		<h3 class="manual-title">{m.anon_manual()}</h3>
-		<form
-			class="manual"
-			onsubmit={(event) => {
+	{#if editing}
+		<section
+			class="surface entry"
+			class:dropping
+			aria-labelledby="anon-entry"
+			ondragover={(event) => {
 				event.preventDefault();
-				mark();
+				dropping = true;
+			}}
+			ondragleave={() => (dropping = false)}
+			ondrop={(event) => {
+				event.preventDefault();
+				dropping = false;
+				void importFile(event.dataTransfer?.files[0]);
 			}}
 		>
-			<label>
-				<span class="daily-label field-label">{m.anon_manual_value()}</span>
-				<input type="text" bind:value={manualValue} aria-describedby="anon-manual-hint" />
-			</label>
-			<span class="manual-type">
-				<label class="daily-label field-label" for="anon-manual-type">{m.anon_manual_type()}</label>
-				<Select
-					id="anon-manual-type"
-					required
-					items={typeItems}
-					placeholder={m.anon_manual_type()}
-					bind:value={() => manualType, (type) => (manualType = type as TokenType)}
-				/>
-			</span>
-			<button type="submit" class="button" disabled={!manualValue.trim()}>
-				{m.anon_manual_add()}
-			</button>
-			<p id="anon-manual-hint" class="hint">{m.anon_manual_hint()}</p>
-		</form>
-	</section>
-{/if}
-
-<section class="card" aria-labelledby="anon-findings">
-	<h2 id="anon-findings">{m.anon_findings()}</h2>
-	{#if rows.length === 0}
-		<p class="hint">{m.anon_findings_empty()}</p>
-	{/if}
-	{#each groups as group (group.tier)}
-		<h3 class="tier" data-anon-tier={group.tier}>{TIER_TITLE[group.tier]()}</h3>
-		<ul class="findings">
-			{#each group.rows as row (row.original)}
-				{@const id = `finding-${rows.indexOf(row)}`}
-				<li data-anon-tier={group.tier} data-muted={row.muted || undefined}>
-					<span class="value">
-						<Switch id="{id}-on" bind:checked={() => !row.muted, () => toggle(row.original)}
-							>{row.original}</Switch
-						>
-					</span>
-					<code class="token">{row.muted ? '—' : row.replacement}</code>
-					<span class="category">
-						<label class="hidden-label" for="{id}-type"
-							>{m.anon_category({ value: row.original })}</label
-						>
-						<Select
-							id="{id}-type"
-							required
-							items={typeItems}
-							placeholder={m.anon_manual_type()}
-							bind:value={() => row.type, (type) => retype(row, type as TokenType)}
-						/>
-					</span>
-					<span class="badges">
-						{#if !row.confident}<span class="badge wax">{m.anon_unconfirmed()}</span>{/if}
-						{#if manualMarks.has(row.original)}
-							<span class="badge">{m.anon_by_hand()}</span>
-							<button
-								type="button"
-								class="button ghost"
-								onclick={() => manualMarks.delete(row.original)}>{m.anon_unmark()}</button
-							>
-						{:else if row.manual}
-							<span class="badge navy">{m.anon_own_term()}</span>
-						{:else if row.ai}
-							<span class="badge">{m.anon_ai_badge()}</span>
-						{/if}
-					</span>
-				</li>
-			{/each}
-		</ul>
-	{/each}
-
-	{#if suggestions.length > 0}
-		<h3 class="manual-title">{m.anon_suggestions()}</h3>
-		<p class="hint">{m.anon_suggestions_hint()}</p>
-		<ul class="suggestions">
-			{#each suggestions as suggestion (suggestion.value)}
-				<li>
-					<span class="value">{suggestion.value}</span>
-					<span class="reason"
-						>{suggestion.reason === 'email'
-							? m.anon_suggestion_email()
-							: m.anon_suggestion_first_name()} · {suggestion.count}×</span
+			<h2 id="anon-entry">{m.anon_entry()}</h2>
+			<p class="hint">{terms.ai ? m.anon_entry_hint() : m.anon_entry_hint_rules()}</p>
+			<label class="visually-hidden" for="anon-source">{m.anon_source()}</label>
+			<textarea id="anon-source" rows={source ? 14 : 7} value={source} oninput={typed}></textarea>
+			<div class="toolbar">
+				{#if source.trim()}
+					<button type="button" onclick={show}>{m.anon_entry_done()}</button>
+				{/if}
+				<label class="button quiet file" aria-disabled={reading || undefined}>
+					{m.anon_import()}
+					<input
+						type="file"
+						accept={ACCEPT}
+						disabled={reading}
+						onchange={(event) => {
+							const [file] = event.currentTarget.files ?? [];
+							event.currentTarget.value = '';
+							void importFile(file);
+						}}
+					/>
+				</label>
+				{#if source.trim()}
+					<button type="button" class="quiet" onclick={clear}>{m.anon_clear()}</button>
+				{:else}
+					<button type="button" class="quiet" data-demo="sample" onclick={loadSample}
+						>{m.anon_sample()}</button
 					>
-					<button
-						type="button"
-						class="button ghost"
-						onclick={() => manualMarks.set(suggestion.value, 'NAME')}
-						>{m.anon_suggestion_take()}</button
-					>
-				</li>
-			{/each}
-		</ul>
-	{/if}
-</section>
-
-<section class="card io">
-	<label class="daily-label field-label" for="anon-output">{m.anon_output()}</label>
-	<p class="hint">{m.anon_output_hint()}</p>
-	<textarea id="anon-output" rows="10" readonly value={outgoing}></textarea>
-	<!-- outside the toolbar, whose buttons are styled as actions -->
-	<div class="note-switch">
-		<Switch id="anon-note" bind:checked={() => terms.note, (on) => saveTerms({ note: on })}
-			>{m.anon_note()}</Switch
-		>
-	</div>
-	<div class="toolbar actions">
-		<button type="button" data-demo="copy" onclick={copyOutput} disabled={!run.text}
-			>{m.anon_copy()}</button
-		>
-		<span class="status" class:error={copyStatus?.error} aria-live="polite"
-			>{copyStatus?.text ?? ''}</span
-		>
-	</div>
-</section>
-
-<section class="card io">
-	<label class="daily-label field-label" for="anon-reply">{m.anon_reply()}</label>
-	<p class="hint">{m.anon_reply_hint()}</p>
-	<textarea id="anon-reply" rows="8" bind:value={reply}></textarea>
-
-	{#if restored}
-		{#if stale}<p class="notice">{m.anon_stale()}</p>{/if}
-		<label class="daily-label field-label" for="anon-restored">{m.anon_restored()}</label>
-		<textarea id="anon-restored" rows="10" readonly value={restored.text}></textarea>
-		<p class="hint" aria-live="polite">
-			{m.anon_restored_count({ count: restored.count, total: restored.total })}
-		</p>
-		{#if restored.leftover.length > 0}
-			<div class="leftover" role="status">
-				<p>{m.anon_leftover()}</p>
-				<ul>
-					{#each restored.leftover as token (token)}<li><code>{token}</code></li>{/each}
-				</ul>
+				{/if}
+				<span class="status" class:error={status?.error} aria-live="polite"
+					>{status?.text ?? ''}</span
+				>
+			</div>
+		</section>
+	{:else}
+		{#if aiProblem}
+			<div class="problem" role="alert">
+				<p>{aiProblem}</p>
+				<button type="button" class="button quiet" onclick={() => search.search(source)}
+					>{m.anon_ai_retry()}</button
+				>
+				{#if needsSetup}<LocalAiSetup />{/if}
 			</div>
 		{/if}
-		<div class="toolbar actions">
-			<button type="button" class="quiet" onclick={() => copy(restored.text)}
-				>{m.anon_copy()}</button
-			>
+
+		<section class="surface result" aria-labelledby="anon-result">
+			<div class="head">
+				<h2 id="anon-result" tabindex="-1" bind:this={heading}>{fileName || m.anon_pasted()}</h2>
+				<button type="button" class="button ghost" onclick={() => (editing = true)}
+					>{m.anon_edit()}</button
+				>
+				<button type="button" class="button ghost" onclick={clear}>{m.anon_new()}</button>
+			</div>
+
+			<GroupFilter {rows} ontoggle={toggleGroup} />
+
+			<div class="views" role="group" aria-label={m.anon_views()}>
+				{#each views as { id, label } (id)}
+					<button type="button" aria-pressed={view === id} onclick={() => (view = id)}
+						>{label()}</button
+					>
+				{/each}
+			</div>
+
+			<div class="text">
+				{#if view === 'review'}
+					<FindingReview
+						text={source}
+						{spans}
+						{pages}
+						bind:index={finding}
+						onpage={(at) => (page = at)}
+						typeLabel={(type) => TYPE_LABEL[type]()}
+						ontoggle={toggle}
+					/>
+				{:else}
+					{#if view === 'masked' && terms.note}<p class="note">{note}</p>{/if}
+					<PageView
+						text={source}
+						{spans}
+						{pages}
+						masked={view === 'masked'}
+						bind:page
+						bind:element={marked}
+						ontoggle={toggle}
+					/>
+				{/if}
+			</div>
+
+			{#if manualValue}
+				<form
+					class="manual"
+					onsubmit={(event) => {
+						event.preventDefault();
+						markAs(manualValue.trim(), manualType);
+						manualValue = '';
+					}}
+				>
+					<label>
+						<span class="daily-label">{m.anon_manual_value()}</span>
+						<input type="text" bind:value={manualValue} />
+					</label>
+					<span>
+						<label class="daily-label" for="anon-manual-type">{m.anon_manual_type()}</label>
+						<Select
+							id="anon-manual-type"
+							required
+							items={typeItems()}
+							placeholder={m.anon_manual_type()}
+							bind:value={() => manualType, (type) => (manualType = type as TokenType)}
+						/>
+					</span>
+					<button type="submit" class="button">{m.anon_manual_add()}</button>
+					<button type="button" class="button quiet" onclick={() => (manualValue = '')}
+						>{m.anon_doc_discard()}</button
+					>
+				</form>
+			{:else}
+				<p class="hint">{m.anon_marked_hint()}</p>
+			{/if}
+
+			{#if suggestions.length > 0}
+				<div class="suggestions" role="group" aria-labelledby="anon-suggestions">
+					<p id="anon-suggestions">{m.anon_suggestions_ask()}</p>
+					{#each suggestions as suggestion (suggestion.value)}
+						<button
+							type="button"
+							class="button quiet"
+							title={suggestion.reason === 'email'
+								? m.anon_suggestion_email()
+								: m.anon_suggestion_first_name()}
+							onclick={() => markAs(suggestion.value, 'NAME')}
+							>{m.anon_suggestion_replace({ value: suggestion.value })}</button
+						>
+					{/each}
+				</div>
+			{/if}
+
+			<details class="all">
+				<summary>{m.anon_all_findings({ count: String(rows.length) })}</summary>
+				{#if rows.length === 0}
+					<p class="hint">{m.anon_findings_empty()}</p>
+				{:else}
+					<FindingList
+						{rows}
+						isByHand={(value) => manualMarks.has(value)}
+						ontoggle={toggle}
+						onretype={markAs}
+						onunmark={unmark}
+					/>
+				{/if}
+			</details>
+		</section>
+
+		<div class="copy-bar" role="group" aria-label={m.anon_output()}>
+			<p class="figures">
+				<span
+					>{run.findings.length === 1
+						? m.anon_bar_count_one()
+						: m.anon_bar_count({ count: String(run.findings.length) })}{sensitiveMasked > 0
+						? `, ${m.anon_bar_sensitive({ count: String(sensitiveMasked) })}`
+						: ''}</span
+				>
+				{#if sensitiveReadable > 0}
+					<strong>{m.anon_bar_readable({ count: String(sensitiveReadable) })}</strong>
+				{/if}
+				<span class="visually-hidden" aria-live="polite">{isCopied ? m.anon_copied() : ''}</span>
+			</p>
+			{#if search.isReading}
+				<button type="button" class="button ghost" onclick={copyOutgoing}
+					>{m.anon_copy_without()}</button
+				>
+				<button type="button" class="button" disabled>{m.anon_copy_wait()}</button>
+			{:else}
+				<button type="button" class="button" data-demo="copy" onclick={copyOutgoing}
+					>{isCopied ? m.anon_copy_done() : m.anon_copy_ai()}</button
+				>
+			{/if}
 		</div>
+
+		{#if sent}
+			<div class="surface">
+				{#if copyFailed}
+					<div class="by-hand">
+						<label class="daily-label" for="anon-output">{m.anon_output()}</label>
+						<p class="hint" role="alert">{m.anon_copy_failed()}</p>
+						<textarea
+							id="anon-output"
+							rows="8"
+							readonly
+							value={sent.text}
+							onfocus={(event) => event.currentTarget.select()}></textarea>
+					</div>
+				{/if}
+				<ReplyRestore mapping={sent.mapping} stale={isStale} oncopy={copy} />
+			</div>
+		{/if}
 	{/if}
-</section>
+
+	<details class="settings">
+		<summary>{m.anon_settings()}</summary>
+		<DetectionSettings {terms} {active} {saved} onterms={saveTerms} />
+		<p class="hint about">{m.anon_intro()}</p>
+	</details>
+</div>
 
 <style>
-	.card {
-		margin-top: 1rem;
+	.workbench {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 1.25rem;
+		max-width: 54rem;
+		margin: 1.25rem auto 0;
+	}
+
+	.band {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.75rem 1.25rem;
+		padding: 1rem 1.5rem;
+		background: var(--anon-band);
+		border-radius: 22px;
+
+		& p {
+			flex: 1 1 16rem;
+			margin: 0;
+			font-size: 14.5px;
+			color: var(--ink2);
+		}
+	}
+
+	.ai-state {
+		--dot: var(--risk-low-ink);
+
+		display: inline-flex;
+		align-items: center;
+		gap: 0.5rem;
+		font-size: 14px;
+		font-variant-numeric: tabular-nums;
+
+		&::before {
+			content: '';
+			width: 0.55rem;
+			height: 0.55rem;
+			background: var(--dot);
+			border-radius: 50%;
+		}
+
+		&[data-tone='busy'] {
+			--dot: var(--anon-firm);
+
+			&::before {
+				animation: breathe 1.1s ease-in-out infinite alternate;
+			}
+		}
+
+		&[data-tone='alert'] {
+			--dot: var(--wax);
+		}
+
+		&[data-tone='off'] {
+			--dot: var(--ink3);
+		}
+
+		@media (prefers-reduced-motion: reduce) {
+			&::before {
+				animation: none !important;
+			}
+		}
+	}
+
+	@keyframes breathe {
+		to {
+			opacity: 0.25;
+		}
+	}
+
+	.surface {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 1.25rem;
+		padding: 1.5rem 1.75rem;
+		background: color-mix(in srgb, var(--anon-band) 26%, var(--sheet));
+		border-radius: 22px;
+
+		@media (max-width: 40rem) {
+			padding: 1.1rem;
+		}
+	}
+
+	h2 {
+		margin: 0;
+		font-size: 21px;
+
+		&:focus {
+			outline: none;
+		}
+	}
+
+	.hint,
+	.status {
+		margin: 0;
+		font-size: 13px;
+		color: var(--ink3);
+	}
+
+	.entry {
+		gap: 0.75rem;
+
+		& textarea {
+			width: 100%;
+			font-size: 16px;
+			line-height: 1.6;
+		}
+
+		&.dropping textarea {
+			border-color: var(--navy);
+			background: var(--navy-soft);
+		}
+
+		& .status.error {
+			color: var(--wax);
+		}
+
+		/* the file input covers its label, so the label works as the button */
+		& .file {
+			position: relative;
+			cursor: pointer;
+
+			& input {
+				position: absolute;
+				inset: 0;
+				opacity: 0;
+				cursor: pointer;
+			}
+
+			&:focus-within {
+				outline: 2px solid var(--navy);
+				outline-offset: 2px;
+			}
+		}
+	}
+
+	.problem {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.75rem 1.25rem;
+		padding: 1rem 1.5rem;
+		background: var(--wax-soft);
+		border-radius: 22px;
+
+		& p {
+			flex: 1 1 20rem;
+			margin: 0;
+			font-size: 14.5px;
+			color: var(--wax);
+		}
+	}
+
+	.head {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 0.25rem 1rem;
 
 		& h2 {
-			margin-bottom: 0.5rem;
-			font-size: 17px;
-		}
-	}
-
-	.intro {
-		margin-bottom: 1.25rem;
-		font-size: 15px;
-		color: var(--ink2);
-	}
-
-	.hint {
-		margin: 0 0 0.75rem;
-		font-size: 13px;
-		color: var(--ink3);
-	}
-
-	.status {
-		font-size: 13px;
-		color: var(--ink3);
-
-		&.error {
-			color: var(--wax);
-		}
-	}
-
-	.field-label {
-		margin-top: 1.25rem;
-	}
-
-	textarea {
-		width: 100%;
-		font-size: 14px;
-	}
-
-	/* the file input covers its label, so the label works as the button */
-	label.file {
-		position: relative;
-		cursor: pointer;
-
-		& input {
-			position: absolute;
-			inset: 0;
-			opacity: 0;
-			cursor: pointer;
+			flex: 1 1 12rem;
+			overflow-wrap: anywhere;
 		}
 
-		&:focus-within {
-			outline: 2px solid var(--navy);
-			outline-offset: 2px;
-		}
-	}
-
-	.hidden-label {
-		position: absolute;
-		width: 1px;
-		height: 1px;
-		overflow: hidden;
-		clip-path: inset(50%);
-		white-space: nowrap;
-	}
-
-	/* the title and the save button in one bar; the single rules fold away below */
-	.detection {
-		& .head {
-			display: flex;
-			flex-wrap: wrap;
-			align-items: center;
-			justify-content: space-between;
-			gap: 0.5rem 1rem;
-			margin-bottom: 0.75rem;
-
-			& h2 {
-				margin: 0;
-			}
-		}
-
-		/* one quiet line per group: what is on and what it found */
-		& .summary {
-			display: grid;
-			gap: 0.3rem;
-			margin: 0 0 0.6rem;
-			padding: 0;
-			list-style: none;
-			font-size: 14px;
-
-			& li {
-				display: flex;
-				flex-wrap: wrap;
-				gap: 0 0.5rem;
-				align-items: baseline;
-			}
-
-			& .name {
-				min-width: 13rem;
-				font-weight: 500;
-			}
-
-			& li[data-art9] .name {
-				color: var(--wax);
-			}
-
-			& .state,
-			& .found {
-				color: var(--ink2);
-				font-variant-numeric: tabular-nums;
-			}
-
-			& .found::before {
-				content: '·';
-				margin-right: 0.5rem;
-				color: var(--ink3);
-			}
-		}
-
-		& .hint {
-			margin-bottom: 0.5rem;
-		}
-
-		& summary {
-			width: fit-content;
-			font-size: 14px;
-			font-weight: 500;
-			color: var(--navy);
-			cursor: pointer;
-		}
-
-		& .own {
-			margin-top: 0.6rem;
-		}
-
-		& .term-lists {
-			display: grid;
-			grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
-			gap: 1rem 1.5rem;
-
-			& textarea {
-				width: 100%;
-			}
-		}
-
-		& .rule-groups {
-			display: grid;
-			grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
-			align-items: start;
-			gap: 0 2rem;
-		}
-
-		/* every column keeps its own rhythm, however long the others are */
-		& fieldset {
-			position: relative;
-			display: grid;
-			align-content: start;
-			gap: 0.5rem;
-			margin: 0.75rem 0 0;
-			padding: 0;
-			border: 0;
-		}
-
-		& legend {
-			margin-bottom: 0.5rem;
-			font-size: 12px;
-			font-weight: 600;
-			color: var(--ink3);
-		}
-
-		& fieldset[data-art9] legend {
-			color: var(--wax);
-		}
-
-		/* "Alle an/aus" on the line of the group title */
-		& fieldset .all {
-			position: absolute;
-			top: -1.85rem;
-			right: 0;
-			padding-block: 0.2rem;
-			font-size: 13px;
+		& .button {
+			padding-inline: 0;
 		}
 	}
 
 	.views {
-		display: flex;
+		display: inline-flex;
 		flex-wrap: wrap;
-		gap: 0.4rem;
-		margin-bottom: 1rem;
-	}
+		justify-self: start;
+		padding: 4px;
+		background: var(--neutral-soft);
+		border-radius: 99px;
 
-	.tier {
-		margin: 1rem 0 0.25rem;
-		font-family: var(--sans);
-		font-size: 12px;
-		font-weight: 600;
-		color: var(--tier);
-	}
-
-	.findings {
-		margin: 0;
-		padding: 0;
-		list-style: none;
-
-		container-type: inline-size;
-
-		/* value on its own line in a narrow column, token and category below it */
-		& li {
-			display: grid;
-			grid-template-columns: minmax(0, 1fr) minmax(9rem, 13rem);
-			gap: 0.4rem 1rem;
-			align-items: center;
-			padding: 0.5rem 0 0.5rem 0.75rem;
-			border-bottom: 1px solid var(--rule2);
-			box-shadow: inset 3px 0 0 var(--tier);
-
-			& .value {
-				grid-column: 1 / -1;
-			}
-
-			@container (min-width: 36rem) {
-				grid-template-columns: minmax(0, 1fr) auto minmax(10rem, 13rem);
-
-				& .value {
-					grid-column: auto;
-				}
-			}
-
-			&[data-muted] {
-				box-shadow: inset 3px 0 0 var(--rule);
-
-				& .value,
-				& .token {
-					color: var(--ink3);
-				}
-			}
-		}
-
-		& .value {
+		& button {
+			min-height: 2.25rem;
+			padding: 0.25rem 1rem;
 			font-size: 14px;
-			overflow-wrap: anywhere;
-		}
+			color: var(--ink2);
+			background: none;
+			border: 0;
+			border-radius: 99px;
+			cursor: pointer;
 
-		& .token {
-			font-family: var(--mono);
-			font-size: 12px;
-			color: var(--tier);
-		}
-
-		& .badges {
-			display: flex;
-			flex-wrap: wrap;
-			gap: 0.5rem;
-			align-items: center;
-			grid-column: 1 / -1;
-
-			&:empty {
-				display: none;
+			&[aria-pressed='true'] {
+				font-weight: 600;
+				color: var(--ink);
+				background: var(--sheet);
 			}
-		}
-	}
 
-	.manual-title {
-		margin: 1.5rem 0 0;
-		font-size: 15px;
-	}
-
-	.suggestions {
-		margin: 0.5rem 0 0;
-		padding: 0;
-		list-style: none;
-
-		& li {
-			display: flex;
-			flex-wrap: wrap;
-			align-items: center;
-			gap: 0.25rem 0.75rem;
-			padding: 0.35rem 0;
-			border-bottom: 1px solid var(--rule2);
-
-			&:last-child {
-				border-bottom: 0;
+			&:focus-visible {
+				outline: 2px solid var(--navy);
+				outline-offset: 1px;
 			}
 		}
 
-		& .value {
-			font-weight: 600;
+		@media (max-width: 30rem) {
+			border-radius: 22px;
 		}
+	}
 
-		& .reason {
-			font-size: 13px;
+	.text {
+		--reading-size: 16px;
+
+		max-width: 72ch;
+
+		& .note {
+			margin: 0 0 1rem;
+			font-size: 13.5px;
 			color: var(--ink3);
-		}
-
-		& .button {
-			margin-left: auto;
 		}
 	}
 
 	.manual {
 		display: grid;
-		grid-template-columns: minmax(0, 1fr) minmax(10rem, 14rem) auto;
-		gap: 0 0.75rem;
+		grid-template-columns: minmax(0, 1fr) minmax(10rem, 14rem) auto auto;
+		gap: 0.75rem;
 		align-items: end;
 
 		@media (max-width: 40rem) {
 			grid-template-columns: minmax(0, 1fr);
-			gap: 0.5rem;
 		}
 
 		& input {
 			width: 100%;
 		}
-
-		& .field-label {
-			margin-top: 0.75rem;
-		}
-
-		& .hint {
-			grid-column: 1 / -1;
-			margin-top: 0.5rem;
-		}
 	}
 
-	.io {
-		& .field-label:first-child {
-			margin-top: 0;
-		}
-
-		& textarea[readonly] {
-			font-family: var(--mono);
-			font-size: 13px;
-			background: var(--canvas);
-		}
-	}
-
-	.note-switch {
-		margin-top: 0.75rem;
-	}
-
-	.actions {
-		margin-top: 1rem;
-	}
-
-	.notice {
-		margin: 1rem 0 0;
-		padding: 0.6rem 0.9rem;
-		font-size: 13px;
-		color: var(--navy);
-		background: var(--navy-soft);
-		border-radius: var(--radius);
-	}
-
-	.leftover {
-		margin-top: 0.75rem;
-		padding: 0.6rem 0.9rem;
-		font-size: 13px;
-		color: var(--wax);
-		background: var(--wax-soft);
-		border-radius: var(--radius);
+	.suggestions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem;
 
 		& p {
-			margin: 0 0 0.3rem;
+			margin: 0 0.5rem 0 0;
+			font-size: 14px;
+			color: var(--ink2);
 		}
+	}
 
-		& ul {
-			display: flex;
-			flex-wrap: wrap;
-			gap: 0.25rem 1rem;
+	summary {
+		width: fit-content;
+		font-size: 14px;
+		font-weight: 500;
+		color: var(--navy);
+		cursor: pointer;
+	}
+
+	/* stays in reach while a long text scrolls behind it */
+	.copy-bar {
+		position: sticky;
+		bottom: max(0.9rem, env(safe-area-inset-bottom));
+		z-index: 3;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: flex-end;
+		gap: 0.5rem 1rem;
+		padding: 0.65rem 0.75rem 0.65rem 1.5rem;
+		background: var(--sheet);
+		border: 1px solid var(--rule);
+		border-radius: 2rem;
+		box-shadow: var(--shadow-float);
+
+		& .figures {
+			flex: 1 1 12rem;
 			margin: 0;
-			padding: 0;
-			list-style: none;
+			font-size: 14px;
+			font-variant-numeric: tabular-nums;
+			color: var(--ink2);
+
+			& strong {
+				display: block;
+				font-weight: 500;
+				color: var(--wax);
+			}
 		}
 
-		& code {
-			font-family: var(--mono);
+		& .button:not(.ghost) {
+			color: var(--on-navy);
+			background: var(--navy);
+			border-color: var(--navy);
+			border-radius: 99px;
+		}
+
+		@media (max-width: 30rem) {
+			padding: 0.75rem 1rem;
+
+			& .button {
+				flex: 1 1 100%;
+			}
+		}
+	}
+
+	.by-hand textarea {
+		width: 100%;
+		font-family: var(--mono);
+		font-size: 13px;
+	}
+
+	.settings {
+		padding-inline: 0.5rem;
+
+		& .about {
+			max-width: var(--measure);
+			margin-top: 1.5rem;
 		}
 	}
 </style>

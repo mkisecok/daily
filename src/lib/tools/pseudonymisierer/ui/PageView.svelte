@@ -10,9 +10,9 @@
 	import type { Snippet } from 'svelte';
 	import { m } from '#lib/paraglide/messages.js';
 	import { segmentsOf, type Page } from '../pages.js';
-	import { TOKEN_TIER } from '../rules.js';
+	import { groupOf } from '../groups.js';
 	import type { Span } from '../types.js';
-	import './tiers.css';
+	import './groups.css';
 
 	let {
 		text,
@@ -24,6 +24,7 @@
 		onrange,
 		boxing = false,
 		pending = null,
+		masked = false,
 		sheet
 	}: {
 		text: string;
@@ -38,6 +39,8 @@
 		/** a drag draws a box instead of selecting text */
 		boxing?: boolean;
 		pending?: { start: number; end: number } | null;
+		/** shows the placeholders in place of the values, as the text goes out */
+		masked?: boolean;
 		/** draws the page with this index instead of its text */
 		sheet?: Snippet<[number]>;
 	} = $props();
@@ -129,7 +132,7 @@
 			const on = spans.filter(
 				(span) => !span.muted && span.start < range.end && span.end > range.start
 			);
-			return { count: on.length, art9: on.some((span) => TOKEN_TIER[span.type] === 3) };
+			return { count: on.length, art9: on.some((span) => groupOf(span) === 'sensitive') };
 		})
 	);
 </script>
@@ -186,15 +189,20 @@
 						class="anon-mark"
 						data-at={onrange ? segment.start : undefined}
 						data-pending={waiting(segment.start, segment.text.length) || undefined}
-						data-anon-tier={TOKEN_TIER[segment.span.type]}
+						data-anon-group={groupOf(segment.span)}
 						aria-pressed={!segment.span.muted}
-						title={segment.span.muted ? undefined : segment.span.replacement}
+						title={segment.span.muted
+							? undefined
+							: masked
+								? segment.span.value
+								: segment.span.replacement}
+						data-token={(masked && !segment.span.muted) || undefined}
 						onclick={() => ontoggle(segment.span!.value)}
 						onkeydown={(event) => {
 							if (event.key !== 'Enter' && event.key !== ' ') return;
 							event.preventDefault();
 							ontoggle(segment.span!.value);
-						}}>{segment.text}</span
+						}}>{masked && !segment.span.muted ? segment.span.replacement : segment.text}</span
 					>
 				{:else if onrange}{#each words(segment.text, segment.start) as word (word.at)}<span
 							data-at={word.at}
@@ -258,7 +266,7 @@
 		& .marked {
 			position: relative;
 			margin: 0;
-			font-size: 14px;
+			font-size: var(--reading-size, 14px);
 			line-height: 1.9;
 			white-space: pre-wrap;
 			overflow-wrap: anywhere;

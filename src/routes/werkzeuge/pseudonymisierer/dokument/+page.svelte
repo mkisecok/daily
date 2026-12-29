@@ -12,22 +12,19 @@
 		variableName
 	} from '#lib/tools/pseudonymisierer/document/run.js';
 	import { kindOf, MAX_FILE_BYTES } from '#lib/tools/pseudonymisierer/ingest/index.js';
+	import { groupOf } from '#lib/tools/pseudonymisierer/groups.js';
 	import { pageAt } from '#lib/tools/pseudonymisierer/pages.js';
-	import {
-		DEFAULT_OFF,
-		RULE_KEYS,
-		TOKEN_TIER,
-		TOKEN_TYPES
-	} from '#lib/tools/pseudonymisierer/rules.js';
+	import { DEFAULT_OFF, RULE_KEYS, TOKEN_TYPES } from '#lib/tools/pseudonymisierer/rules.js';
 	import { readTerms, termList, withoutNever } from '#lib/tools/pseudonymisierer/terms.js';
-	import type { Finding, Place, RuleKey, TokenType } from '#lib/tools/pseudonymisierer/types.js';
+	import type { Finding, Place, RuleKey } from '#lib/tools/pseudonymisierer/types.js';
 	import DocumentExport from '#lib/tools/pseudonymisierer/ui/DocumentExport.svelte';
 	import DocumentRestore from '#lib/tools/pseudonymisierer/ui/DocumentRestore.svelte';
 	import LocalAi from '#lib/tools/pseudonymisierer/ui/LocalAi.svelte';
+	import { LocalSearch } from '#lib/tools/pseudonymisierer/ui/local-search.svelte.js';
 	import ModeNav from '#lib/tools/pseudonymisierer/ui/ModeNav.svelte';
 	import PageView from '#lib/tools/pseudonymisierer/ui/PageView.svelte';
 	import PdfSheet from '#lib/tools/pseudonymisierer/ui/PdfSheet.svelte';
-	import '#lib/tools/pseudonymisierer/ui/tiers.css';
+	import '#lib/tools/pseudonymisierer/ui/groups.css';
 	import { localized } from '#lib/i18n/links.js';
 	import { text } from '#lib/tools/i18n.js';
 	import ToolHeader from '#lib/tools/_shared/ToolHeader.svelte';
@@ -68,7 +65,7 @@
 	const manualMarks = new SvelteMap<string, string>();
 	const mutedValues = new SvelteSet<string>();
 	/** what the model on this computer found in the document */
-	const aiMarks = new SvelteMap<string, TokenType>();
+	const search = new LocalSearch();
 	const marks = $derived(
 		new Map<string, string>([
 			...always.map((term): [string, string] => [term, 'CUSTOM']),
@@ -77,7 +74,9 @@
 	);
 
 	const spans = $derived(
-		doc ? withoutNever(detect(doc.text, active, marks, mutedValues, places, aiMarks), never) : []
+		doc
+			? withoutNever(detect(doc.text, active, marks, mutedValues, places, search.marks), never)
+			: []
 	);
 	const run = $derived(doc ? buildRun(doc.text, spans) : null);
 	const values = $derived(
@@ -220,7 +219,7 @@
 			places = [];
 			manualMarks.clear();
 			mutedValues.clear();
-			aiMarks.clear();
+			search.reset();
 			pending = null;
 			page = 0;
 			status = {
@@ -255,7 +254,7 @@
 </svelte:head>
 
 <ToolHeader tool={data.tool} />
-<ModeNav current="document" />
+<div class="mode"><ModeNav current="document" /></div>
 
 <section class="card">
 	<p class="measure intro">{m.anon_doc_intro()}</p>
@@ -284,7 +283,7 @@
 	<section class="card" aria-labelledby="anon-doc-pages">
 		<h2 id="anon-doc-pages">{m.anon_doc_pages()}</h2>
 		{#key doc}
-			<LocalAi text={doc.text} marks={aiMarks} />
+			<LocalAi text={doc.text} {search} count={rows.filter((row) => row.ai).length} />
 		{/key}
 		<p class="hint">{m.anon_doc_pages_hint()}</p>
 		<div class="views" role="group" aria-label={m.anon_doc_tools()}>
@@ -389,7 +388,7 @@
 		<ul class="variables">
 			{#each rows as row, index (row.original)}
 				{@const own = placed(row) || manualMarks.has(row.original)}
-				<li data-anon-tier={TOKEN_TIER[row.type]} data-muted={row.muted || undefined}>
+				<li data-anon-group={groupOf(row)} data-muted={row.muted || undefined}>
 					<span class="value" title={row.original}>{preview(row.original)}</span>
 					<code class="token">{row.muted ? '—' : row.replacement}</code>
 					<span class="where">{m.anon_doc_on_pages({ pages: pagesFor(row) })}</span>
@@ -441,6 +440,10 @@
 </section>
 
 <style>
+	.mode {
+		margin-top: 1rem;
+	}
+
 	.card {
 		margin-top: 1rem;
 
@@ -575,8 +578,8 @@
 			gap: 0.25rem 0.75rem;
 			align-items: center;
 			padding: 0.5rem 0.75rem;
-			border-left: 3px solid var(--tier);
-			background: var(--tier-soft);
+			border-left: 3px solid var(--mark);
+			background: var(--mark-soft);
 			border-radius: 4px;
 
 			&[data-muted] {
@@ -593,7 +596,7 @@
 
 		& .token {
 			font-size: 13px;
-			color: var(--tier);
+			color: var(--mark);
 		}
 
 		& .where {

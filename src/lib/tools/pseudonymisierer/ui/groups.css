@@ -1,0 +1,69 @@
+/**
+ * the colours of the finding groups, shared by the Pseudonymisierer's pages,
+ * the page view and the review
+ */
+[data-anon-group] {
+	--mark: var(--ink2);
+	--mark-soft: color-mix(in srgb, var(--mark) 13%, transparent);
+
+	&[data-anon-group='person'] {
+		--mark: var(--anon-person);
+	}
+
+	&[data-anon-group='contact'] {
+		--mark: var(--anon-contact);
+	}
+
+	&[data-anon-group='firm'] {
+		--mark: var(--anon-firm);
+	}
+
+	&[data-anon-group='number'] {
+		--mark: var(--anon-number);
+	}
+
+	&[data-anon-group='sensitive'] {
+		--mark: var(--anon-sensitive);
+	}
+
+	&[data-anon-group='date'] {
+		--mark: var(--anon-date);
+	}
+}
+
+/* a finding in the text: tinted in its group's colour, only underlined when it goes out in the clear */
+.anon-mark {
+	padding: 0.1rem 0.4rem;
+	font: inherit;
+	font-weight: 500;
+	color: var(--mark);
+	background: var(--mark-soft);
+	border: 0;
+	border-radius: 7px;
+	cursor: pointer;
+	/* a mark over several lines keeps its padding and corners on each */
+	box-decoration-break: clone;
+
+	&:hover {
+		background: color-mix(in srgb, var(--mark) 26%, transparent);
+	}
+
+	&[data-token] {
+		font-family: var(--mono);
+		font-size: 0.86em;
+		white-space: nowrap;
+	}
+
+	&[aria-pressed='false'] {
+		font-weight: inherit;
+		color: var(--ink2);
+		background: none;
+		border-radius: 0;
+		box-shadow: inset 0 -1px 0 var(--ink3);
+	}
+
+	&:focus-visible {
+		outline: 2px solid var(--navy);
+		outline-offset: 1px;
+	}
+}

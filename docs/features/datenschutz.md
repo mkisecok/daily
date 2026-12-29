@@ -233,11 +233,11 @@
 
 **What it does.** Pseudonymise text in the browser before it goes into an AI chat, then restore the real values in the reply. Nothing leaves this computer.
 
-**What you get.** AI help: On request, a language model in Ollama on the user's own computer marks names, companies and sensitive details no rule knows. Its detection rules pseudonymise every text Daily sends to the AI model.; reachable from the start page as “A text is going into an AI chat”.
+**What you get.** AI help: A language model in Ollama on the user's own computer reads every text along by itself and marks names, companies and sensitive details no rule knows; it can be switched off, and copying waits for it. In the document view it runs on request. Its detection rules pseudonymise every text Daily sends to the AI model.; reachable from the start page as “A text is going into an AI chat”.
 
 **Technology.**
 
-- Frontend: own page `src/routes/werkzeuge/pseudonymisierer/`, runs entirely in the browser; the optional search with local AI calls Ollama on `127.0.0.1:11434` (`local-ai.ts`).
+- Frontend: own page `src/routes/werkzeuge/pseudonymisierer/`, runs entirely in the browser; the local AI calls Ollama on `127.0.0.1:11434` (`local-ai.ts`).
 - Backend: none for the core function; AI via the gateway `src/lib/server/ai/` (pseudonymised, per-client switch, call log).
 - Business rules: pure functions in `src/lib/tools/pseudonymisierer/`.
 

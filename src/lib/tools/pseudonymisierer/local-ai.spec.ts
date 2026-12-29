@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { buildRun, detect } from './detect.js';
 import { LOCAL_MODEL, LocalAiError } from '../_shared/ollama.js';
-import { piecesOf, searchWithLocalAi, toMarks } from './local-ai.js';
+import { mergeMark, piecesOf, searchWithLocalAi, toMarks } from './local-ai.js';
 import { DEFAULT_OFF, RULE_KEYS } from './rules.js';
 import type { TokenType } from './types.js';
 
@@ -52,6 +52,47 @@ describe('toMarks', () => {
 			{ value: 'Neckarufer 12', type: 'CONTACT' }
 		]);
 		expect([...marks.values()]).toEqual(['EMAIL', 'PHONE', 'ADDRESS']);
+	});
+
+	it('takes a contact without a number for a company, not an address', () => {
+		const marks = toMarks('Die Nordwind Logistik GmbH kündigt.', [
+			{ value: 'Nordwind Logistik GmbH', type: 'CONTACT' }
+		]);
+		expect(marks.get('Nordwind Logistik GmbH')).toBe('ORGANISATION');
+	});
+
+	it('marks a sensitive word as the text inflects or extends it', () => {
+		const text = 'Wegen eines Bandscheibenvorfalls fehlt er, danach folgt die Krebstherapie.';
+		const marks = toMarks(text, [
+			{ value: 'Bandscheibenvorfall', type: 'HEALTH' },
+			{ value: 'Krebs', type: 'HEALTH' }
+		]);
+		expect([...marks.keys()]).toEqual(['Bandscheibenvorfalls', 'Krebstherapie']);
+	});
+
+	it('marks the genitive of a name, but no other word that starts like it', () => {
+		const marks = toMarks('Jans Vertrag endet im Januar. Jane bleibt.', [
+			{ value: 'Jan', type: 'NAME' }
+		]);
+		expect([...marks.keys()]).toEqual(['Jans']);
+	});
+
+	it('leaves other words alone that hold a sensitive one', () => {
+		const text = 'Seine Sucht ist bekannt. Er hat uns besucht und suchte Rat.';
+		expect([...toMarks(text, [{ value: 'Sucht', type: 'HEALTH' }]).keys()]).toEqual(['Sucht']);
+	});
+});
+
+describe('mergeMark', () => {
+	it('lets a sensitive reading win over a company, never over a name', () => {
+		const marks = new Map<string, TokenType>([
+			['ver.di', 'ORGANISATION'],
+			['Imke Folkerts', 'NAME']
+		]);
+		mergeMark(marks, 'ver.di', 'SENSITIVE');
+		mergeMark(marks, 'Imke Folkerts', 'SENSITIVE');
+		mergeMark(marks, 'ver.di', 'ORGANISATION');
+		expect([...marks.values()]).toEqual(['SENSITIVE', 'NAME']);
 	});
 });
 
@@ -147,6 +188,29 @@ describe('searchWithLocalAi', () => {
 			expect(await result).toBe(1);
 			expect([...marks.keys()]).toEqual([name]);
 		}
+	});
+
+	it('reads a piece it already knows no second time, unless it stayed unread', async () => {
+		const known = new Map<string, Map<string, TokenType>>();
+		const options = {
+			known,
+			signal: new AbortController().signal,
+			onprogress: () => {}
+		};
+		const unusable = vi.fn<typeof fetch>(async () => new Response('{}'));
+		await searchWithLocalAi('Lohse kommt.', { ...options, onmarks: () => {}, fetchFn: unusable });
+		expect(known.size).toBe(0);
+
+		const fetchFn = vi.fn<typeof fetch>(async () => reply([{ value: 'Lohse', type: 'NAME' }]));
+		await searchWithLocalAi('Lohse kommt.', { ...options, onmarks: () => {}, fetchFn });
+		const again = new Map<string, TokenType>();
+		await searchWithLocalAi('Lohse kommt.', {
+			...options,
+			onmarks: (found) => found.forEach((type, value) => again.set(value, type)),
+			fetchFn
+		});
+		expect(fetchFn).toHaveBeenCalledTimes(2);
+		expect([...again]).toEqual([['Lohse', 'NAME']]);
 	});
 
 	it('stops when it is cancelled', async () => {

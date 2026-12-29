@@ -255,6 +255,14 @@ describe('names the context gives away', () => {
 		expect(run.text).toBe('«NAME_1» meldete den Vorfall. Später bestätigte «NAME_2» die Meldung.');
 		expect(run.mapping['Brandt']?.replacement).toBe('«NAME_2»');
 	});
+
+	it('catches a surname found after a title when it stands alone later', () => {
+		const text = 'Herr Krause kam dazu. Krause schlägt vor, die Krausen zu fragen.';
+		const spans = detect(text, only('name'), NONE, UNMUTED);
+		expect(buildRun(text, spans).text).toBe(
+			'Herr «NAME_1» kam dazu. «NAME_1» schlägt vor, die Krausen zu fragen.'
+		);
+	});
 });
 
 describe('name suggestions', () => {

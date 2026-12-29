@@ -35,7 +35,6 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0.5rem;
-		margin-top: 1rem;
 
 		& a {
 			text-decoration: none;

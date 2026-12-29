@@ -86,8 +86,13 @@ test('preview: a date field lines up with the fields beside it', async ({ page }
 test('preview: a button stands as tall as the field beside it', async ({ page }) => {
 	await page.setViewportSize({ width: 1280, height: 900 });
 	await page.goto('werkzeuge/pseudonymisierer/', { waitUntil: 'networkidle' });
-	// the marking row sits under the highlighted text, which needs a text
+	// the marking row opens under the text once a word in it is selected
 	await page.getByRole('button', { name: 'Beispieltext' }).click();
+	await page.locator('.marked').evaluate((marked) => {
+		const node = [...marked.childNodes].find((n) => n.textContent?.includes('Transport'))!;
+		const start = node.textContent!.indexOf('Transport');
+		document.getSelection()!.setBaseAndExtent(node, start, node, start + 'Transport'.length);
+	});
 	const row = page.locator('form.manual');
 	const height = async (locator: ReturnType<typeof row.locator>) =>
 		Math.round((await locator.boundingBox())!.height);
@@ -106,8 +111,9 @@ test('preview: cards keep to the three card sizes', async ({ page }) => {
 	await page.setViewportSize({ width: 1280, height: 900 });
 	// standard, compact and sheet sides: --card-pad, --card-pad-compact, --card-pad-sheet
 	const sizes = new Set(['24px', '20px', '36px']);
-	// normen/ and berichte/ have no cards in the warm look: the laws are rows, the form has no frame
-	for (const path of ['', 'normen/dsgvo/', 'werkzeuge/pseudonymisierer/']) {
+	// normen/ and berichte/ have no cards in the warm look: the laws are rows, the form has no frame;
+	// the Pseudonymisierer's text page has none either, its document page does
+	for (const path of ['', 'normen/dsgvo/', 'werkzeuge/pseudonymisierer/dokument/']) {
 		await page.goto(path, { waitUntil: 'networkidle' });
 		const sides = await page
 			.locator('main .card')

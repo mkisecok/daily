@@ -47,7 +47,7 @@ test('preview: a demo stops on Escape and leaves the page as it was', async ({ p
 	test.setTimeout(60_000);
 	await page.goto('werkzeuge/pseudonymisierer/', { waitUntil: 'networkidle' });
 	await page.getByRole('button', { name: "So funktioniert's" }).click();
-	await expect(page.getByLabel('Text', { exact: true })).not.toHaveValue('', { timeout: 10_000 });
+	await expect(page.locator('.marked')).not.toBeEmpty({ timeout: 10_000 });
 	await page.keyboard.press('Escape');
 	await expect(page.locator('.demo-layer')).toHaveCount(0);
 	await page.waitForLoadState('networkidle');

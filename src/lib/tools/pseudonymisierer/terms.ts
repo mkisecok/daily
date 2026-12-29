@@ -13,11 +13,13 @@ export type Terms = {
 	always: string;
 	never: string;
 	note: boolean;
+	/** the local AI reads every text by itself */
+	ai: boolean;
 	/** the user's own standard: the rules switched on, or none saved */
 	mine: string[] | null;
 };
 
-const EMPTY: Terms = { always: '', never: '', note: true, mine: null };
+const EMPTY: Terms = { always: '', never: '', note: true, ai: true, mine: null };
 
 /** the lines of a term list: trimmed, at least two characters, each once */
 export function termList(text: string): string[] {
@@ -41,6 +43,7 @@ export function readTerms(): Terms {
 			always: typeof stored.always === 'string' ? stored.always : '',
 			never: typeof stored.never === 'string' ? stored.never : '',
 			note: stored.note !== false,
+			ai: stored.ai !== false,
 			mine: Array.isArray(stored.mine)
 				? stored.mine.filter((key): key is string => typeof key === 'string')
 				: null
