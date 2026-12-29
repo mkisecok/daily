@@ -303,7 +303,7 @@
 
 **Business need.** Introducing software or a cloud service touches RoPA, processor contract, transfers, staff and works council.
 
-**What it does.** Introducing a software or cloud service: a checklist for data protection, security, third countries, staff and approval that links the existing checks instead of repeating them, up to a documented approval. When it replaces a provider: notice, return or deletion under Art. 28(3)(g), deletion confirmed for sub-processors too and the Data Act’s switching rights.
+**What it does.** Introducing a software or cloud service: a checklist for data protection, security, third countries, staff and approval that links the existing checks instead of repeating them, up to a documented approval. AI help: AI reads the provider’s documents, such as terms or a data sheet (from the server or from Ollama on the user's computer), against the points a provider can settle and shows the sentence behind each; what the organisation has to set up itself stays open. When it replaces a provider: notice, return or deletion under Art. 28(3)(g), deletion confirmed for sub-processors too and the Data Act’s switching rights.
 
 **What you fill in.** Sections: The introduction; Checks and links; Data protection; Security; Third country; Staff; Special categories; Before giving notice; Switching under the Data Act; Before approval; Handover; Deletion at the previous provider; Approval.
 
