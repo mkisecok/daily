@@ -4,7 +4,7 @@
  * well a goal is met, the protection requirement and what is still open are
  * judgements and stay with the user.
  */
-import { sentencesOf, type LocalOptions } from '../_shared/local-reading.js';
+import type { LocalOptions } from '../_shared/local-reading.js';
 import { askOllama } from '../_shared/ollama.js';
 import { readSuggestions, type Point, type Suggestion } from '../_shared/reading.js';
 import { GOALS, ORGANISATION } from './definition.js';
@@ -237,24 +237,6 @@ const LOCAL_FORMAT = {
 		}
 	}
 };
-
-/** what one request holds and answers within its time, in characters and sentences */
-const PART = { chars: 3000, sentences: 30 };
-
-/** a long document in parts the local model reads one after another, a sentence per line */
-export function partsOf(document: string): string[] {
-	const parts: string[][] = [];
-	let chars = Infinity;
-	for (const sentence of sentencesOf(document)) {
-		chars += sentence.length;
-		if (chars > PART.chars || parts[parts.length - 1].length === PART.sentences) {
-			parts.push([]);
-			chars = sentence.length;
-		}
-		parts[parts.length - 1].push(sentence);
-	}
-	return parts.map((sentences) => sentences.join('\n'));
-}
 
 /** the wording of the law or of a template: the name of a kind of control, what it is for or could be */
 const DEFINITION_RE =

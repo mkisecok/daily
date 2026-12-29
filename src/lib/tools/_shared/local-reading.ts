@@ -118,6 +118,24 @@ export function sentencesOf(text: string): string[] {
 		.filter(Boolean);
 }
 
+/** what one request holds and answers within its time, in characters and sentences */
+const PART = { chars: 3000, sentences: 30 };
+
+/** a long document in parts the local model reads one after another, a sentence per line */
+export function partsOf(document: string): string[] {
+	const parts: string[][] = [];
+	let chars = Infinity;
+	for (const sentence of sentencesOf(document)) {
+		chars += sentence.length;
+		if (chars > PART.chars || parts[parts.length - 1].length === PART.sentences) {
+			parts.push([]);
+			chars = sentence.length;
+		}
+		parts[parts.length - 1].push(sentence);
+	}
+	return parts.map((sentences) => sentences.join('\n'));
+}
+
 function valueSchema(point: Point): object {
 	switch (point.kind) {
 		case 'multiselect':

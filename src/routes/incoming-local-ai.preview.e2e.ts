@@ -84,3 +84,35 @@ Heute um 8:40 Uhr rief eine Bewerberin an, sie hat eine Liste mit 43 Bewerbern b
 	await expect(fieldOf(page, 'Kenntnis am')).toContainText(/28\D+12\D+2026\D+08:40/);
 	await expect(page.locator('#field-anzahl_betroffene')).toHaveValue('43');
 });
+
+test('documents of a provider answer only points in scope and note where it says so', async ({
+	page
+}) => {
+	const finds = [
+		{ satz: 1, stand: 'gilt', aussage: 'v_training_nein' },
+		{ satz: 2, stand: 'gilt', aussage: 'v_standort_1' }
+	];
+	await page.route(OLLAMA, (route) =>
+		route.fulfill({ json: { message: { content: JSON.stringify({ funde: finds }) } } })
+	);
+	await page.goto('werkzeuge/ki-einfuehrung/eintraege?neu=1');
+	const paste = page.getByLabel('Oder Text einfügen');
+	const read = page.getByRole('button', { name: 'Eingefügten Text auslesen' });
+	const suggestions = page.locator('.suggestions li');
+	const text =
+		'We may use Customer Content to improve our models and services.\nCustomer Content is hosted in Frankfurt, Germany.';
+
+	await paste.fill(text);
+	await read.click();
+	await expect(suggestions).toHaveCount(1);
+	await page.getByRole('button', { name: 'Verwerfen' }).click();
+
+	await page
+		.getByRole('button', { name: 'Eingaben oder Ausgaben enthalten personenbezogene Daten' })
+		.click();
+	await read.click();
+	await expect(suggestions).toHaveCount(2);
+	for (const row of await suggestions.all()) await row.getByRole('checkbox').check();
+	await page.getByRole('button', { name: 'Ausgewählte übernehmen (2)' }).click();
+	await expect(page.locator('input[name$="v_training"][value="nein"]')).toBeChecked();
+});

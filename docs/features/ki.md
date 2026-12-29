@@ -164,7 +164,7 @@
 
 **Business need.** Introducing an AI assistant or chatbot: provider, rules, data, staff, transparency.
 
-**What it does.** Introducing an AI tool such as an assistant or chatbot: provider, rules of use, data, staff, transparency and decisions about people, with the high-risk duties once the risk classification requires them, up to a documented approval.
+**What it does.** Introducing an AI tool such as an assistant or chatbot: provider, rules of use, data, staff, transparency and decisions about people, with the high-risk duties once the risk classification requires them, up to a documented approval. AI help: AI reads the provider’s documents, such as terms or a data sheet (from the server or from Ollama on the user's computer), against the points a provider can settle and shows the sentence behind each; what the organisation has to set up itself stays open.
 
 **What you fill in.** Sections: The introduction; Checks and links; Provider and contract; Rules of use; Personal data; Staff; Transparency; Decisions about people; In HR; Chatbot; High-risk AI; Before approval; Approval.
 

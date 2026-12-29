@@ -1,5 +1,5 @@
 import type { RecordData } from '../records/types.js';
-import { readLocally, type LocalReading } from './_shared/local-reading.js';
+import { partsOf, readLocally, type LocalReading } from './_shared/local-reading.js';
 import type { Point, Suggestion } from './_shared/reading.js';
 import { isJoint } from './avv-pruefung/definition.js';
 import * as authority from './aufsichtsanfrage/reading.js';
@@ -10,6 +10,8 @@ import * as kiRegister from './ki-register/reading.js';
 import * as evidence from './pruefkatalog/evidence.js';
 import * as annex from './tom-pruefung/annex.js';
 import * as dsfa from './dsfa/reading.js';
+import { reading as kiVendor } from './ki-einfuehrung/reading.js';
+import { reading as softwareVendor } from './software-einfuehrung/reading.js';
 import * as tomKatalog from './tom-katalog/reading.js';
 import * as vvt from './vvt/reading.js';
 
@@ -40,6 +42,8 @@ export type Reading = {
 	evidenceField?: string;
 	/** whether the reading fits the entry as entered so far; offered always when absent */
 	when?: (data: RecordData) => boolean;
+	/** leaves out answers to points the entry's scope hides, instead of filling them unseen */
+	onlyShown?: boolean;
 	/** set where the model on the user's own computer reads well enough to be offered */
 	local?: LocalReading;
 };
@@ -118,6 +122,8 @@ export const documentReadings: Partial<Record<string, Reading>> = {
 		maxChars: dsfa.MAX_DSFA_CHARS,
 		paste: true
 	},
+	'ki-einfuehrung': kiVendor,
+	'software-einfuehrung': softwareVendor,
 	'tom-katalog': {
 		purpose: 'tom-document',
 		system: tomKatalog.SYSTEM,
@@ -126,7 +132,7 @@ export const documentReadings: Partial<Record<string, Reading>> = {
 		minChars: 80,
 		maxChars: tomKatalog.MAX_TOM_CHARS,
 		paste: true,
-		local: { partsOf: tomKatalog.partsOf, read: tomKatalog.readLocally }
+		local: { partsOf, read: tomKatalog.readLocally }
 	},
 	betroffenenanfrage: {
 		purpose: 'subject-request',

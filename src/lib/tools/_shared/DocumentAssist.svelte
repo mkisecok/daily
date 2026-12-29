@@ -100,6 +100,26 @@
 			long: m.auf_ai_err_long,
 			unbacked: m.ki_ai_unbacked
 		},
+		'ki-einfuehrung': {
+			title: m.anb_ai_title,
+			intro: m.anb_ai_intro,
+			introLocal: m.anb_ai_intro_local,
+			choose: m.ki_ai_choose,
+			asking: m.anb_ai_asking,
+			short: m.ki_ai_err_short,
+			long: m.anb_ai_err_long,
+			unbacked: m.ki_ai_unbacked
+		},
+		'software-einfuehrung': {
+			title: m.anb_ai_title,
+			intro: m.anb_ai_intro,
+			introLocal: m.anb_ai_intro_local,
+			choose: m.ki_ai_choose,
+			asking: m.anb_ai_asking,
+			short: m.ki_ai_err_short,
+			long: m.anb_ai_err_long,
+			unbacked: m.ki_ai_unbacked
+		},
 		datenpanne: {
 			title: m.dp_ai_title,
 			intro: m.dp_ai_intro,
@@ -285,7 +305,8 @@
 			if (code === 'offline' || code === 'model') setupOpen = true;
 			return;
 		}
-		const suggestions = onlyNew(read.flatMap((a) => a.suggestions));
+		const found = onlyNew(read.flatMap((a) => a.suggestions));
+		const suggestions = reading.onlyShown ? found.filter(({ field }) => isShown(field)) : found;
 		// a field already filled is not overwritten unless the user ticks it; the local model names
 		// a real sentence even for a wrong answer, so there the user ticks everything
 		chosen = Object.fromEntries(
@@ -310,13 +331,27 @@
 	/** several suggestions may add to the same field */
 	const keyOf = (s: Suggestion) => (s.adds ? `${s.field}:${s.value}` : s.field);
 
-	/** what two parts of a document both say appears once, and nothing the field already holds */
+	/** whether the form shows the field with what is entered so far */
+	function isShown(field: string): boolean {
+		return definition.sections.some(
+			({ when, fields }) =>
+				(!when || when(data)) &&
+				fields.some((def) => def.id === field && (!def.when || def.when(data)))
+		);
+	}
+
+	/**
+	 * what two parts of a document both say appears once, and nothing the field already holds.
+	 * Where one part says no to a checklist point another says yes to, the no is shown.
+	 */
 	function onlyNew(suggestions: Suggestion[]): Suggestion[] {
-		const keys = suggestions.map(keyOf);
+		const objections = suggestions.filter(
+			({ field, value }) => value === 'nein' && fieldById(definition, field)?.type === 'check'
+		);
+		const ordered = [...objections, ...suggestions.filter((s) => !objections.includes(s))];
+		const first = new Set(new Map(ordered.toReversed().map((s) => [keyOf(s), s])).values());
 		return suggestions.filter(
-			(s, index) =>
-				keys.indexOf(keys[index]) === index &&
-				!(s.adds && [data[s.field]].flat().includes(String(s.value)))
+			(s) => first.has(s) && !(s.adds && [data[s.field]].flat().includes(String(s.value)))
 		);
 	}
 

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { fieldById } from '../../records/validate.js';
+import { partsOf } from '../_shared/local-reading.js';
 import { definition } from './definition.js';
-import { MEASURES, measuresIn, partsOf, readLocally, suggestionsFrom } from './reading.js';
+import { MEASURES, measuresIn, readLocally, suggestionsFrom } from './reading.js';
 
 const SENTENCES = [
 	'Jede Nacht läuft eine Datensicherung.',
