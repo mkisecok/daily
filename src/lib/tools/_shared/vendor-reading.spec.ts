@@ -4,10 +4,10 @@ import { definition as kiDefinition } from '../ki-einfuehrung/definition.js';
 import { POINTS as KI, reading as kiReading } from '../ki-einfuehrung/reading.js';
 import { definition as softwareDefinition } from '../software-einfuehrung/definition.js';
 import { POINTS as SOFTWARE } from '../software-einfuehrung/reading.js';
-import { answersIn, type VendorPoint } from './vendor-reading.js';
+import { answersIn, type ClaimPoint } from './claims.js';
 
 /** the answers when the model files each sentence under the given statement */
-function answers(points: VendorPoint[], ...finds: [text: string, key: string, stand?: string][]) {
+function answers(points: ClaimPoint[], ...finds: [text: string, key: string, stand?: string][]) {
 	const reply = JSON.stringify({
 		funde: finds.map(([, aussage, stand = 'gilt'], index) => ({ satz: index + 1, stand, aussage }))
 	});

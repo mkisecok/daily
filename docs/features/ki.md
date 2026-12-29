@@ -20,7 +20,7 @@
 
 **Business need.** Which AI Act risk class applies decides every further duty.
 
-**What it does.** Which AI Act risk class does an AI system fall into? Decision tree from Art. 5 through Annexes I and III and the Art. 6(3) exception to Art. 50, with obligations and the application date after Omnibus Regulation 2026/1744.
+**What it does.** Which AI Act risk class does an AI system fall into? Decision tree from Art. 5 through Annexes I and III and the Art. 6(3) exception to Art. 50, with obligations and the application date after Omnibus Regulation 2026/1744. AI help: from a short description of the system, AI (from the server or from Ollama on the user's computer) suggests a “yes” with the sentence behind it, 18 of the questions; it never suggests “no”, that the Regulation does not apply or an exception under Art. 6(3). The result still comes from the fixed rules.
 
 **What you fill in.** Question groups: Scope; Prohibited practices (Art. 5); High-risk areas (Art. 6, Annexes I and III); Exception under Art. 6(3); Transparency obligations (Art. 50).
 

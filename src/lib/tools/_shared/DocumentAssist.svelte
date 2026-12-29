@@ -26,6 +26,7 @@
 	import LocalAiSetup from './LocalAiSetup.svelte';
 	import { LOCAL_MODEL, LocalAiError } from './ollama.js';
 	import type { Suggestion } from './reading.js';
+	import SuggestionList from './SuggestionList.svelte';
 
 	let { definition, apply, data, local }: AssistProps = $props();
 	/** ids of its own, since a form may carry more than one helper */
@@ -430,28 +431,16 @@
 				{#if phase.replaced > 0}{m.doc_ai_pseudonymised({ count: phase.replaced })}{/if}
 				{#if phase.missed > 0}{m.doc_ai_missed({ count: phase.missed })}{/if}
 			</p>
-			<ul class="suggestions">
-				{#each phase.suggestions as s (keyOf(s))}
-					<li data-backed={s.backed}>
-						<label>
-							<input type="checkbox" bind:checked={chosen[keyOf(s)]} disabled={!s.backed} />
-							<span class="what">
-								<span class="field">{label(s)}</span>
-								<span class="value">{shown(s)}</span>
-							</span>
-						</label>
-						{#if s.quote}
-							<blockquote>
-								{#if s.where}<span class="where">{s.where}</span>{/if}
-								„{s.quote}“
-							</blockquote>
-						{/if}
-						{#if !s.backed}
-							<p class="unbacked"><Icon name="alert-triangle" size={14} /> {T.unbacked()}</p>
-						{/if}
-					</li>
-				{/each}
-			</ul>
+			<SuggestionList
+				rows={phase.suggestions.map((s) => ({
+					...s,
+					key: keyOf(s),
+					label: label(s),
+					value: shown(s)
+				}))}
+				bind:chosen
+				unbacked={T.unbacked()}
+			/>
 			<div class="toolbar">
 				<button type="button" onclick={take} disabled={count === 0}>
 					{m.doc_ai_apply({ count })}
@@ -546,78 +535,6 @@
 		&:focus-within {
 			outline: 2px solid var(--primary);
 			outline-offset: 2px;
-		}
-	}
-
-	.suggestions {
-		display: grid;
-		list-style: none;
-		border-top: 1px solid var(--rule2);
-
-		& li {
-			display: grid;
-			gap: 0.35rem;
-			padding: 0.65rem 0;
-			border-bottom: 1px solid var(--rule2);
-		}
-
-		& label {
-			display: flex;
-			align-items: flex-start;
-			gap: 0.6rem;
-			cursor: pointer;
-		}
-
-		& input {
-			flex: none;
-			margin-top: 0.2rem;
-		}
-
-		& .what {
-			display: flex;
-			flex-wrap: wrap;
-			gap: 0.15rem 0.75rem;
-			min-width: 0;
-		}
-
-		& .field {
-			font-size: 14px;
-			overflow-wrap: anywhere;
-		}
-
-		& .value {
-			font-size: 14px;
-			font-weight: 600;
-			overflow-wrap: anywhere;
-			white-space: pre-line;
-		}
-
-		& blockquote {
-			margin: 0 0 0 1.6rem;
-			padding-left: 0.75rem;
-			font-size: 13px;
-			color: var(--ink2);
-			border-left: 2px solid var(--rule2);
-			overflow-wrap: anywhere;
-		}
-
-		& .where {
-			margin-right: 0.35rem;
-			font-weight: 600;
-		}
-
-		& .unbacked {
-			display: flex;
-			align-items: center;
-			gap: 0.3rem;
-			margin-left: 1.6rem;
-			font-size: 13px;
-			color: var(--wax);
-		}
-
-		& li[data-backed='false'] label {
-			color: var(--ink3);
-			cursor: default;
 		}
 	}
 </style>

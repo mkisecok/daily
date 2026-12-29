@@ -12,6 +12,8 @@
 	import { text } from '#lib/tools/i18n.js';
 	import { getQuestionnaire } from '#lib/tools/registry.js';
 	import type { Answers, QuestionnaireResult, YesNoAnswer } from '#lib/tools/types.js';
+	import { documentReadings } from '#lib/tools/readings.js';
+	import AnswerAssist from '#lib/tools/_shared/AnswerAssist.svelte';
 	import Citation from '#lib/tools/_shared/Citation.svelte';
 	import QuestionRow from '#lib/tools/_shared/QuestionRow.svelte';
 	import ToolHeader from '#lib/tools/_shared/ToolHeader.svelte';
@@ -70,6 +72,12 @@
 	function track() {
 		if (!form) return;
 		current = { ...current, ...formAnswers(data.catalog, new FormData(form)) };
+		saveDraft(key, current);
+	}
+
+	/** answers the AI suggested and the user ticked, as if chosen in the form */
+	function takeOver(suggested: Answers) {
+		current = { ...current, ...suggested };
 		saveDraft(key, current);
 	}
 
@@ -240,6 +248,16 @@
 			<span>{m.check_restored({ time: restoredAt })}</span>
 			<button type="button" class="quiet" onclick={restart}>{m.check_restart()}</button>
 		</p>
+	{/if}
+
+	{#if documentReadings[data.tool.slug]}
+		<AnswerAssist
+			tool={data.tool.slug}
+			catalog={data.catalog}
+			answers={current}
+			apply={takeOver}
+			local={!data.aiDrafts}
+		/>
 	{/if}
 
 	<div class="form-shell">
