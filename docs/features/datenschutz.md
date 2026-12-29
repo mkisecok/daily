@@ -547,7 +547,7 @@
 
 **What you fill in.** Sections: Matter; Advice; Next step; Filing.
 
-**What you get.** A saved entry with history, deadlines, print.
+**What you get.** A saved entry with history, deadlines, print. AI help (server model only): drafts the recommendation on the question asked. The model first names the provisions that matter, Daily gives it their text from Normen, and each one it cites is shown with a link; without a citation there is no draft.
 
 **Technology.**
 

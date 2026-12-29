@@ -9,6 +9,9 @@
 	card shows only while a draft of the tool is due.
 -->
 <script lang="ts">
+	import { resolve } from '$app/paths';
+	import { localized } from '#lib/i18n/links.js';
+	import type { Citation } from '#lib/normen/ask.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { fieldById } from '#lib/records/validate.js';
@@ -27,7 +30,14 @@
 		| { kind: 'idle' }
 		| { kind: 'busy'; draft: LetterDraft }
 		| { kind: 'error'; text: string }
-		| { kind: 'review'; draft: LetterDraft; leftover: string[] }
+		| {
+				kind: 'review';
+				draft: LetterDraft;
+				leftover: string[];
+				cites: Citation[];
+				unbacked: string[];
+				stray: string[];
+		  }
 		| { kind: 'applied'; draft: LetterDraft };
 
 	let phase = $state<Phase>({ kind: 'idle' });
@@ -62,7 +72,14 @@
 				return;
 			}
 			draftText = compose(draft, body.text, data, locale, details);
-			phase = { kind: 'review', draft, leftover: body.leftover ?? [] };
+			phase = {
+				kind: 'review',
+				draft,
+				leftover: body.leftover ?? [],
+				cites: body.cites ?? [],
+				unbacked: body.unbacked ?? [],
+				stray: body.stray ?? []
+			};
 		} catch {
 			phase = { kind: 'error', text: m.draft_ai_failed() };
 		}
@@ -85,6 +102,9 @@
 			{letters ? m.draft_ai_title() : m.draft_ai_title_text()}
 		</h2>
 		<p class="measure">{letters ? m.draft_ai_intro() : m.draft_ai_intro_text()}</p>
+		{#each due as draft (draft.id)}
+			{#if draft.also}<p class="measure">{text(draft.also)}</p>{/if}
+		{/each}
 
 		{#if phase.kind === 'review'}
 			{@const draft = phase.draft}
@@ -95,6 +115,35 @@
 					<Icon name="alert-triangle" size={14} />
 					{m.draft_ai_leftover({ tokens: phase.leftover.join(', ') })}
 				</p>
+			{/if}
+			{#if phase.stray.length > 0}
+				<p class="warn">
+					<Icon name="alert-triangle" size={14} />
+					{m.draft_ai_stray({ figures: phase.stray.join('; ') })}
+				</p>
+			{/if}
+			{#if phase.unbacked.length > 0}
+				<p class="warn">
+					<Icon name="alert-triangle" size={14} />
+					{m.normen_ai_unbacked({ refs: phase.unbacked.join(', ') })}
+				</p>
+			{/if}
+			{#if phase.cites.length > 0}
+				<h3>{m.normen_ai_cites()}</h3>
+				<ul class="cites">
+					{#each phase.cites as cite (cite.law + cite.id)}
+						<li>
+							<a
+								href={resolve(localized(`/normen/${cite.law}/${cite.id}`))}
+								target="_blank"
+								rel="noopener"
+							>
+								{cite.label}{cite.title ? ` · ${cite.title}` : ''}
+							</a>
+							{#if cite.why}<p>{cite.why}</p>{/if}
+						</li>
+					{/each}
+				</ul>
 			{/if}
 			{#if filledAlready(draft)}
 				<p class="note">{m.draft_ai_replaces({ field: label(draft.field) })}</p>
@@ -158,10 +207,25 @@
 			color: var(--ink2);
 		}
 
+		& h3 {
+			font-size: 14px;
+		}
+
 		& textarea {
 			width: 100%;
 			font-size: 14px;
 			line-height: 1.55;
+		}
+	}
+
+	.cites {
+		display: grid;
+		gap: 0.5rem;
+		list-style: none;
+		font-size: 14px;
+
+		& p {
+			color: var(--ink2);
 		}
 	}
 

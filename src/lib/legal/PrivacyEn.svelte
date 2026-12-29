@@ -227,7 +227,8 @@
 		<p>
 			AI drafts and recommendations are switched off until an owner of an organisation switches them
 			on under “Client organisations”. Our server then sends the text you request a draft for, or
-			the details of the entry you request measures, next steps or an answer for, to the AI model of
+			the details of the entry you request measures, next steps or an answer for (for the summary of
+			an audit report also those of the linked audit and its findings), to the AI model of
 			{operator.aiProvider.name} ({operator.aiProvider.region}). Before that we replace names,
 			addresses, identifiers and special categories under Art. 9 GDPR with placeholders. We log only
 			the time, purpose, model and text length, not the text. The provider may not use the data for

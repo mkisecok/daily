@@ -145,7 +145,7 @@ reproduced. Screenshots come from the public preview with each tool’s example;
 
 **What you fill in.** Sections: Report; Distribution and approval.
 
-**What you get.** A saved entry with history, its own rating, print; a print document ready to send or file.
+**What you get.** A saved entry with history, its own rating, print; a print document ready to send or file. AI help (server model only): drafts the summary for management from the conclusion the auditor recorded, the linked audit, its findings and the checklist figures; Daily does the counting and marks any figure in the draft that the facts do not hold.
 
 **Technology.**
 

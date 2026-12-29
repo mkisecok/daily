@@ -46,18 +46,31 @@ const LAW_NAMES: [RegExp, LawId][] = [
 const lawAfter = (rest: string): LawId | null =>
 	LAW_NAMES.find(([pattern]) => pattern.test(rest.trimStart()))?.[1] ?? null;
 
+type Mention = {
+	text: string;
+	number: string;
+	law: LawId | null;
+	/** the name of a law Daily does not have, such as UWG */
+	other?: string;
+};
+
+/** an abbreviation with two capitals, as laws have them: UWG, StGB, GewO */
+const OTHER_LAW = /^[A-ZÄÖÜ][a-zäöü]*[A-ZÄÖÜ][A-Za-zÄÖÜäöü]*/;
+
 /** "Art. 6 DSGVO", "§ 26 BDSG", "Article 22": what a text refers to */
-export function mentions(text: string): { text: string; number: string; law: LawId | null }[] {
-	const out: { text: string; number: string; law: LawId | null }[] = [];
+export function mentions(text: string): Mention[] {
+	const out: Mention[] = [];
 	const pattern = /(?:\bArt(?:\.|ikel\b|icle\b)|§|\bSection\b)\s*(\d+[a-z]?)/gi;
 	for (const match of text.matchAll(pattern)) {
 		const rest = text.slice(match.index + match[0].length, match.index + match[0].length + 40);
 		// "Abs. 1 lit. a DSGVO": the law can follow the paragraph and point
 		const tail = rest.replace(
-			/^(\s*(Abs\.|Absatz|UAbs\.|lit\.|Satz|Nr\.|para\.|\(\d+\)|\([a-z]\)|\d+|[a-z]\b)\s*)*/i,
+			/^(\s*(Abs\.|Absatz|UAbs\.|Unterabsatz|lit\.|Buchstabe|Satz|Nr\.|Nummer|para\.|\(\d+\)|\([a-z]\)|\d+|[a-z]\b)\s*)*/i,
 			''
 		);
-		out.push({ text: match[0], number: match[1].toLowerCase(), law: lawAfter(tail) });
+		const law = lawAfter(tail);
+		const other = law ? undefined : OTHER_LAW.exec(tail.trimStart())?.[0];
+		out.push({ text: match[0], number: match[1].toLowerCase(), law, ...(other && { other }) });
 	}
 	return out;
 }
@@ -105,6 +118,38 @@ export function retrieve(index: SearchEntry[], question: string, k = 8): SearchE
 		.map((s) => s.entry);
 }
 
+/**
+ * asks which provisions bear on a question. People ask about a "stolen
+ * laptop" where the law says "personal data breach", so a search in the
+ * texts alone misses the article; the model knows its number. What it names
+ * only decides which texts are looked up.
+ */
+export const LOCATE_SYSTEM = `You name the provisions a data protection officer in Germany would open to answer the question below.
+Choose from: DSGVO, BDSG, KI-VO, Data Act, TDDDG, BetrVG.
+Rules:
+- Name the four to eight provisions that matter most, the most important first, each on its own line as "Art. 6 DSGVO", "§ 26 BDSG" or "Art. 50 KI-VO".
+- Think of the legal basis, the rights and duties the question touches, and special rules for employees, children, health data or AI where they apply.
+- Only the list: no explanation and no answer to the question.`;
+
+/** the provisions the model named, as far as Daily has them, then those the search finds */
+export function passagesFor(
+	index: SearchEntry[],
+	question: string,
+	named: string,
+	k = 8
+): SearchEntry[] {
+	const found = mentions(named).flatMap(({ number, law }) => {
+		const entry = index.find(
+			({ law: own, label }) =>
+				own === law &&
+				/^(Art|§|Section)/.test(label) &&
+				label.split(' ')[1].toLowerCase() === number
+		);
+		return entry ? [entry] : [];
+	});
+	return [...new Set([...found, ...retrieve(index, question, k)])].slice(0, k);
+}
+
 const lawName = (law: LawId) => LAWS.find((l) => l.id === law)!.law;
 
 export const refOf = (entry: Pick<SearchEntry, 'law' | 'id'>) => `${entry.law}/${entry.id}`;
@@ -123,9 +168,12 @@ Answer with JSON only, no code fence: {"answer": "…", "cites": [{"ref": "<ref>
 }
 
 export function askInput(question: string, passages: SearchEntry[]): string {
+	return `Question: ${question}\n\n${provisionsFor(passages)}`;
+}
+
+/** the provisions as the model gets them, each with its reference in brackets */
+export function provisionsFor(passages: SearchEntry[]): string {
 	return [
-		`Question: ${question}`,
-		'',
 		'Provisions:',
 		...passages.map(
 			(p) =>
@@ -177,13 +225,38 @@ export function answerFrom(reply: string, passages: SearchEntry[]): Answer | nul
 	if (!answer || cites.length === 0) return { answer: null, cites: [], unbacked: [] };
 
 	const unbacked = mentions(answer)
-		.filter(
-			(m) =>
-				!cites.some(
-					(c) =>
-						c.label.split(' ')[1]?.toLowerCase() === m.number && (m.law === null || m.law === c.law)
-				)
-		)
-		.map((m) => `${m.text}${m.law ? ` ${lawName(m.law)}` : ''}`);
+		.filter((mention) => !cites.some((cite) => refersTo(mention, cite)))
+		.map(nameOf);
 	return { answer, cites, unbacked: [...new Set(unbacked)] };
+}
+
+const refersTo = ({ number, law, other }: Mention, to: Pick<SearchEntry, 'law' | 'label'>) =>
+	!other &&
+	to.label.split(' ')[1]?.toLowerCase() === number &&
+	(law === null || law === to.law) &&
+	!/^(ErwG|Recital|Anhang|Annex)/.test(to.label);
+
+const nameOf = ({ text, law, other }: Mention) =>
+	[text, law ? lawName(law) : other].filter(Boolean).join(' ');
+
+/** the provisions a text rests on, of those it was given, and what it names besides */
+export function citedIn(
+	text: string,
+	passages: SearchEntry[]
+): { cites: Citation[]; unbacked: string[] } {
+	const cited = new Set<SearchEntry>();
+	const unbacked = new Set<string>();
+	for (const mention of mentions(text)) {
+		const passage = passages.find((entry) => refersTo(mention, entry));
+		if (passage) cited.add(passage);
+		else unbacked.add(nameOf(mention));
+	}
+	const cites = [...cited].map(({ law, id, label, title }) => ({
+		law,
+		id,
+		label: `${label} ${lawName(law)}`,
+		title,
+		why: ''
+	}));
+	return { cites, unbacked: [...unbacked] };
 }
