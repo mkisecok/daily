@@ -187,7 +187,7 @@
 
 **What you fill in.** Sections: The breach; Data subjects and data; Risk assessment; Notification of the supervisory authority; Communication to data subjects; Debrief.
 
-**What you get.** A saved entry with history, its own rating, deadlines, print; a print document ready to send or file; AI help: AI drafts the Art. 34 letter to the people affected; Daily adds contact and closing itself.; reachable from the start page as “A data breach happened”.
+**What you get.** A saved entry with history, its own rating, deadlines, print; a print document ready to send or file; AI help: AI reads the internal report into the form (when it became known, whose data, how many, what was done; from the server or from Ollama on the user's computer), drafts the likely consequences and the Art. 34 letter to the people affected; Daily adds contact and closing itself. The time the report was sent is never taken for awareness; the risk stays with the user.; reachable from the start page as “A data breach happened”.
 
 **Technology.**
 
@@ -211,7 +211,7 @@
 
 **What you fill in.** Sections: Request; Identity; Handling; Content of the access reply.
 
-**What you get.** A saved entry with history, its own rating, deadlines, print; a print document ready to send or file; AI help: AI drafts the reply or refusal; Daily adds DPO contact and the Art. 77/79 remedies itself.; reachable from the start page as “Someone asks for access”.
+**What you get.** A saved entry with history, its own rating, deadlines, print; a print document ready to send or file; AI help: AI reads the person's message (from the server or from Ollama on the user's computer) and suggests each right it invokes with the sentence behind it; receipt and channel come from the e-mail header. AI drafts the reply or refusal; Daily adds DPO contact and the Art. 77/79 remedies itself.; reachable from the start page as “Someone asks for access”.
 
 **Technology.**
 
@@ -379,11 +379,11 @@
 
 **What you fill in.** Sections: The procedure; Links; Receipt; Establishing the facts; Complaint; Breach; On-site inspection; Decision and remedy; Reply; Outcome.
 
-**What you get.** A saved entry with history, its own rating, deadlines, print; reachable from the start page as “A letter from the supervisory authority”.
+**What you get.** A saved entry with history, its own rating, deadlines, print; AI help: AI reads the authority's letter (from the server or from Ollama on the user's computer) for authority, reference, deadline and every question in its own words; a deadline without a date, such as “within three weeks of receipt”, is put first among the questions.; reachable from the start page as “A letter from the supervisory authority”.
 
 **Technology.**
 
-- Frontend: generic record UI (`RecordForm`, record view, list) built from `src/lib/tools/aufsichtsanfrage/definition.ts` (81 fields in 10 sections); an example entry (“Beispiel laden”); print view.
+- Frontend: generic record UI (`RecordForm`, record view, list) built from `src/lib/tools/aufsichtsanfrage/definition.ts` (82 fields in 10 sections); an example entry (“Beispiel laden”); print view.
 - Backend: records via `/api/records` in Postgres (Drizzle), per organisation, with history; in the static preview in browser storage; deadlines via `/api/deadlines`, shown under Fristen and in reports.
 - Business rules: workflow In progress → Replied → Closed with checked transitions; `engine.ts` rates each entry (verdict, reasons, citations); `engine.ts` derives the deadlines.
 

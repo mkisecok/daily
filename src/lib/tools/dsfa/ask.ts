@@ -3,7 +3,7 @@ import type { RecordData } from '../../records/types.js';
 import { fieldById } from '../../records/validate.js';
 import { shortFact } from '../_shared/advice.js';
 import { sentencesOf } from '../_shared/local-reading.js';
-import { NUMBER_WORDS } from '../_shared/reading.js';
+import { NUMBER_WORDS } from '../_shared/grounding.js';
 import { definition, riskLevel, RISKS } from './definition.js';
 
 export type Question = 'warum' | 'frei';

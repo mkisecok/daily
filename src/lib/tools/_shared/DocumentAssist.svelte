@@ -11,6 +11,7 @@
 -->
 <script lang="ts">
 	import { onDestroy } from 'svelte';
+	import { fromBerlinInput } from '#lib/i18n/date.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import type { FormValues } from '#lib/records/ui/inputs.js';
@@ -78,6 +79,36 @@
 			short: m.tomp_ai_err_short,
 			long: m.tomk_ai_err_long,
 			unbacked: m.tomp_ai_unbacked
+		},
+		betroffenenanfrage: {
+			title: m.bta_ai_title,
+			intro: m.bta_ai_intro,
+			introLocal: m.bta_ai_intro_local,
+			choose: m.ki_ai_choose,
+			asking: m.bta_ai_asking,
+			short: m.bta_ai_err_short,
+			long: m.bta_ai_err_long,
+			unbacked: m.ki_ai_unbacked
+		},
+		aufsichtsanfrage: {
+			title: m.auf_ai_title,
+			intro: m.auf_ai_intro,
+			introLocal: m.auf_ai_intro_local,
+			choose: m.ki_ai_choose,
+			asking: m.auf_ai_asking,
+			short: m.auf_ai_err_short,
+			long: m.auf_ai_err_long,
+			unbacked: m.ki_ai_unbacked
+		},
+		datenpanne: {
+			title: m.dp_ai_title,
+			intro: m.dp_ai_intro,
+			introLocal: m.dp_ai_intro_local,
+			choose: m.ki_ai_choose,
+			asking: m.dp_ai_asking,
+			short: m.dp_ai_err_short,
+			long: m.dp_ai_err_long,
+			unbacked: m.ki_ai_unbacked
 		},
 		vvt: {
 			title: m.vvt_ai_title,
@@ -290,16 +321,24 @@
 	}
 
 	function label({ field, adds }: Suggestion) {
+		const def = fieldById(definition, field);
+		if (!def) return field;
+
 		// the lists of measures share one label, so there the section says which it is
-		const section = definition.sections.find(({ fields }) => fields.some(({ id }) => id === field));
-		const def = adds && section ? { label: section.title } : fieldById(definition, field);
-		return def ? text(def.label) : field;
+		const sections = definition.sections.filter(({ fields }) =>
+			fields.some(({ label }) => label.de === def.label.de)
+		);
+		const own = sections.find(({ fields }) => fields.some(({ id }) => id === field));
+		return text(adds && own && sections.length > 1 ? own.title : def.label);
 	}
 
 	/** the suggested value as the record would show it */
 	function shown(s: Suggestion) {
 		const def = fieldById(definition, s.field);
 		if (!def) return String(s.value);
+		if (def.type === 'datetime') {
+			return formatValue(def, fromBerlinInput(String(s.value)), getLocale());
+		}
 		const stored = s.value === 'true' ? true : s.value === 'false' ? false : s.value;
 		return formatValue(def, stored as FieldValue, getLocale());
 	}

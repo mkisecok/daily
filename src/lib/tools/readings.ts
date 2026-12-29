@@ -2,7 +2,10 @@ import type { RecordData } from '../records/types.js';
 import { readLocally, type LocalReading } from './_shared/local-reading.js';
 import type { Point, Suggestion } from './_shared/reading.js';
 import { isJoint } from './avv-pruefung/definition.js';
+import * as authority from './aufsichtsanfrage/reading.js';
 import * as avv from './avv-pruefung/contract.js';
+import * as request from './betroffenenanfrage/reading.js';
+import * as breach from './datenpanne/reading.js';
 import * as kiRegister from './ki-register/reading.js';
 import * as evidence from './pruefkatalog/evidence.js';
 import * as annex from './tom-pruefung/annex.js';
@@ -43,6 +46,16 @@ export type Reading = {
 
 const template = (data: RecordData) =>
 	typeof data.vorlage === 'string' && data.vorlage !== '' ? data.vorlage : undefined;
+
+/** a short text read as a whole by the model on the user's computer */
+const locally = (tool: {
+	LOCAL_INTRO: string;
+	POINTS: Point[];
+	check: (suggestions: Suggestion[], document: string) => Suggestion[];
+}): LocalReading => ({
+	read: (text, options) =>
+		readLocally({ intro: tool.LOCAL_INTRO, check: tool.check }, tool.POINTS, text, options)
+});
 
 /** documents the AI reads into a record form, by tool slug */
 export const documentReadings: Partial<Record<string, Reading>> = {
@@ -115,6 +128,36 @@ export const documentReadings: Partial<Record<string, Reading>> = {
 		paste: true,
 		local: { partsOf: tomKatalog.partsOf, read: tomKatalog.readLocally }
 	},
+	betroffenenanfrage: {
+		purpose: 'subject-request',
+		system: request.SYSTEM,
+		pointsFor: () => request.POINTS,
+		suggestionsFrom: request.suggestionsFrom,
+		minChars: 25,
+		maxChars: request.MAX_REQUEST_CHARS,
+		paste: true,
+		local: locally(request)
+	},
+	aufsichtsanfrage: {
+		purpose: 'authority-letter',
+		system: authority.SYSTEM,
+		pointsFor: () => authority.POINTS,
+		suggestionsFrom: authority.suggestionsFrom,
+		minChars: 80,
+		maxChars: authority.MAX_LETTER_CHARS,
+		paste: true,
+		local: locally(authority)
+	},
+	datenpanne: {
+		purpose: 'breach-report',
+		system: breach.SYSTEM,
+		pointsFor: () => breach.POINTS,
+		suggestionsFrom: breach.suggestionsFrom,
+		minChars: 60,
+		maxChars: breach.MAX_REPORT_CHARS,
+		paste: true,
+		local: locally(breach)
+	},
 	vvt: {
 		purpose: 'vvt-description',
 		system: vvt.SYSTEM,
@@ -123,9 +166,6 @@ export const documentReadings: Partial<Record<string, Reading>> = {
 		minChars: 80,
 		maxChars: vvt.MAX_DESCRIPTION_CHARS,
 		paste: true,
-		local: {
-			read: (text, options) =>
-				readLocally({ intro: vvt.LOCAL_INTRO, supported: vvt.supported }, vvt.POINTS, text, options)
-		}
+		local: locally(vvt)
 	}
 };

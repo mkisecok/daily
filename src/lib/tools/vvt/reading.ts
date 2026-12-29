@@ -4,8 +4,14 @@
  * asked for. The role, the legal bases, where the data comes from (Art. 13 or
  * 14) and the DPIA decision are legal judgements and stay with the user.
  */
-import { fieldById } from '../../records/validate.js';
-import { NUMBER_WORDS, readSuggestions, type Point, type Suggestion } from '../_shared/reading.js';
+import { isRestated } from '../_shared/grounding.js';
+import {
+	choicePoint,
+	readingSystem,
+	readSuggestions,
+	type Point,
+	type Suggestion
+} from '../_shared/reading.js';
 import { definition } from './definition.js';
 
 const text = (id: string, ask: string, mentions?: RegExp): Point => ({
@@ -15,17 +21,7 @@ const text = (id: string, ask: string, mentions?: RegExp): Point => ({
 	mentions
 });
 
-/** a list of the form's own options, with their labels as the explanation */
-function list(id: string, ask: string, hint = ''): Point {
-	const field = fieldById(definition, id);
-	const options = field?.type === 'multiselect' ? field.options : [];
-	return {
-		id,
-		kind: 'multiselect',
-		values: options.map((option) => option.value),
-		ask: `${ask} Werte: ${options.map((o) => `${o.value} = ${o.label.de}`).join('; ')}.${hint}`
-	};
-}
+const list = (id: string, ask: string, hint?: string) => choicePoint(definition, id, ask, hint);
 
 /** in German, since the small local model reads the mostly German texts better that way */
 export const POINTS: Point[] = [
@@ -133,30 +129,6 @@ const RESTATED = new Set([
 	'loeschfristen'
 ]);
 
-const plain = (text: string) =>
-	text
-		.toLowerCase()
-		.replace(/\p{L}+/gu, (word) => NUMBER_WORDS.get(word) ?? word)
-		.normalize('NFD')
-		.replace(/\p{M}/gu, '');
-
-const FILLER = new Set(
-	plain(
-		'der die das den dem des und oder nach von vom bei für mit aus the and for from after'
-	).split(' ')
-);
-
-/** whether every word and number of the value stands in the passage, whatever its ending */
-function isRestated(value: string, quote: string): boolean {
-	const passage = plain(quote);
-	const words = plain(value).match(/\p{L}{3,}|\d+/gu) ?? [];
-	return words.every((word) =>
-		/\d/.test(word)
-			? new RegExp(`(?:^|\\D)${word}(?!\\d)`).test(passage)
-			: FILLER.has(word) || passage.includes(word.slice(0, Math.max(3, word.length - 2)))
-	);
-}
-
 /**
  * a last check against the passage: what it contradicts or does not name is
  * left out, and where the wording adds to it the passage itself is suggested
@@ -177,20 +149,20 @@ export function supported(suggestion: Suggestion): Suggestion | null {
 		: suggestion;
 }
 
+export const check = (suggestions: Suggestion[]): Suggestion[] =>
+	suggestions.flatMap((suggestion) => supported(suggestion) ?? []);
+
 /** about four pages: what the local model holds at once with the questions and its answer */
 export const MAX_DESCRIPTION_CHARS = 12_000;
 
 export const LOCAL_INTRO =
 	'Du liest, wie ein Fachbereich eine Verarbeitung personenbezogener Daten mit eigenen Worten beschreibt, und füllst damit Felder im Verzeichnis von Verarbeitungstätigkeiten aus.';
 
-export const SYSTEM = `You read how a department describes one processing of personal data in its own words, and fill in fields of the record of processing activities (Art. 30 GDPR).
-For each field the text answers, give "value", "where" (the heading or section; null if unknown) and "quote".
-"quote" is one passage copied word for word from the text that backs the answer, at most 300 characters, without changes, ellipses or added words.
-Values: for yes/no questions "ja" or "nein"; for choice questions the listed values only, as a list; for text a short factual statement in the language of the text, adding nothing.
-Leave out every field the text does not answer: silence is not "nein". Never answer from general knowledge, only from this text.
-Answer with JSON only, no code fence: {"<id>": {"value": …, "where": …, "quote": …}, …}`;
+export const SYSTEM = readingSystem(
+	'You read how a department describes one processing of personal data in its own words, and fill in fields of the record of processing activities (Art. 30 GDPR).'
+);
 
 export function suggestionsFrom(reply: string, document: string): Suggestion[] | null {
 	const suggestions = readSuggestions(POINTS, reply, document, { negativeBacked: false });
-	return suggestions && suggestions.flatMap((suggestion) => supported(suggestion) ?? []);
+	return suggestions && check(suggestions);
 }

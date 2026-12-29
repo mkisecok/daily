@@ -68,6 +68,13 @@ describe('sentencesOf', () => {
 		expect(sentencesOf(text.join('\n')).length).toBeGreaterThan(10);
 	});
 
+	it('does not end a sentence at the day of a date', () => {
+		expect(sentencesOf('Antworten Sie bis zum 18. Januar 2027. Mai ist zu spät.')).toEqual([
+			'Antworten Sie bis zum 18. Januar 2027.',
+			'Mai ist zu spät.'
+		]);
+	});
+
 	it('does not end a sentence at an abbreviation', () => {
 		expect(
 			sentencesOf('Zugang nur gesichert, z. B. per VPN. Verträge nach Art. 28 DSGVO.')
@@ -178,7 +185,7 @@ describe('readLocally', () => {
 			return Response.json({ message: { content: JSON.stringify(answer) } });
 		};
 		const suggestions = await readLocally(
-			{ intro: 'Du liest.', supported: (found) => (found.field === 'name' ? null : found) },
+			{ intro: 'Du liest.', check: (found) => found.filter(({ field }) => field !== 'name') },
 			POINTS,
 			SENTENCES.join(' '),
 			{ signal: new AbortController().signal, fetchFn }

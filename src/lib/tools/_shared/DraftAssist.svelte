@@ -22,8 +22,6 @@
 
 	const locale = $derived(getLocale() === 'en' ? 'en' : 'de');
 	const due = $derived((letterDrafts[definition.slug] ?? []).filter((d) => d.applies(data)));
-	/** a tool drafts either letters or field texts */
-	const letters = $derived((letterDrafts[definition.slug] ?? []).some((d) => d.close));
 
 	type Phase =
 		| { kind: 'idle' }
@@ -34,6 +32,8 @@
 
 	let phase = $state<Phase>({ kind: 'idle' });
 	let draftText = $state('');
+	/** whether the card speaks of letters: the draft at hand decides, else those due */
+	const letters = $derived('draft' in phase ? !!phase.draft.close : due.some((d) => d.close));
 
 	/** a field's label, with its section where the label repeats, as in the DPIA's risks */
 	const label = (id: string) => {
