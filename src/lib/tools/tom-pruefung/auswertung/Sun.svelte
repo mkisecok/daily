@@ -75,6 +75,7 @@
 					role="presentation"
 					class="piece"
 					class:dim
+					class:planned={board.isPlanned(entry)}
 					data-answer={entry.answer}
 					d={arc(a0 + index, a0 + index + 1, RINGS[2], 0.002)}
 					onclick={() => board.select({ kind: 'area', id: area.ref }, entry.ref)}
@@ -171,7 +172,14 @@
 		cursor: pointer;
 		outline: none;
 		fill: var(--fill);
-		transition: opacity 0.15s;
+		transition:
+			opacity 0.15s,
+			fill 0.4s;
+
+		&.planned {
+			stroke: var(--area-ki);
+			stroke-width: 1.5;
+		}
 
 		&.dim {
 			opacity: 0.25;

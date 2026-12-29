@@ -4,6 +4,7 @@ import {
 	percent,
 	tally,
 	toTarget,
+	withMet,
 	type Answer,
 	type AreaStats,
 	type Entry,
@@ -21,8 +22,10 @@ export type Tip = { title: string; lines: string[]; quote?: string; warn?: strin
 
 /** the shared state of the evaluation: data, target, selection and hover box */
 export class Board {
-	/** raw, so a question's section stays the very object its section list holds */
-	sections: SectionStats[] = $state.raw([]);
+	/** the review as saved; raw, so a question's section stays the very object its section list holds */
+	stored: SectionStats[] = $state.raw([]);
+	/** refs of the AI's recommendations the user ticked, kept while moving between sections */
+	ticked = $state<string[]>([]);
 	/** the target in percent: from the entry, moved by the slider for this view */
 	goal = $state(80);
 	selection = $state<Selection>({ kind: 'section', id: '01' });
@@ -33,9 +36,44 @@ export class Board {
 	tip = $state<(Tip & { x: number; y: number }) | null>(null);
 	frame: HTMLElement | undefined;
 
+	storedEntries = $derived(this.stored.flatMap((section) => section.entries));
+	/** the unmet questions the ticked recommendations would settle */
+	planned = $derived(
+		this.storedEntries.filter(
+			({ ref, answer }) =>
+				this.ticked.includes(ref) && (answer === 'nein' || answer === 'teilweise')
+		)
+	);
+	/** what every view shows: the saved review, with the planned questions counted as met */
+	sections = $derived(
+		this.planned.length
+			? withMet(
+					this.stored,
+					this.planned.map(({ ref }) => ref)
+				)
+			: this.stored
+	);
 	areas = $derived(this.sections.flatMap((section) => section.areas));
 	entries = $derived(this.sections.flatMap((section) => section.entries));
 	total = $derived(tally(this.entries));
+
+	isPlanned = (entry: Entry) => this.planned.some(({ ref }) => ref === entry.ref);
+
+	/** the answer in words; for a planned question, that it is only met once done */
+	answerOf = (entry: Entry) =>
+		this.isPlanned(entry) ? m.tomp_preview_planned() : LABEL[entry.answer]();
+
+	/** the saved rate of a section or sub-area; null where the ticked recommendations leave it as it is */
+	before = (stats: SectionStats | AreaStats) => {
+		if (!stats.entries.some(this.isPlanned)) return null;
+
+		const [first] = stats.entries;
+		return tally(
+			this.storedEntries.filter((entry) =>
+				'ref' in stats ? entry.area === first!.area : entry.section === first!.section
+			)
+		).rate;
+	};
 
 	/** under the target */
 	under = (rate: number | null) => rate !== null && rate * 100 < this.goal;
@@ -85,7 +123,7 @@ export class Board {
 
 	entryTip = (entry: Entry): Tip => ({
 		title: `${entry.ref} ${text(entry.areaTitle)}`,
-		lines: [text(entry.text), LABEL[entry.answer]()],
+		lines: [text(entry.text), this.answerOf(entry)],
 		quote: entry.note || undefined,
 		warn: entry.due ? m.tomp_due({ date: day(entry.due) }) : undefined
 	});

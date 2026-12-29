@@ -184,7 +184,7 @@
 						{#each closest as entry (entry.id)}
 							<li>
 								<button type="button" onclick={() => pickEntry(entry)}>
-									<span class="chip" data-answer={entry.answer}>{LABEL[entry.answer]()}</span>
+									<span class="chip" data-answer={entry.answer}>{board.answerOf(entry)}</span>
 									<span class="ref">{entry.ref}</span>
 									<span class="what">{entry.note || text(entry.text)}</span>
 									<span class="where">{text(entry.areaTitle)}</span>
@@ -227,7 +227,7 @@
 						<button type="button" class="dated" onclick={() => pickEntry(entry)}>
 							<span class="date" class:soon={soon(entry)}>{day(entry.due)}</span>
 							<span>
-								<span class="chip" data-answer={entry.answer}>{LABEL[entry.answer]()}</span>
+								<span class="chip" data-answer={entry.answer}>{board.answerOf(entry)}</span>
 								<span class="ref">{entry.ref}</span>
 								<span class="what">{entry.note || text(entry.text)}</span>
 								<span class="where">{text(entry.areaTitle)} · {text(entry.section.title)}</span>
@@ -331,7 +331,10 @@
 		stroke: var(--fill);
 		cursor: pointer;
 		outline: none;
-		transition: opacity 0.15s;
+		transition:
+			opacity 0.15s,
+			stroke-dasharray 0.4s,
+			stroke-dashoffset 0.4s;
 
 		&.dim {
 			opacity: 0.3;
@@ -405,6 +408,7 @@
 			inset: 0 auto 0 0;
 			background: var(--ink2);
 			border-radius: 3px;
+			transition: width 0.4s;
 
 			&.under {
 				background: var(--answer-no);

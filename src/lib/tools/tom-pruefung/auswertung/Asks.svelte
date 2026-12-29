@@ -2,7 +2,8 @@
 	@component
 	"Rückfragen": every question answered partly, no or not yet, by section,
 	to tick and send to the contractor. Beside the list the letter as it would
-	go out, with the reviewer's notes and deadlines; one click copies it.
+	go out, with the reviewer's notes and deadlines; one click copies it. It reads
+	the saved answers: what is only planned still has to be asked.
 -->
 <script lang="ts">
 	import { SvelteSet } from 'svelte/reactivity';
@@ -16,7 +17,7 @@
 	let { board, data }: { board: Board; data: RecordData } = $props();
 
 	const open = $derived(
-		board.entries.filter(
+		board.storedEntries.filter(
 			(e) => e.answer === 'teilweise' || e.answer === 'nein' || e.answer === 'offen'
 		)
 	);
@@ -24,7 +25,7 @@
 	const left = new SvelteSet<string>();
 	const picked = $derived(open.filter((entry) => !left.has(entry.id)));
 	const bySection = $derived(
-		board.sections
+		board.stored
 			.map((stats) => ({ stats, entries: open.filter((e) => e.section === stats.section) }))
 			.filter(({ entries }) => entries.length > 0)
 	);
@@ -32,7 +33,7 @@
 	const field = (id: string) => (typeof data[id] === 'string' ? (data[id] as string).trim() : '');
 	const letter = $derived.by(() => {
 		const date = field('datum');
-		const blocks = board.sections
+		const blocks = board.stored
 			.map((stats) => {
 				const list = picked.filter((e) => e.section === stats.section);
 				if (!list.length) return '';

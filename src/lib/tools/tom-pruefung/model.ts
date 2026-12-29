@@ -191,3 +191,14 @@ export function review(data: RecordData): SectionStats[] {
 		};
 	});
 }
+
+/** the review as it would stand with these questions met; every rate is counted anew */
+export function withMet(sections: SectionStats[], refs: string[]): SectionStats[] {
+	const met = (entry: Entry): Entry =>
+		refs.includes(entry.ref) ? { ...entry, answer: 'ja' } : entry;
+	const counted = <T extends SectionStats | AreaStats>(stats: T): T => {
+		const entries = stats.entries.map(met);
+		return { ...stats, entries, tally: tally(entries) };
+	};
+	return sections.map((stats) => ({ ...counted(stats), areas: stats.areas.map(counted) }));
+}

@@ -49,6 +49,7 @@
 							class:noted={entry.note}
 							class:due={entry.due}
 							class:hot={board.hot === entry.ref}
+							class:planned={board.isPlanned(entry)}
 							data-answer={entry.answer}
 							onclick={() => board.select({ kind: 'area', id: area.ref }, entry.ref)}
 							onpointermove={(event) => board.show(event, board.entryTip(entry))}
@@ -63,7 +64,10 @@
 		{/each}
 	</section>
 {/each}
-<p class="note">{m.tomp_heat_note({ threshold: board.goal })}</p>
+<p class="note">
+	{m.tomp_heat_note({ threshold: board.goal })}{#if board.planned.length}
+		{m.tomp_preview_heat()}{/if}
+</p>
 
 <style>
 	button {
@@ -165,6 +169,7 @@
 		height: 14px;
 		background: var(--fill);
 		border-radius: 3px;
+		transition: background 0.4s;
 
 		&:hover {
 			outline: 2px solid var(--ink);
@@ -183,6 +188,11 @@
 			box-shadow:
 				0 0 0 1.5px var(--sheet),
 				0 0 0 3px var(--wax);
+		}
+
+		&.planned {
+			outline: 2px solid var(--area-ki);
+			outline-offset: 1px;
 		}
 
 		&.hot {

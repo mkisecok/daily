@@ -10,6 +10,9 @@
 	once: the target line, the gaps, the answers still needed. The sections also read as a
 	table, and the review downloads as an Excel workbook. On paper every view
 	gets landscape pages of its own, the summary line on the first.
+	Ticking a recommendation of the AI shows at once where it leads: every view
+	counts its question as met, a line says what that changes and takes it back.
+	Paper, Excel and the letter keep to the saved answers.
 -->
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages.js';
@@ -57,13 +60,13 @@
 	$effect.pre(() => {
 		const sections = review(record.data);
 		const goal = target(record.data);
-		board.sections = paper.sections = sections;
+		board.stored = paper.stored = sections;
 		// the entry's target; the slider moves it for this view only
 		board.goal = goal;
 		if (started) return;
 		started = true;
 		// start on the section furthest below the target, so the panel says something at once
-		const weakest = board.sections
+		const weakest = sections
 			.filter((s) => s.tally.rate !== null)
 			.toSorted((a, b) => (a.tally.rate ?? 0) - (b.tally.rate ?? 0))[0];
 		if (weakest) board.selection = { kind: 'section', id: weakest.section.id };
@@ -74,18 +77,39 @@
 		paper.goal = board.goal;
 	});
 
-	const total = $derived(board.total);
-	const need = $derived(toTarget(total, board.goal));
-	const gaps = $derived(board.areas.filter((area) => board.under(area.tally.rate)).length);
+	/** where the review stands, on screen or on paper */
+	const standing = (shown: Board) => ({
+		total: shown.total,
+		need: toTarget(shown.total, shown.goal),
+		gaps: shown.areas.filter((area) => shown.under(area.tally.rate)).length
+	});
+	const { total, need, gaps } = $derived(standing(board));
+	const saved = $derived(standing(paper));
 	const dues = $derived(
-		board.entries.filter((entry) => entry.due).toSorted((a, b) => a.due.localeCompare(b.due))
+		board.storedEntries.filter((entry) => entry.due).toSorted((a, b) => a.due.localeCompare(b.due))
 	);
 	// on paper: every point to ask the contractor about
 	const asks = $derived(
-		board.entries.filter(
+		board.storedEntries.filter(
 			(entry) => entry.answer === 'teilweise' || entry.answer === 'nein' || entry.answer === 'offen'
 		)
 	);
+	/** what the ticked recommendations change: their sections and the whole, as far as it shows */
+	const changes = $derived([
+		...[
+			...board.sections.map((stats) => ({
+				name: `${m.tomp_section()} ${stats.section.id}`,
+				before: board.before(stats),
+				after: stats.tally.rate
+			})),
+			{ name: m.tomp_preview_total(), before: saved.total.rate, after: total.rate }
+		]
+			.filter(({ before, after }) => before !== null && percent(before) !== percent(after))
+			.map(({ name, before, after }) =>
+				m.tomp_preview_change({ name, before: percent(before), after: percent(after) })
+			),
+		...(saved.need === need ? [] : [m.tomp_preview_need({ before: saved.need, after: need })])
+	]);
 	const pickAnswer = (answer: Answer) => board.select({ kind: 'answer', id: answer });
 
 	/* ---------- export ---------- */
@@ -158,6 +182,27 @@
 			>
 		{/if}
 	</p>
+
+	{#if board.planned.length}
+		<p class="preview no-print">
+			<span class="what"><Icon name="sparkles" size={14} />{m.tomp_preview()}</span>
+			{#each board.planned as entry (entry.id)}
+				<button
+					type="button"
+					class="chip"
+					title={text(entry.text)}
+					aria-label={m.tomp_preview_drop({ ref: entry.ref })}
+					onclick={() => (board.ticked = board.ticked.filter((ref) => ref !== entry.ref))}
+					>{entry.ref}<Icon name="x" size={12} /></button
+				>
+			{/each}
+			<span role="status">{changes.join(', ')}</span>
+			<button type="button" class="link" onclick={() => (board.ticked = [])}
+				>{m.tomp_preview_reset()}</button
+			>
+			<span class="aside">{m.tomp_preview_note()}</span>
+		</p>
+	{/if}
 
 	<div class="controls no-print">
 		<div class="views" role="group" aria-label={m.tomp_view()}>
@@ -244,14 +289,14 @@
 				<h3>{option.label()}</h3>
 				{#if index === 0}
 					<p class="line">
-						<b class:under={board.under(total.rate)}>{percent(total.rate)}</b>
-						{m.tomp_met_of({ target: board.goal })}{#if need}, {m.tomp_sum_need({
-								count: need
+						<b class:under={paper.under(saved.total.rate)}>{percent(saved.total.rate)}</b>
+						{m.tomp_met_of({ target: board.goal })}{#if saved.need}, {m.tomp_sum_need({
+								count: saved.need
 							})}{/if} · {#each ['nein', 'teilweise', 'offen'] as const as answer, i (answer)}{i
 								? ', '
-								: ''}<b>{total[answer]}</b>
+								: ''}<b>{saved.total[answer]}</b>
 							{LABEL[answer]()}{/each} · {m.tomp_sum_gaps({
-							count: gaps,
+							count: saved.gaps,
 							total: board.areas.length,
 							threshold: board.goal
 						})}{#if dues.length}
@@ -278,7 +323,7 @@
 								<th scope="col">{m.tomp_print_due()}</th>
 							</tr>
 						</thead>
-						{#each board.sections as stats (stats.section.id)}
+						{#each paper.sections as stats (stats.section.id)}
 							{@const list = asks.filter((entry) => entry.section === stats.section)}
 							{#if list.length}
 								<tbody>
@@ -376,6 +421,51 @@
 		&:hover {
 			color: var(--ink);
 			border-bottom-color: var(--ink);
+		}
+	}
+
+	.preview {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.35rem 0.6rem;
+		align-items: center;
+		padding: 0.55rem 0.9rem;
+		margin-top: 0.8rem;
+		font-size: 14px;
+		color: var(--ink);
+		background: color-mix(in srgb, var(--area-ki-soft) 60%, var(--sheet));
+		border-radius: 14px;
+
+		& .what {
+			display: inline-flex;
+			gap: 0.35rem;
+			align-items: center;
+			color: var(--area-ki);
+		}
+
+		& .chip {
+			display: inline-flex;
+			gap: 0.25rem;
+			align-items: center;
+			min-height: 0;
+			padding: 0.1rem 0.55rem;
+			font-family: var(--mono);
+			font-size: 12px;
+			color: var(--ink);
+			cursor: pointer;
+			background: var(--sheet);
+			border: 0;
+			border-radius: 999px;
+
+			&:hover {
+				color: var(--area-ki);
+			}
+		}
+
+		& .aside {
+			flex-basis: 100%;
+			font-size: 12.5px;
+			color: var(--ink3);
 		}
 	}
 
@@ -508,6 +598,12 @@
 
 		& td.under {
 			font-weight: 600;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.dashboard :global(*) {
+			transition: none;
 		}
 	}
 
