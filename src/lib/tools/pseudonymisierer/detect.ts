@@ -207,9 +207,9 @@ function freeParts(
 const TITLE_WORDS = new Set(['herr', 'herrn', 'frau', 'dr.', 'prof.', 'mr.', 'mrs.', 'ms.']);
 
 /**
- * a found full name gives its parts away when they stand alone later: after
+ * a found name gives its parts away when they stand alone later: after
  * "Katharina Brandt" the text goes on with "Frau Brandt sagte" or just
- * "Brandt". Each part gets a token of its own, so restoring "Brandt" never
+ * "Brandt", and after "Herr Krause" with "Krause". Each part gets a token of its own, so restoring "Brandt" never
  * writes back the full name.
  */
 function followUps(text: string, spans: Span[], prio: number): Omit<Span, 'id'>[] {
@@ -218,7 +218,6 @@ function followUps(text: string, spans: Span[], prio: number): Omit<Span, 'id'>[
 	for (const span of spans) {
 		if (span.type !== 'NAME' || span.muted) continue;
 		const words = span.value.split(/[ \t]+/).filter((word) => !TITLE_WORDS.has(word.toLowerCase()));
-		if (words.length < 2) continue;
 		for (const word of words) {
 			if (seen.has(word) || !isNameWord(word)) continue;
 			seen.add(word);
