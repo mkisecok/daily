@@ -162,7 +162,8 @@ function quoteOf(sentences: string[], numbers: unknown): string | null {
 }
 
 /** "keine", "nicht genannt": the text is silent, which is no answer */
-const SILENT_RE = /^(?:keine?[rsn]?|nicht|none|no|not|unbekannt|unknown)\b/i;
+const SILENT_RE =
+	/^(?:keine?[rsn]?|nicht|none|no|not|unbekannt|unknown)\b|\b(?:nicht (?:explizit |ausdrücklich |direkt )?genannt|not (?:explicitly |directly )?(?:mentioned|stated))\b/i;
 
 /** the model's answer as suggestions in the order of the points; null when it is unusable */
 export function toSuggestions(
@@ -192,13 +193,14 @@ export function toSuggestions(
 /**
  * suggestions for a record form from a document, or null when the model gave
  * no usable answer. `intro` says in German what the model reads and fills in,
- * `isSupported` is a last check of an answer against its passage.
+ * `supported` is a last check of an answer against its passage: it returns the
+ * suggestion, corrected where needed, or null to leave it out.
  */
 export async function readLocally(
 	{
 		intro,
-		isSupported = () => true
-	}: { intro: string; isSupported?: (suggestion: Suggestion) => boolean },
+		supported = (suggestion) => suggestion
+	}: { intro: string; supported?: (suggestion: Suggestion) => Suggestion | null },
 	points: Point[],
 	document: string,
 	options: LocalOptions
@@ -214,5 +216,5 @@ export async function readLocally(
 		...options
 	});
 	const suggestions = reply === null ? null : toSuggestions(reply, sentences, points);
-	return suggestions && suggestions.filter(isSupported);
+	return suggestions && suggestions.flatMap((suggestion) => supported(suggestion) ?? []);
 }

@@ -125,12 +125,7 @@ export const documentReadings: Partial<Record<string, Reading>> = {
 		paste: true,
 		local: {
 			read: (text, options) =>
-				readLocally(
-					{ intro: vvt.LOCAL_INTRO, isSupported: vvt.isSupported },
-					vvt.POINTS,
-					text,
-					options
-				)
+				readLocally({ intro: vvt.LOCAL_INTRO, supported: vvt.supported }, vvt.POINTS, text, options)
 		}
 	}
 };

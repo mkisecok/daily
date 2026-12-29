@@ -5,7 +5,7 @@ import { questionsFor } from '../_shared/reading.js';
 import { buildRun, detect } from '../pseudonymisierer/detect.js';
 import { DEFAULT_OFF, RULE_KEYS } from '../pseudonymisierer/rules.js';
 import { definition } from './definition.js';
-import { isSupported, POINTS, suggestionsFrom } from './reading.js';
+import { POINTS, suggestionsFrom, supported } from './reading.js';
 
 const point = (id: string) => POINTS.find((p) => p.id === id)!;
 
@@ -44,9 +44,50 @@ describe('reading a description of a processing activity', () => {
 				JSON.stringify({ drittland: { saetze, wert: 'nein' } }),
 				['Der Rekorder steht im Keller.', 'In ein Land außerhalb der EU geht nichts.'],
 				POINTS
-			)!.filter(isSupported);
+			)!.flatMap((suggestion) => supported(suggestion) ?? []);
 		expect(answer([1])).toEqual([]);
 		expect(answer([2])).toMatchObject([{ field: 'drittland', value: 'false' }]);
+	});
+
+	const checked = (field: string, value: string | string[], quote: string) =>
+		supported({ field, value, quote, where: null, backed: true })?.value ?? null;
+
+	it.each([
+		['The provider hosts the data in Ireland.', null],
+		['Die Server stehen in den Niederlanden.', null],
+		['The servers are in the European Union, in Finland.', null],
+		['Die Server stehen in Irland, der Support in Serbien.', 'true'],
+		['Our support team is in the UK, the servers are in Germany.', 'true'],
+		['Das Rechenzentrum liegt in Nordirland.', 'true'],
+		['Von Polen aus gehen die Daten in ein Land außerhalb der EU.', 'true'],
+		['Der Anbieter sitzt in Bangalore.', 'true']
+	])('takes a country of the EEA for no third country: %s', (quote, value) => {
+		expect(checked('drittland', 'true', quote)).toBe(value);
+		expect(checked('drittland_details', quote, quote)).toBe(value && quote);
+	});
+
+	it('leaves out images where the passage names none', () => {
+		const kinds = ['stammdaten', 'bild'];
+		expect(checked('datenkategorien', kinds, 'Wir speichern Lebenslauf und Ausbildung.')).toEqual([
+			'stammdaten'
+		]);
+		expect(checked('datenkategorien', kinds, 'Dazu kommt ein Bewerbungsfoto.')).toEqual(kinds);
+		expect(checked('datenkategorien', ['bild'], 'Wir speichern Zeugnisse.')).toBeNull();
+	});
+
+	it.each([
+		['datenkategorien_details', 'Lebenslauf, Fotos', 'Wir speichern den Lebenslauf.'],
+		['loeschfristen', '6 Jahre nach Ende des Kalenderjahres', 'Lohnkonten: sechs Jahre.'],
+		['loeschfristen', '30 Tage', 'Nach 3 Tagen wird gelöscht.']
+	])('suggests the passage where %s adds to it', (field, value, quote) => {
+		expect(checked(field, value, quote)).toBe(quote);
+	});
+
+	it.each([
+		['loeschfristen', '6 Monate nach Absage', 'Sechs Monate nach der Absage löschen wir alles.'],
+		['empfaenger_details', 'Führungskräfte', 'Zugriff hat nur die jeweilige Führungskraft.']
+	])('keeps a short answer in %s that only restates the passage', (field, value, quote) => {
+		expect(checked(field, value, quote)).toBe(value);
 	});
 
 	it.each([

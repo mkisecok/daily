@@ -5,7 +5,7 @@
  * 14) and the DPIA decision are legal judgements and stay with the user.
  */
 import { fieldById } from '../../records/validate.js';
-import { readSuggestions, type Point, type Suggestion } from '../_shared/reading.js';
+import { NUMBER_WORDS, readSuggestions, type Point, type Suggestion } from '../_shared/reading.js';
 import { definition } from './definition.js';
 
 const text = (id: string, ask: string, mentions?: RegExp): Point => ({
@@ -87,10 +87,95 @@ export const POINTS: Point[] = [
 const SPEAKS_OF_TRANSFER_RE =
 	/\bEU\b|\bEWR\b|\bEEA\b|europ|drittl[aä]nd|ausland|abroad|third countr/i;
 
-export const isSupported = (suggestion: Suggestion) =>
-	suggestion.field !== 'drittland' ||
-	suggestion.value !== 'false' ||
-	SPEAKS_OF_TRANSFER_RE.test(suggestion.quote ?? '');
+/** countries of the EU and the EEA: data that stays there goes to no third country */
+const EEA =
+	'AT BE BG CY CZ DE DK EE ES FI FR GR HR HU IE IS IT LI LT LU LV MT NL NO PL PT RO SE SI SK';
+const LETTERS = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
+const REGIONS = LETTERS.flatMap((first) => LETTERS.map((second) => first + second));
+/** the EU and the euro area have region codes of their own */
+const NO_THIRD_COUNTRY = new Set([...EEA.split(' '), 'EU', 'EZ']);
+
+/** finds the German and English names of countries at the start of a word, also inflected */
+function countriesRe(codes: string[], ...more: string[]): RegExp {
+	const names = ['de', 'en'].flatMap((locale) => {
+		const display = new Intl.DisplayNames(locale, { type: 'region', fallback: 'none' });
+		return codes.flatMap((code) => display.of(code) ?? []);
+	});
+	const escaped = names.map((name) => name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+	return new RegExp(`(?:^|\\P{L})(?:${[...escaped, ...more].join('|')})`, 'iu');
+}
+const EEA_RE = countriesRe(EEA.split(' '));
+const THIRD_COUNTRY_RE = countriesRe(
+	REGIONS.filter((code) => !NO_THIRD_COUNTRY.has(code)),
+	'USA?(?!\\p{L})',
+	'UK(?!\\p{L})',
+	'Amerika',
+	'America',
+	'England',
+	'Großbritannien',
+	'Hongkong',
+	'Hong Kong'
+);
+
+const staysInEea = (quote: string) =>
+	EEA_RE.test(quote) && !THIRD_COUNTRY_RE.test(quote) && !/außerhalb|outside/i.test(quote);
+
+/** kinds of data the model adds although the passage names nothing of the sort */
+const NAMED_IN_PASSAGE: Record<string, RegExp> = {
+	bild: /foto|\bbild|(?:pass|licht|röntgen|stand)bild|video|kamera|film|tonauf|aufnahme|aufzeichn|mitschnitt|photo|image|picture|camera|recording/i
+};
+
+/** fields that restate the text: a word of their own there is an invention */
+const RESTATED = new Set([
+	'datenkategorien_details',
+	'empfaenger_details',
+	'drittland_details',
+	'loeschfristen'
+]);
+
+const plain = (text: string) =>
+	text
+		.toLowerCase()
+		.replace(/\p{L}+/gu, (word) => NUMBER_WORDS.get(word) ?? word)
+		.normalize('NFD')
+		.replace(/\p{M}/gu, '');
+
+const FILLER = new Set(
+	plain(
+		'der die das den dem des und oder nach von vom bei für mit aus the and for from after'
+	).split(' ')
+);
+
+/** whether every word and number of the value stands in the passage, whatever its ending */
+function isRestated(value: string, quote: string): boolean {
+	const passage = plain(quote);
+	const words = plain(value).match(/\p{L}{3,}|\d+/gu) ?? [];
+	return words.every((word) =>
+		/\d/.test(word)
+			? new RegExp(`(?:^|\\D)${word}(?!\\d)`).test(passage)
+			: FILLER.has(word) || passage.includes(word.slice(0, Math.max(3, word.length - 2)))
+	);
+}
+
+/**
+ * a last check against the passage: what it contradicts or does not name is
+ * left out, and where the wording adds to it the passage itself is suggested
+ */
+export function supported(suggestion: Suggestion): Suggestion | null {
+	const { field, value } = suggestion;
+	const quote = suggestion.quote ?? '';
+	if (field === 'drittland' && value === 'false' && !SPEAKS_OF_TRANSFER_RE.test(quote)) return null;
+	if (field === 'drittland' && value === 'true' && staysInEea(quote)) return null;
+	if (field === 'drittland_details' && staysInEea(quote)) return null;
+
+	if (field === 'datenkategorien' && Array.isArray(value)) {
+		const named = value.filter((kind) => NAMED_IN_PASSAGE[kind]?.test(quote) ?? true);
+		return named.length > 0 ? { ...suggestion, value: named } : null;
+	}
+	return RESTATED.has(field) && quote && !isRestated(String(value), quote)
+		? { ...suggestion, value: quote }
+		: suggestion;
+}
 
 /** about four pages: what the local model holds at once with the questions and its answer */
 export const MAX_DESCRIPTION_CHARS = 12_000;
@@ -107,5 +192,5 @@ Answer with JSON only, no code fence: {"<id>": {"value": …, "where": …, "quo
 
 export function suggestionsFrom(reply: string, document: string): Suggestion[] | null {
 	const suggestions = readSuggestions(POINTS, reply, document, { negativeBacked: false });
-	return suggestions && suggestions.filter(isSupported);
+	return suggestions && suggestions.flatMap((suggestion) => supported(suggestion) ?? []);
 }

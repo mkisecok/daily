@@ -21,7 +21,7 @@
 	import LocalAiSetup from '../_shared/LocalAiSetup.svelte';
 	import { askOllama, LOCAL_MODEL, LocalAiError } from '../_shared/ollama.js';
 	import { text } from '../i18n.js';
-	import { riskPrompt, type Question } from './ask.js';
+	import { readAnswer, riskPrompt, type Question } from './ask.js';
 	import {
 		riskLevel,
 		SCALE,
@@ -186,16 +186,21 @@
 		return body?.ok ? String(body.text) : null;
 	}
 
-	const askLocally = (question: Question, signal: AbortSignal) =>
-		askOllama({
-			...riskPrompt(question, record.data, risk.id, locale, own),
+	async function askLocally(question: Question, signal: AbortSignal): Promise<string | null> {
+		const prompt = riskPrompt(question, record.data, risk.id, locale, own);
+		const reply = await askOllama({
+			...prompt,
 			contextTokens: 8192,
 			answerTokens: 400,
 			signal,
 			onPartial: (partial) => {
-				if (!signal.aborted) answer = { kind: 'busy', text: partial };
+				if (!signal.aborted) {
+					answer = { kind: 'busy', text: readAnswer(partial, prompt.input) ?? '' };
+				}
 			}
 		});
+		return reply === null ? null : readAnswer(reply, prompt.input);
+	}
 
 	async function ask(question: Question) {
 		if (question === 'frei' && !own.trim()) return;
@@ -207,8 +212,8 @@
 		try {
 			const reply = await (ai ? askServer(question, signal) : askLocally(question, signal));
 			if (signal.aborted) return;
-			answer = reply?.trim()
-				? { kind: 'done', text: reply.trim() }
+			answer = reply
+				? { kind: 'done', text: reply }
 				: { kind: 'error', text: m.dsfa_bench_ai_failed(), setup: false };
 		} catch (cause) {
 			if (signal.aborted) return;

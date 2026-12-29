@@ -26,6 +26,23 @@ export type Point = {
 	mentions?: RegExp;
 };
 
+/** German and English numbers as digits, to compare an answer with its source */
+export const NUMBER_WORDS = new Map(
+	[
+		['zwei', 'two'],
+		['drei', 'three'],
+		['vier', 'four'],
+		['fünf', 'five'],
+		['sechs', 'six'],
+		['sieben', 'seven'],
+		['acht', 'eight'],
+		['neun', 'nine'],
+		['zehn', 'ten'],
+		['elf', 'eleven'],
+		['zwölf', 'twelve']
+	].flatMap((words, index) => words.map((word) => [word, String(index + 2)] as const))
+);
+
 export function questionsFor(points: Point[]): string {
 	return points
 		.map(
