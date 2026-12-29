@@ -3,7 +3,8 @@
 	The panel beside the chart: what the selected section, sub-area or answer
 	stands for, with its rate against the target, the answer mix and the
 	findings behind it, notes and deadlines first. For a section or sub-area
-	with gaps the AI recommends which to settle first.
+	with gaps the AI recommends which to settle first; ticking one counts its
+	question as met in every view until it is unticked.
 -->
 <script lang="ts">
 	import { m } from '#lib/paraglide/messages.js';
@@ -43,16 +44,24 @@
 	/** gaps first, then notes; met questions without a note are only counted */
 	function findings(entries: Entry[]) {
 		const shown = entries
-			.filter((entry) => (entry.answer !== 'ja' && entry.answer !== 'entfaellt') || entry.note)
+			.filter(
+				(entry) =>
+					(entry.answer !== 'ja' && entry.answer !== 'entfaellt') ||
+					entry.note ||
+					board.isPlanned(entry)
+			)
 			.toSorted((a, b) => ORDER[a.answer] - ORDER[b.answer] || Number(!a.due) - Number(!b.due));
 		return { shown, quiet: entries.length - shown.length };
 	}
 </script>
 
-{#snippet rate(count: Tally)}
+{#snippet rate(count: Tally, before: number | null)}
 	{@const need = toTarget(count, board.goal)}
 	<p class="rate">
 		<span class="big" class:under={board.under(count.rate)}>{percent(count.rate)}</span>
+		{#if before !== null}<span class="before"
+				>{m.tomp_preview_before({ rate: percent(before) })}</span
+			>{/if}
 		{m.tomp_met_of({ target: board.goal })}
 	</p>
 	<div class="track">
@@ -85,7 +94,7 @@
 	<ul class="findings">
 		{#each shown.slice(0, SHOWN) as entry (entry.id)}
 			<li class:hot={board.hot === entry.ref}>
-				<span class="chip" data-answer={entry.answer}>{LABEL[entry.answer]()}</span>
+				<span class="chip" data-answer={entry.answer}>{board.answerOf(entry)}</span>
 				<span class="ref">{entry.ref}</span>
 				<span class="question">{text(entry.text)}</span>
 				{#if entry.note}<span class="note">„{entry.note}“</span>{/if}
@@ -108,7 +117,8 @@
 				data={record.data}
 				{ai}
 				auto={board.touched}
-				intro={m.advice_gaps_intro()}
+				bind:selected={board.ticked}
+				intro={m.tomp_advice_intro()}
 				question={m.advice_gaps_ask()}
 			>
 				{#snippet tag(step)}<span class="ref">{step.key} · {step.status}</span>{/snippet}
@@ -131,7 +141,7 @@
 		{@const { stats } = picked}
 		<p class="kicker">{m.tomp_section()} {stats.section.id}</p>
 		<h3>{text(stats.section.title)}</h3>
-		{@render rate(stats.tally)}
+		{@render rate(stats.tally, board.before(stats))}
 		{@render recommend(stats.section.id, stats.section.id)}
 		<ul class="areas">
 			{#each stats.areas as area (area.ref)}
@@ -162,7 +172,7 @@
 			>
 		</p>
 		<h3><span class="ref">{area.ref}</span> {text(area.title)}</h3>
-		{@render rate(area.tally)}
+		{@render rate(area.tally, board.before(area))}
 		{@render recommend(area.ref, stats.section.id)}
 		{@render list(area.entries)}
 		{#if stats.advice}<p class="advice"><b>{m.tomp_advice()}</b>{stats.advice}</p>{/if}
@@ -244,6 +254,10 @@
 		}
 	}
 
+	.before {
+		color: var(--area-ki);
+	}
+
 	.track {
 		position: relative;
 		height: 6px;
@@ -256,6 +270,7 @@
 			inset: 0 auto 0 0;
 			background: var(--answer-yes);
 			border-radius: 3px;
+			transition: width 0.4s;
 
 			&.under {
 				background: var(--answer-no);

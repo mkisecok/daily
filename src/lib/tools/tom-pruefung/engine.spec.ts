@@ -7,7 +7,7 @@ import { definition, ownId, ownTextId, questionId, SECTIONS } from './definition
 import { engine } from './engine.js';
 import { tomWorkbook } from './excel.js';
 import { GROUPS_EN, HELP_EN, QUESTIONS_EN } from './questions.en.js';
-import { groupStats, items, sectionStats, tally, target } from './model.js';
+import { groupStats, items, review, sectionStats, tally, target, withMet } from './model.js';
 
 const record = (data: RecordData) => ({ state: null, data });
 const assess = (data: RecordData) => engine.assess!(record(data))!;
@@ -229,5 +229,31 @@ describe('TOM-Prüfung: Excel workbook', () => {
 	it('shows the fulfilment per section as a percentage', () => {
 		const row = sheets[1].data.find((r) => (r[0] as CellObject | null)?.value === '01')!;
 		expect((row.at(-1) as CellObject).value).toBeCloseTo(1 / 3);
+	});
+});
+
+describe('TOM-Prüfung: ticked recommendations', () => {
+	const stored = review(definition.example!);
+	const find = (sections: typeof stored, id: string) =>
+		sections.find(({ section }) => section.id === id)!;
+
+	it('counts them as met in their section and sub-area only', () => {
+		const before = find(stored, '03');
+		const after = find(withMet(stored, ['301.3']), '03');
+		expect(after.tally).toMatchObject({
+			ja: before.tally.ja + 1,
+			nein: before.tally.nein - 1,
+			rated: before.tally.rated
+		});
+		expect(after.areas.find(({ ref }) => ref === '301')!.tally.ja).toBe(
+			before.areas.find(({ ref }) => ref === '301')!.tally.ja + 1
+		);
+		expect(find(withMet(stored, ['301.3']), '01')).toEqual(find(stored, '01'));
+	});
+
+	it('leaves the saved review untouched', () => {
+		withMet(stored, ['301.3']);
+		expect(stored).toEqual(review(definition.example!));
+		expect(withMet(stored, [])).toEqual(stored);
 	});
 });

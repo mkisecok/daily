@@ -3,9 +3,11 @@
 	"Netz": the fulfilment of each section, or each sub-area, against the target.
 	Three lines: what is met, the target, and what is reachable once every
 	partly answer is met. Wedges mark the gap below the highlight threshold,
-	dots grow with the number of questions.
+	dots grow with the number of questions. With recommendations ticked the
+	shape moves to where they lead and a thin line keeps the saved state.
 -->
 <script lang="ts">
+	import { prefersReducedMotion, Tween } from 'svelte/motion';
 	import { m } from '#lib/paraglide/messages.js';
 	import { text } from '../../i18n.js';
 	import { percent, reachable, type Tally } from '../model.js';
@@ -16,13 +18,22 @@
 
 	let axes = $state<'sections' | 'areas'>('sections');
 
-	type Spoke = { key: string; label: string; tally: Tally; size: number; selected: boolean };
+	type Spoke = {
+		key: string;
+		label: string;
+		tally: Tally;
+		/** the saved rate where a ticked recommendation moves it */
+		before: number | null;
+		size: number;
+		selected: boolean;
+	};
 	const spokes = $derived<Spoke[]>(
 		axes === 'sections'
 			? board.sections.map((s) => ({
 					key: s.section.id,
 					label: `${s.section.id} ${short(text(s.section.title))}`,
 					tally: s.tally,
+					before: board.before(s),
 					size: s.entries.length,
 					selected: board.selection.kind === 'section' && board.selection.id === s.section.id
 				}))
@@ -32,6 +43,7 @@
 						key: a.ref,
 						label: a.ref,
 						tally: a.tally,
+						before: board.before(a),
 						size: a.entries.length,
 						selected: board.selection.kind === 'area' && board.selection.id === a.ref
 					}))
@@ -53,7 +65,16 @@
 					.join(',')
 			)
 			.join(' ');
-	const actual = $derived(spokes.map((s) => s.tally.rate ?? 0));
+	const rates = $derived(spokes.map((s) => s.tally.rate ?? 0));
+	const moving = Tween.of(() => rates, {
+		duration: () => (prefersReducedMotion.current ? 0 : 450),
+		// switching the axes changes the number of spokes: nothing to move between
+		interpolate: (from, to) => (t) =>
+			from.length === to.length ? to.map((rate, i) => from[i]! + (rate - from[i]!) * t) : to
+	});
+	/** the drawn rates, on their way to the new ones; never of another set of spokes */
+	const actual = $derived(moving.current.length === rates.length ? moving.current : rates);
+	const moved = $derived(spokes.some((s) => s.before !== null));
 
 	/** the gap between threshold and actual around a spoke, halfway to its neighbours */
 	function wedge(index: number) {
@@ -113,6 +134,9 @@
 	{/each}
 	<polygon class="reachable" points={line(spokes.map((s) => reachable(s.tally) ?? 0))} />
 	<polygon class="goal" points={line(spokes.map(() => board.goal / 100))} />
+	{#if moved}
+		<polygon class="before" points={line(spokes.map((s) => s.before ?? s.tally.rate ?? 0))} />
+	{/if}
 	<polygon class="actual" points={line(actual)} />
 	{#each spokes as spoke, index (spoke.key)}
 		{#if board.under(spoke.tally.rate)}<polygon class="gap" points={wedge(index)} />{/if}
@@ -140,7 +164,9 @@
 					>{spoke.label}</text
 				>
 				<text class="value" class:under x={lx} y={ly + 13} text-anchor={anchor}
-					>{percent(spoke.tally.rate)}{spoke.tally.offen
+					>{percent(spoke.tally.rate)}{spoke.before !== null
+						? ` ${m.tomp_preview_before({ rate: percent(spoke.before) })}`
+						: ''}{spoke.tally.offen
 						? ` · ${m.tomp_open_count({ count: spoke.tally.offen })}`
 						: ''}</text
 				>
@@ -162,8 +188,15 @@
 	<span
 		><svg width="22" height="8" aria-hidden="true"
 			><line class="actual" x1="0" y1="4" x2="22" y2="4" /></svg
-		>{m.tomp_actual()}</span
+		>{moved ? m.tomp_preview_actual() : m.tomp_actual()}</span
 	>
+	{#if moved}
+		<span
+			><svg width="22" height="8" aria-hidden="true"
+				><line class="before" x1="0" y1="4" x2="22" y2="4" /></svg
+			>{m.tomp_preview_stored()}</span
+		>
+	{/if}
 	<span
 		><svg width="22" height="8" aria-hidden="true"
 			><line class="goal" x1="0" y1="4" x2="22" y2="4" /></svg
@@ -244,6 +277,12 @@
 		stroke: var(--answer-yes);
 		stroke-linejoin: round;
 		stroke-width: 2.2;
+	}
+
+	.before {
+		fill: none;
+		stroke: var(--area-ki);
+		stroke-width: 1.4;
 	}
 
 	.gap {

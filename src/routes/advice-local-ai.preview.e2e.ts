@@ -93,6 +93,60 @@ test('a section of the TOM review takes a recommendation over', async ({ page })
 	).toBeVisible();
 });
 
+test('ticking a recommendation moves the TOM evaluation, unticking moves it back', async ({
+	page
+}) => {
+	await answerWith(
+		page,
+		['301.3', 'Pseudonymisieren Sie im Quellsystem.'],
+		['302.12', 'Nutzen Sie ein Salt.']
+	);
+	await saveExample(page, 'tom-pruefung');
+	const board = page.locator('section.dashboard');
+	const summary = board.locator('> .summary');
+	const rate = board.locator('.detail .rate');
+	const saved = { summary: await summary.innerText(), rate: await rate.innerText() };
+	await board.getByLabel('Ziel').fill('70');
+	const lowered = { summary: await summary.innerText(), rate: await rate.innerText() };
+	const printed = board.locator('.paper .line').first();
+	const onPaper = await printed.textContent();
+	await ask(page, GAPS);
+
+	const [first, second] = [0, 1].map((index) => advice(page).getByRole('checkbox').nth(index));
+	await first!.check();
+	await expect(rate).toContainText('statt');
+	// the slider keeps its place
+	await expect(summary).toContainText('Ziel 70 %');
+	await expect(summary).not.toHaveText(lowered.summary, { useInnerText: true });
+	await expect(board.locator('.preview')).toContainText('Abschnitt 03');
+	await expect(board.locator('.frame polygon.before')).toHaveCount(1);
+	const one = await rate.innerText();
+	await second!.check();
+	await expect(rate).not.toHaveText(one, { useInnerText: true });
+
+	// paper keeps to the saved answers
+	await expect(printed).toHaveText(onPaper!);
+
+	// the heatmap marks both, the letter still asks for them
+	await board.getByRole('button', { name: 'Heatmap', exact: true }).click();
+	await expect(board.locator('.frame .cell.planned')).toHaveCount(2);
+	await board.getByRole('button', { name: 'Rückfragen', exact: true }).click();
+	await expect(board.locator('.frame .letter')).toContainText('301.3');
+
+	// a click on its number in the preview line unticks one as well
+	await board.getByRole('button', { name: 'Netz', exact: true }).click();
+	await board.getByRole('button', { name: '302.12 aus der Vorschau nehmen' }).click();
+	await expect(second!).not.toBeChecked();
+	await expect(rate).toHaveText(one, { useInnerText: true });
+	await first!.uncheck();
+	await expect(board.locator('.preview')).toHaveCount(0);
+	await expect(rate).toHaveText(lowered.rate, { useInnerText: true });
+	await expect(summary).toHaveText(lowered.summary, { useInnerText: true });
+	await board.getByLabel('Ziel').fill('80');
+	await expect(summary).toHaveText(saved.summary, { useInnerText: true });
+	await expect(rate).toHaveText(saved.rate, { useInnerText: true });
+});
+
 test('a contract with gaps takes the first step into the note of its clause', async ({ page }) => {
 	await answerWith(page, ['lit_d', 'Verlangen Sie eine Liste.']);
 	await saveExample(page, 'avv-pruefung');
