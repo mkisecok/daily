@@ -571,7 +571,7 @@
 
 **What you fill in.** Sections: Organisation; Getting to know the organisation; Security from the outside in; Departments and software; Existing documentation; Control plan and report; Closing.
 
-**What you get.** A saved entry with history, its own rating, deadlines, print; reachable from the start page as “I am starting with a new organisation”.
+**What you get.** A saved entry with history, its own rating, deadlines, print; reachable from the start page as “I am starting with a new organisation”. AI help: from the gaps found, AI (from the server or from Ollama on the user's computer) says which to close first, with a first step each, and puts ticked steps into the notes.
 
 **Technology.**
 

@@ -159,6 +159,22 @@ test('a contract with gaps takes the first step into the note of its clause', as
 	);
 });
 
+test('a stocktake and an audit preparation say what to settle first', async ({ page }) => {
+	for (const [tool, answer] of [
+		['bestandsaufnahme', 'd_vvt'],
+		['auditvorbereitung', 'a_vorbefunde']
+	] as const) {
+		await page.unroute(OLLAMA);
+		await answerWith(page, [answer, 'Beginnen Sie mit der Personalabteilung.']);
+		await saveExample(page, tool);
+		await ask(page, GAPS);
+		await expect(advice(page).getByRole('listitem')).toHaveCount(1);
+		await advice(page).getByRole('checkbox').check();
+		await page.getByRole('button', { name: 'In „Notizen“ übernehmen' }).click();
+		await expect(page.getByRole('insertion')).toContainText('· Nächster Schritt: Beginnen Sie');
+	}
+});
+
 test('advice on one contract does not follow to the next', async ({ page }) => {
 	await answerWith(page, ['lit_d', 'Verlangen Sie eine Liste.']);
 	await saveExample(page, 'avv-pruefung');

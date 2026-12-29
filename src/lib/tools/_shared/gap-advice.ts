@@ -8,8 +8,8 @@ import { shortFact, type AdviceStep, type AdviceTopic, type Locale } from './adv
 /** the one topic of a checklist: all its gaps together */
 export const GAPS = 'luecken';
 
-/** more would not fit the context of the local model */
-const MAX_GAPS = 12;
+/** with their notes, more would not fit the context of the local model */
+const MAX_GAPS = 30;
 
 const STATUS: Partial<Record<CheckStatus, Localized>> = {
 	nein: { de: 'nicht erfüllt', en: 'not met' },
