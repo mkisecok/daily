@@ -6,7 +6,7 @@ test('preview: an entry is duplicated without its dates, results and checklist a
 	await page.setViewportSize({ width: 1280, height: 900 });
 	await page.goto('werkzeuge/software-einfuehrung/eintraege/?neu=1', { waitUntil: 'networkidle' });
 	await page.getByLabel('Software oder Dienst').fill('Personio');
-	await page.getByLabel('Anbieter').fill('Personio SE');
+	await page.getByLabel('Anbieter', { exact: true }).fill('Personio SE');
 	await page
 		.locator('#sec-vorhaben')
 		.getByRole('button', { name: 'Verarbeitet personenbezogene Daten' })
@@ -21,7 +21,7 @@ test('preview: an entry is duplicated without its dates, results and checklist a
 	await page.getByRole('link', { name: 'Duplizieren' }).click();
 	await expect(page.getByRole('heading', { name: 'Kopie von „Personio“' })).toBeVisible();
 	await expect(page.getByLabel('Software oder Dienst')).toHaveValue('Personio (Kopie)');
-	await expect(page.getByLabel('Anbieter')).toHaveValue('Personio SE');
+	await expect(page.getByLabel('Anbieter', { exact: true })).toHaveValue('Personio SE');
 	await expect(
 		page
 			.locator('#sec-vorhaben')
