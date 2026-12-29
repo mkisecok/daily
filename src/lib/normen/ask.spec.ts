@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { searchIndex } from '../server/normen.js';
-import { answerFrom, askInput, mentions, refOf, retrieve, terms } from './ask.js';
+import { answerFrom, askInput, mentions, passagesFor, refOf, retrieve, terms } from './ask.js';
 
 const de = searchIndex('de');
 const en = searchIndex('en');
@@ -24,6 +24,22 @@ describe('finding the provisions for a question', () => {
 		).toContain('dsgvo/art-33');
 		expect(refs('Datenschutz-Folgenabschätzung')).toContain('dsgvo/art-35');
 		expect(refs('obligations of deployers of high-risk AI systems', en)).toContain('ki-vo/art-26');
+	});
+});
+
+describe('the provisions a model names', () => {
+	const question = 'Ein Laptop mit Kundendaten wurde gestohlen.';
+
+	it('come first, with the search behind them', () => {
+		const found = passagesFor(de, question, '1. Art. 33 DSGVO\n2. § 26 BDSG').map(refOf);
+		expect(found.slice(0, 2)).toEqual(['dsgvo/art-33', 'bdsg/p-26']);
+		expect(passagesFor(de, 'Meldung an die Aufsichtsbehörde', 'Art. 5 DSGVO')).toHaveLength(8);
+		expect(passagesFor(en, question, 'Art. 33 GDPR').map(refOf)[0]).toBe('dsgvo/art-33');
+	});
+
+	it('count only where Daily has their text', () => {
+		const searched = retrieve(de, question);
+		expect(passagesFor(de, question, 'Art. 400 DSGVO, § 7 UWG')).toEqual(searched);
 	});
 });
 

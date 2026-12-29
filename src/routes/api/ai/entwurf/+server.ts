@@ -1,10 +1,18 @@
 import { error, json } from '@sveltejs/kit';
 import { ai } from '#lib/server/ai/index.js';
 import { AiUnavailableError, complete } from '#lib/server/ai/gateway.js';
+import { citedIn, provisionsFor } from '#lib/normen/ask.js';
+import { findProvisions } from '#lib/server/ai/provisions.js';
 import { db } from '#lib/server/db/index.js';
-import { readBody } from '#lib/server/record-api.js';
+import { readBody, storeFor } from '#lib/server/record-api.js';
 import { validateRecord } from '#lib/records/validate.js';
-import { factsOf, missing, systemFor } from '#lib/tools/_shared/letters.js';
+import {
+	factsOf,
+	missing,
+	strayFigures,
+	systemFor,
+	withoutMarkup
+} from '#lib/tools/_shared/letters.js';
 import { letterDrafts } from '#lib/tools/drafts.js';
 import { getRecordTool } from '#lib/tools/registry.js';
 import type { RequestHandler } from './$types';
@@ -17,8 +25,10 @@ const MAX_BODY = 6000;
 /**
  * `POST /api/ai/entwurf` with `{ tool, draft, data, locale }`: a letter's
  * body or a field's text, drafted from the record's facts as they stand in
- * the form, for the active organisation. Returns only the model's text; the
- * browser adds a letter's fixed paragraphs. Nothing is stored here.
+ * the form, for the active organisation. Facts from linked records and the
+ * provisions a draft rests on are looked up here. Returns the model's text,
+ * the provisions it cites and what it names without a basis; the browser
+ * adds a letter's fixed paragraphs. Nothing is stored here.
  */
 export const POST: RequestHandler = async ({ request, locals }) => {
 	if (!locals.user) error(401, 'Not signed in');
@@ -37,21 +47,49 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 		return json({ ok: false, error: 'incomplete' }, { status: 422 });
 	}
 
+	const linked = draft.linked ? await draft.linked(data, await storeFor(locals), locale) : [];
+	if (!linked) return json({ ok: false, error: 'incomplete' }, { status: 422 });
+
 	try {
+		const passages = draft.sources
+			? await findProvisions(
+					{ db, config: ai },
+					{
+						question: draft.sources(data),
+						locale,
+						organisationId: locals.organisation.id,
+						userId: locals.user.id
+					}
+				)
+			: [];
+		const input = [
+			factsOf(tool.definition, draft, data, locale),
+			...linked,
+			...(draft.sources ? ['', provisionsFor(passages)] : [])
+		].join('\n');
 		const result = await complete(
 			{ db, config: ai },
 			{
 				purpose: `${draft.close ? 'letter' : 'text'}-${body.tool}-${draft.id}`,
 				system: systemFor(draft, locale),
-				input: factsOf(tool.definition, draft, data, locale),
+				input,
 				organisationId: locals.organisation.id,
 				userId: locals.user.id
 			}
 		);
-		const text = result.text.trim();
-		if (!text || text.length > MAX_BODY)
+		const text = withoutMarkup(result.text);
+		const { cites, unbacked } = citedIn(text, passages);
+		if (!text || text.length > MAX_BODY || (draft.sources && cites.length === 0))
 			return json({ ok: false, error: 'unusable' }, { status: 422 });
-		return json({ ok: true, text, leftover: result.leftover });
+		return json({
+			ok: true,
+			text,
+			leftover: result.leftover,
+			// a letter or finding names provisions from its own facts, so only a draft with sources is held to them
+			cites,
+			unbacked: draft.sources ? unbacked : [],
+			stray: strayFigures(text, input)
+		});
 	} catch (cause) {
 		if (cause instanceof AiUnavailableError) error(403, 'AI is switched off');
 		error(502, 'The AI model did not answer');

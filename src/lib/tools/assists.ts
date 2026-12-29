@@ -24,6 +24,7 @@ export type AssistProps = {
  * organisation switched AI on.
  */
 export const recordAssists: Partial<Record<string, Component<AssistProps>[]>> = {
+	auditbericht: [DraftAssist],
 	'avv-pruefung': [DocumentAssist],
 	aufsichtsanfrage: [DocumentAssist],
 	betroffenenanfrage: [DocumentAssist, DraftAssist],
@@ -36,6 +37,7 @@ export const recordAssists: Partial<Record<string, Component<AssistProps>[]>> = 
 	'software-einfuehrung': [DocumentAssist],
 	'tom-katalog': [DocumentAssist],
 	'tom-pruefung': [DocumentAssist],
+	vorgang: [DraftAssist],
 	vvt: [DocumentAssist]
 };
 

@@ -245,11 +245,12 @@
 			KI-Entwürfe und KI-Empfehlungen sind ausgeschaltet, bis die Inhaberin oder der Inhaber einer
 			Organisation sie unter „Mandanten“ einschaltet. Dann schickt unser Server den Text, für den
 			Sie einen Entwurf anfordern, oder die Angaben des Eintrags, zu denen Sie Maßnahmen, nächste
-			Schritte oder eine Antwort anfordern, an das KI-Modell von {operator.aiProvider.name} ({operator
-				.aiProvider.region}). Namen, Adressen, Kennnummern und besondere Kategorien nach Art. 9
-			DSGVO ersetzen wir vorher durch Platzhalter. Wir protokollieren nur Zeitpunkt, Zweck, Modell
-			und Textlänge, nicht den Text. Der Anbieter darf die Daten nicht für eigene Zwecke oder zum
-			Training nutzen.
+			Schritte oder eine Antwort anfordern, bei der Zusammenfassung eines Auditberichts auch die
+			Angaben des verknüpften Audits und seiner Feststellungen, an das KI-Modell von {operator
+				.aiProvider.name} ({operator.aiProvider.region}). Namen, Adressen, Kennnummern und besondere
+			Kategorien nach Art. 9 DSGVO ersetzen wir vorher durch Platzhalter. Wir protokollieren nur
+			Zeitpunkt, Zweck, Modell und Textlänge, nicht den Text. Der Anbieter darf die Daten nicht für
+			eigene Zwecke oder zum Training nutzen.
 		</p>
 	{/if}
 {/if}

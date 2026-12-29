@@ -9,7 +9,7 @@ import { dsfaDrafts } from '../dsfa/drafts.js';
 import { definition as dpia } from '../dsfa/definition.js';
 import { action, wording } from '../feststellungen/drafts.js';
 import { getRecordTool } from '../registry.js';
-import { compose, factsOf, missing, systemFor } from './letters.js';
+import { compose, factsOf, missing, strayFigures, systemFor, withoutMarkup } from './letters.js';
 
 describe('letter drafts', () => {
 	it('name only fields of their tool, and a textarea to go into', () => {
@@ -28,6 +28,26 @@ describe('letter drafts', () => {
 		expect(systemFor(notice, 'de')).toContain('Write in German.');
 		expect(systemFor(notice, 'en')).toContain('Write in English.');
 		expect(systemFor(notice, 'de')).toContain('Never add dates');
+	});
+});
+
+describe('a draft that comes back', () => {
+	it('loses its markdown, but keeps the star inside a word', () => {
+		expect(withoutMarkup('## Lage\nDas Urteil lautet *„Erfüllt“*, **wesentlich** ist')).toBe(
+			'Lage\nDas Urteil lautet „Erfüllt“, wesentlich ist'
+		);
+		expect(withoutMarkup('Kolleg*innen und Kund*innen')).toBe('Kolleg*innen und Kund*innen');
+	});
+
+	it('names each figure that was not given, once', () => {
+		expect(strayFigures('12 von 40, noch einmal 40', '12 Akten')).toEqual(['40']);
+	});
+
+	it('takes a duration with its unit, and an article number for no figure', () => {
+		const given = 'Art. 14 DSGVO, § 7 BDSG; 30 Tage, binnen 72 Stunden';
+		expect(strayFigures('Speichern Sie 7–14 Tage statt 30 Tage.', given)).toEqual(['7', '14']);
+		expect(strayFigures('1. Die 30-tägige Frist nach § 4 Abs. 1 und 3 BDSG', given)).toEqual([]);
+		expect(strayFigures('Nach Art. 33 Abs. 1 DSGVO binnen 72 Stunden.', given)).toEqual([]);
 	});
 });
 
