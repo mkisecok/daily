@@ -152,6 +152,9 @@ describe('toSuggestions', () => {
 
 	it('takes "keine" for silence, not for an answer', () => {
 		expect(suggest({ name: { saetze: [1], wert: 'Keine Angabe' } })).toEqual([]);
+		expect(suggest({ name: { saetze: [1], wert: 'Vertrieb (nicht explizit genannt)' } })).toEqual(
+			[]
+		);
 		expect(suggest({ name: { saetze: [1], wert: 'Keineswegs-Shop' } })).toHaveLength(1);
 	});
 
@@ -175,7 +178,7 @@ describe('readLocally', () => {
 			return Response.json({ message: { content: JSON.stringify(answer) } });
 		};
 		const suggestions = await readLocally(
-			{ intro: 'Du liest.', isSupported: ({ field }) => field !== 'name' },
+			{ intro: 'Du liest.', supported: (found) => (found.field === 'name' ? null : found) },
 			POINTS,
 			SENTENCES.join(' '),
 			{ signal: new AbortController().signal, fetchFn }

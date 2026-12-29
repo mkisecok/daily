@@ -193,6 +193,26 @@ test('a question about a risk shows how to set Ollama up', async ({ page }) => {
 	await expect(page.locator('.ai').getByText('ollama pull')).toBeVisible();
 });
 
+test('an answer about a risk is plain text without made-up periods', async ({ page }) => {
+	const content =
+		'Die Schwere bleibt **substanziell** (Art. 9 Abs. 1 lit. a GDPR). Löschen Sie nach 30 Tagen. Nach 72 Stunden wird gelöscht.';
+	await page.route(OLLAMA, (route) =>
+		route.fulfill({
+			contentType: 'application/x-ndjson',
+			body: `${JSON.stringify({ message: { content } })}\n`
+		})
+	);
+	await saveExample(page, 'dsfa');
+	await page
+		.getByRole('button', { name: /^Risiko 5/ })
+		.first()
+		.click();
+	await page.getByRole('button', { name: 'Warum ist es so eingestuft?' }).click();
+	await expect(page.locator('.ai .reply')).toHaveText(
+		'Die Schwere bleibt substanziell. Nach 72 Stunden wird gelöscht.'
+	);
+});
+
 test('without Ollama the panel says how to set it up', async ({ page }) => {
 	await page.route(OLLAMA, (route) => route.abort('connectionrefused'));
 	await saveExample(page, 'tom-pruefung');

@@ -2,6 +2,8 @@ import { formatValue } from '../../records/format.js';
 import type { RecordData } from '../../records/types.js';
 import { fieldById } from '../../records/validate.js';
 import { shortFact } from '../_shared/advice.js';
+import { sentencesOf } from '../_shared/local-reading.js';
+import { NUMBER_WORDS } from '../_shared/reading.js';
 import { definition, riskLevel, RISKS } from './definition.js';
 
 export type Question = 'warum' | 'frei';
@@ -13,8 +15,10 @@ export const MAX_QUESTION = 300;
 /** what the processing is, then everything the DPIA says about the one risk */
 const PROCESSING = [
 	'bezeichnung',
+	'umfang',
 	'verarbeitung',
 	'ausmass',
+	'zugriffe',
 	'zwecke',
 	'schutzbeduerftige_gruppen'
 ];
@@ -69,6 +73,7 @@ export function riskFacts(data: RecordData, riskId: string, locale: 'de' | 'en')
 
 const BASE = `You assist the data protection officer with one risk of a data protection impact assessment under Art. 35 GDPR, rated on the DSK risk matrix (Kurzpapier Nr. 18) by likelihood and severity from 1 to 4.
 Answer only from the facts given and the method; do not invent facts about the organisation. Most technical and organisational measures lower the likelihood; severity drops only when less or less sensitive data is affected. Only measures lower a risk; acceptance or transfer do not.
+Do not cite articles, laws or chapters. Name a period only if the facts give it.
 Write plain text without headings or Markdown, at most 120 words, in the language asked for.`;
 
 /** the instruction and the input for one question about one risk */
@@ -88,7 +93,69 @@ export function riskPrompt(
 		};
 	}
 	return {
-		system: `${BASE}\n${language}\nAnswer the user's question about this risk. If it is not about this risk or this DPIA, say so in one sentence.`,
+		system: `${BASE}\n${language}\nAnswer the user's question about this risk. Only if it has nothing to do with this risk or this DPIA, say so in one sentence and stop.`,
 		input: `${facts}\n\nQuestion: ${own.slice(0, MAX_QUESTION)}`
 	};
+}
+
+const UNITS: Record<string, string> = {
+	stunde: 'hour',
+	tag: 'day',
+	woche: 'week',
+	monat: 'month',
+	jahr: 'year'
+};
+const PERIOD_RE = new RegExp(
+	`(?:^|[^\\p{L}\\d])(?<count>\\d+|${[...NUMBER_WORDS.keys()].join('|')})[\\s-]+(?<unit>${[...Object.keys(UNITS), ...Object.values(UNITS)].join('|')})`,
+	'giu'
+);
+const CITATION_RE =
+	/(?:\bArt(?:\.|ikel|icle)|§§?)\s*\d+[a-z]?(?:\s*(?:Abs\.|Absatz|Satz|Nr\.|lit\.)\s*[\da-z]+|\(\w+\))*/giu;
+
+/**
+ * the periods and provisions a text names, written alike in both languages: an
+ * English answer often rests on German facts
+ */
+function claimsIn(text: string): string[] {
+	const periods = [...text.matchAll(PERIOD_RE)].map(({ groups }) => {
+		const count = groups!.count!.toLowerCase();
+		const unit = groups!.unit!.toLowerCase();
+		return `${NUMBER_WORDS.get(count) ?? count} ${UNITS[unit] ?? unit}`;
+	});
+	const provisions = [...text.matchAll(CITATION_RE)].map(([match]) =>
+		match
+			.toLowerCase()
+			.replace(/^art(?:ikel|icle)/, 'art.')
+			.replace(/\s+/g, '')
+	);
+	return [...periods, ...provisions];
+}
+
+/** the star within a word is no Markdown: "Mitarbeiter*innen" */
+const MARKDOWN_RE = /(?<kept>\p{L}\*(?=\p{L}))|\*+|_{2,}|`+/gu;
+const LINE_START_RE = /^\s*(?:#{1,6}\s+|[-*•]\s+)/;
+
+/**
+ * the model's answer as plain text, or null when nothing of it can be kept. A
+ * small model writes Markdown and makes up periods and provisions although it
+ * is told not to, so a bracket or sentence that names one missing from `input`,
+ * the facts and the question, is left out.
+ */
+export function readAnswer(reply: string, input: string): string | null {
+	const known = new Set(claimsIn(input));
+	const invents = (text: string) => claimsIn(text).some((claim) => !known.has(claim));
+	const answer = reply
+		.split('\n')
+		.map((line) =>
+			sentencesOf(line.replace(LINE_START_RE, '').replace(MARKDOWN_RE, '$<kept>'))
+				.map((sentence) =>
+					sentence.replace(/\s*\([^()]*\)/g, (bracket) => (invents(bracket) ? '' : bracket))
+				)
+				.filter((sentence) => !invents(sentence))
+				.join(' ')
+		)
+		.join('\n')
+		.replace(/\n{3,}/g, '\n\n')
+		.trim();
+	return answer || null;
 }

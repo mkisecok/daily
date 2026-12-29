@@ -4,7 +4,7 @@ import { AiUnavailableError, complete } from '#lib/server/ai/gateway.js';
 import { db } from '#lib/server/db/index.js';
 import { readBody } from '#lib/server/record-api.js';
 import { validateRecord } from '#lib/records/validate.js';
-import { QUESTIONS, riskPrompt, type Question } from '#lib/tools/dsfa/ask.js';
+import { QUESTIONS, readAnswer, riskPrompt, type Question } from '#lib/tools/dsfa/ask.js';
 import { definition, RISKS } from '#lib/tools/dsfa/definition.js';
 import type { RequestHandler } from './$types';
 
@@ -48,7 +48,7 @@ export const POST: RequestHandler = async ({ request, locals }) => {
 				userId: locals.user.id
 			}
 		);
-		const text = result.text.trim();
+		const text = readAnswer(result.text, prompt.input);
 		if (!text || text.length > MAX_ANSWER)
 			return json({ ok: false, error: 'unusable' }, { status: 422 });
 		return json({ ok: true, text, leftover: result.leftover });
