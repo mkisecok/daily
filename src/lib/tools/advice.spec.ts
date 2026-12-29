@@ -72,7 +72,9 @@ describe('a gap of a TOM review', () => {
 
 it('every tool with advice is looked up by its id', () => {
 	expect(Object.keys(adviceTopics).sort()).toEqual([
+		'auditvorbereitung',
 		'avv-pruefung',
+		'bestandsaufnahme',
 		'dsfa',
 		'pruefkatalog',
 		'tom-katalog',

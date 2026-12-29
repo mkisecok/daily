@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { RecordData } from '../../records/types.js';
 import { adviceTopics } from '../advice.js';
+import { BLOCKS as PREPARATION } from '../auditvorbereitung/definition.js';
 import { definition as contract } from '../avv-pruefung/definition.js';
+import { BLOCKS as STOCKTAKE, definition as stocktake } from '../bestandsaufnahme/definition.js';
 import { definition as checklist } from '../pruefkatalog/definition.js';
 import { GAPS, noteSteps } from './gap-advice.js';
 
@@ -40,6 +42,50 @@ describe('the gaps of a checklist', () => {
 	it('is empty without a gap or a template', () => {
 		expect(contractGaps({ ...contract.example!, lit_d: 'ja', einspruch: true })).toBeNull();
 		expect(checklistGaps({ titel: 'Eigene Fragen' })).toBeNull();
+	});
+});
+
+describe('the gaps of an occasion', () => {
+	const gapsOf = (tool: string, data: RecordData) =>
+		adviceTopics[tool]!(data, GAPS, 'de')?.options.map(({ key }) => key);
+	const allNo = (blocks: typeof STOCKTAKE) =>
+		Object.fromEntries(blocks.flatMap(({ items }) => items.map(({ id }) => [id, 'nein'])));
+
+	it('are all there on a first visit, down to the last block', () => {
+		const keys = gapsOf('bestandsaufnahme', { ...allNo(STOCKTAKE), umstaende: [] })!;
+		expect(keys).toContain('t_sicherung');
+		expect(keys).toContain('d_ablaeufe');
+		expect(keys).toContain('k_dsms');
+	});
+
+	it('leave out points that do not apply', () => {
+		const keys = gapsOf('auditvorbereitung', allNo(PREPARATION))!;
+		expect(keys).toContain('a_nachweise');
+		expect(keys).not.toContain('i_soa');
+		expect(keys).not.toContain('k_vertrag');
+	});
+
+	it('are none while nothing is answered "no", and never name the organisation', () => {
+		expect(gapsOf('bestandsaufnahme', { d_vvt: 'ja' })).toBeUndefined();
+		const topic = adviceTopics.bestandsaufnahme!(
+			{ organisation: 'Muster GmbH', beschaeftigte: 60, d_vvt: 'nein' },
+			GAPS,
+			'de'
+		)!;
+		expect(topic.facts).toContain('60');
+		expect(topic.facts).not.toContain('Muster GmbH');
+	});
+
+	it('take the step into the note of their point', () => {
+		const step = {
+			key: 'd_vvt',
+			label: '',
+			why: '',
+			how: 'Beginnen Sie mit der Personalabteilung.'
+		};
+		expect(noteSteps(stocktake, {}, [step], 'de')).toEqual({
+			d_vvt_notiz: 'Nächster Schritt: Beginnen Sie mit der Personalabteilung.'
+		});
 	});
 });
 

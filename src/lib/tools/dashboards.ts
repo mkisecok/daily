@@ -37,7 +37,9 @@ export const recordPanels: Partial<
 	Record<string, Component<{ record: StoredRecord; ai?: boolean }>>
 > = {
 	auditprogramm: AuditTrend,
+	auditvorbereitung: GapAdvice,
 	'avv-pruefung': GapAdvice,
+	bestandsaufnahme: GapAdvice,
 	pruefkatalog: GapAdvice,
 	vorgang: MatterTime
 };

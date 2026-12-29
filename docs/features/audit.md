@@ -23,7 +23,7 @@ reproduced. Screenshots come from the public preview with each tool’s example;
 
 **What you fill in.** Sections: The audit (with the kind of certification audit and certificate expiry); Links; Frame and evidence; Management system; Customer audit; Walk-through; After the audit; Result.
 
-**What you get.** A saved entry with history, its own rating, deadlines, print; reachable from the start page as “We are being audited or certified”.
+**What you get.** A saved entry with history, its own rating, deadlines, print; reachable from the start page as “We are being audited or certified”. AI help: from the points not met, AI (from the server or from Ollama on the user's computer) says which to settle first, with a first step each, and puts ticked steps into the notes.
 
 **Technology.**
 

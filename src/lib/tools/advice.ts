@@ -1,6 +1,8 @@
 import type { RecordData } from '../records/types.js';
 import type { AdviceTopic, Locale } from './_shared/advice.js';
+import { preparationTopic } from './auditvorbereitung/advice.js';
 import { clauseTopic } from './avv-pruefung/advice.js';
+import { stocktakeTopic } from './bestandsaufnahme/advice.js';
 import { riskTopic } from './dsfa/advice.js';
 import { questionTopic } from './pruefkatalog/advice.js';
 import { cellTopic } from './tom-katalog/advice.js';
@@ -17,7 +19,9 @@ export const adviceTopics: Partial<
 		(data: RecordData, id: string, locale: Locale, inPlace?: string[]) => AdviceTopic | null
 	>
 > = {
+	auditvorbereitung: preparationTopic,
 	'avv-pruefung': clauseTopic,
+	bestandsaufnahme: stocktakeTopic,
 	dsfa: riskTopic,
 	pruefkatalog: questionTopic,
 	'tom-katalog': cellTopic,
