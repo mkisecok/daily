@@ -2,6 +2,9 @@
 	import { enhance } from '$app/forms';
 	import { m } from '#lib/paraglide/messages.js';
 	import { text } from '#lib/tools/i18n.js';
+	import { documentReadings } from '#lib/tools/readings.js';
+	import type { Answers } from '#lib/tools/types.js';
+	import AnswerAssist from '#lib/tools/_shared/AnswerAssist.svelte';
 	import QuestionRow from '#lib/tools/_shared/QuestionRow.svelte';
 	import ToolHeader from '#lib/tools/_shared/ToolHeader.svelte';
 	import type { PageProps } from './$types';
@@ -9,6 +12,8 @@
 	let { data, form }: PageProps = $props();
 
 	let submitting = $state(false);
+	/** answers the AI suggested and the user ticked */
+	let suggested = $state<Answers>({});
 
 	/** questions numbered continuously across sections */
 	const sections = $derived.by(() => {
@@ -32,6 +37,16 @@
 	<p class="error" role="alert">{m.form_missing_answers()}</p>
 {/if}
 
+{#if documentReadings[data.tool.slug]}
+	<AnswerAssist
+		tool={data.tool.slug}
+		catalog={data.catalog}
+		answers={suggested}
+		apply={(answers) => (suggested = { ...suggested, ...answers })}
+		local={!data.aiDrafts}
+	/>
+{/if}
+
 <form
 	method="post"
 	use:enhance={() => {
@@ -51,7 +66,11 @@
 				{/if}
 			</header>
 			{#each section.questions as { question, number } (question.id)}
-				<QuestionRow {number} {question} value={form?.answers?.[question.id]} />
+				<QuestionRow
+					{number}
+					{question}
+					value={suggested[question.id] ?? form?.answers?.[question.id]}
+				/>
 			{/each}
 		</section>
 	{/each}

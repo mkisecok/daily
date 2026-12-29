@@ -1,4 +1,5 @@
 import { error, fail, redirect } from '@sveltejs/kit';
+import { ai } from '#lib/server/ai/index.js';
 import { db } from '#lib/server/db/index.js';
 import { asTenant } from '#lib/server/db/tenant.js';
 import { toolRuns } from '#lib/server/db/schema.js';
@@ -11,11 +12,16 @@ import type { Actions, PageServerLoad } from './$types';
 /** needs a signed-in user and the database; never part of a static build */
 export const prerender = false;
 
-export const load: PageServerLoad = ({ params }) => {
+export const load: PageServerLoad = ({ params, locals }) => {
 	const tool = getTool(params.slug);
 	const questionnaire = getQuestionnaire(params.slug);
 	if (!tool || !questionnaire) error(404, 'Werkzeug nicht gefunden');
-	return { tool, catalog: questionnaire.catalog };
+	return {
+		tool,
+		catalog: questionnaire.catalog,
+		/** the deployment has a model and the active organisation switched AI on */
+		aiDrafts: ai !== null && locals.organisation?.aiEnabled === true
+	};
 };
 
 export const actions: Actions = {

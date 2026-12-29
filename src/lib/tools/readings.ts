@@ -12,6 +12,8 @@ import * as annex from './tom-pruefung/annex.js';
 import * as dsfa from './dsfa/reading.js';
 import { reading as kiVendor } from './ki-einfuehrung/reading.js';
 import { reading as softwareVendor } from './software-einfuehrung/reading.js';
+import { reading as screening } from './dsfa-schwellwert/reading.js';
+import { reading as riskClassification } from './risikoklassifizierung/reading.js';
 import * as tomKatalog from './tom-katalog/reading.js';
 import * as vvt from './vvt/reading.js';
 
@@ -122,6 +124,8 @@ export const documentReadings: Partial<Record<string, Reading>> = {
 		maxChars: dsfa.MAX_DSFA_CHARS,
 		paste: true
 	},
+	'dsfa-schwellwert': screening,
+	risikoklassifizierung: riskClassification,
 	'ki-einfuehrung': kiVendor,
 	'software-einfuehrung': softwareVendor,
 	'tom-katalog': {

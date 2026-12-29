@@ -1,5 +1,6 @@
 /** what the documents of an AI provider can settle in the checklist for a new AI tool */
-import { vendorReading, type VendorPoint } from '../_shared/vendor-reading.js';
+import type { ClaimPoint } from '../_shared/claims.js';
+import { vendorReading } from '../_shared/vendor-reading.js';
 
 /** a place that needs a basis for the transfer, which the sentence about the place does not give */
 const OUTSIDE_EEA_RE =
@@ -8,7 +9,7 @@ const OUTSIDE_EEA_RE =
 const UNTESTED_RE =
 	/\bnicht\b.{0,60}(?:geprüft|getestet|untersucht|bewertet)|\bkeine? (?:prüfung|test|untersuchung|bewertung)|\b(?:not|never|no)\b.{0,30}(?:test|evaluat|assess|audit|check)/i;
 
-export const POINTS: VendorPoint[] = [
+export const POINTS: ClaimPoint[] = [
 	{
 		id: 'v_training',
 		met: [

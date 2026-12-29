@@ -8,9 +8,9 @@ export const entries: EntryGenerator = () =>
 		.filter((tool) => tool.status !== 'planned' && getQuestionnaire(tool.slug))
 		.map((tool) => ({ slug: tool.slug }));
 
-export const load: PageLoad = ({ params }) => {
+export const load: PageLoad = ({ params, data }) => {
 	const tool = getTool(params.slug);
 	const questionnaire = getQuestionnaire(params.slug);
 	if (!tool || tool.status === 'planned' || !questionnaire) error(404, 'Werkzeug nicht gefunden');
-	return { tool, catalog: questionnaire.catalog };
+	return { ...data, tool, catalog: questionnaire.catalog };
 };

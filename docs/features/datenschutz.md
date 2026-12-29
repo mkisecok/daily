@@ -87,7 +87,7 @@
 
 **Business need.** Before writing a DPIA, the DPO must decide and document whether one is needed.
 
-**What it does.** Is a data protection impact assessment required? Checks the Art. 35(3) examples, the DSK must-list and the nine WP 248 criteria.
+**What it does.** Is a data protection impact assessment required? Checks the Art. 35(3) examples, the DSK must-list and the nine WP 248 criteria. AI help: from a short description of the processing, AI (from the server or from Ollama on the user's computer) suggests a “yes” with the sentence behind it for the three topics of the must-list and the nine WP 248 criteria; the cases of Art. 35(3), those of the list and the exemption stay with the user. The result still comes from the fixed rules.
 
 **What you fill in.** Question groups: Statutory examples; DSK must-list; Nine criteria (WP 248); Exemption under Art. 35(10).
 

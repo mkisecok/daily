@@ -1,9 +1,10 @@
 /** what the documents of a software provider can settle in the checklist for new software */
-import { vendorReading, type VendorPoint } from '../_shared/vendor-reading.js';
+import type { ClaimPoint } from '../_shared/claims.js';
+import { vendorReading } from '../_shared/vendor-reading.js';
 
 const ENCRYPTED_RE = /verschlüssel|encrypt|\bTLS\b|\bSSL\b|https|\bAES\b/i;
 
-export const POINTS: VendorPoint[] = [
+export const POINTS: ClaimPoint[] = [
 	{
 		id: 'd_rechte',
 		met: [
