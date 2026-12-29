@@ -78,20 +78,55 @@ function toTokenType({ value, type }: Answer): TokenType | null {
 	if (DATE_OR_TIME_RE.test(value)) return null;
 	if (value.includes('@')) return 'EMAIL';
 	if (type === 'NUMBER') return /\d/.test(value) ? 'NUMBER' : null;
-	if (type === 'CONTACT') return /^[+\d\s()/-]+$/.test(value) ? 'PHONE' : 'ADDRESS';
+	if (type === 'CONTACT') {
+		if (/^[+\d\s()/-]+$/.test(value)) return 'PHONE';
+
+		// the model files companies and unions under contact as well; an address has a number
+		return /\d/.test(value) ? 'ADDRESS' : 'ORGANISATION';
+	}
 	return type === 'ORGANISATION' || type === 'ADDRESS' ? type : 'NAME';
 }
 
+const WORD_RE = /[\p{L}\p{N}]/u;
+/** shorter stems start too many unrelated words */
+const MIN_STEM_CHARS = 5;
+
 /**
- * the ways a value is written in the text, case and line breaks aside. An
- * answer that is not in the text gives none, so nothing invented is marked.
+ * the ways a value is written in the text, case and line breaks aside. The
+ * model answers with the base form, so a word the text inflects is marked
+ * whole: any longer word for a sensitive detail ("Bandscheibenvorfalls",
+ * "Krebstherapie"), only the genitive for a name, or "Jan" would mark
+ * "Januar". An answer that is not in the text gives none, so nothing invented
+ * is marked.
  */
-function findSpellings(text: string, value: string): string[] {
-	const pattern = value
+function findSpellings(text: string, value: string, isSensitive: boolean): string[] {
+	const stem = value
 		.split(/\s+/)
 		.map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
 		.join('\\s+');
-	return [...new Set(text.match(new RegExp(pattern, 'giu')) ?? [])];
+	const spellings = new Set<string>();
+	for (const match of text.matchAll(new RegExp(`(${stem})([\\p{L}\\p{N}]*)`, 'giu'))) {
+		const [whole, found, ending] = match;
+		const startsInWord = WORD_RE.test(found[0]) && WORD_RE.test(text[match.index - 1] ?? '');
+		if (startsInWord) continue;
+		if (!ending || !WORD_RE.test(found.at(-1)!)) {
+			spellings.add(found);
+			continue;
+		}
+		const isInflected = isSensitive ? value.length >= MIN_STEM_CHARS : ending === 's';
+		if (isInflected && found[0] === value[0]) spellings.add(whole);
+	}
+	return [...spellings];
+}
+
+/**
+ * adds a mark. The two questions can both return a value: a sensitive detail
+ * wins over a company or an address, but not over a name, whose parts are
+ * searched in the rest of the text.
+ */
+export function mergeMark(marks: Map<string, TokenType>, value: string, type: TokenType): void {
+	const known = marks.get(value);
+	if (!known || (type === 'SENSITIVE' && known !== 'NAME')) marks.set(value, type);
 }
 
 /** what the model's answers mark in the text: value as written → placeholder type */
@@ -102,8 +137,8 @@ export function toMarks(text: string, answers: Answer[]): Map<string, TokenType>
 		if (value.length < 2 || !/[\p{L}\p{N}]/u.test(value)) continue;
 		const type = toTokenType({ value, type: answer.type });
 		if (!type) continue;
-		for (const spelling of findSpellings(text, value)) {
-			if (!marks.has(spelling)) marks.set(spelling, type);
+		for (const spelling of findSpellings(text, value, type === 'SENSITIVE')) {
+			mergeMark(marks, spelling, type);
 		}
 	}
 	return marks;
@@ -202,11 +237,14 @@ export async function searchWithLocalAi(
 		onprogress,
 		onmarks,
 		signal,
+		known,
 		fetchFn = fetch
 	}: {
 		onprogress: (done: number, total: number) => void;
 		onmarks: (marks: Map<string, TokenType>) => void;
 		signal: AbortSignal;
+		/** marks of pieces read before, so an edit costs only the piece it is in */
+		known?: Map<string, Map<string, TokenType>>;
 		fetchFn?: typeof fetch;
 	}
 ): Promise<number> {
@@ -214,13 +252,21 @@ export async function searchWithLocalAi(
 	let unread = 0;
 	for (const [index, piece] of pieces.entries()) {
 		onprogress(index, pieces.length);
+		const before = known?.get(piece);
+		if (before) {
+			onmarks(before);
+			continue;
+		}
+		const marks = new Map<string, TokenType>();
 		let complete = true;
 		for (const question of QUESTIONS) {
 			const reading = await read(piece, question, fetchFn, signal);
-			onmarks(toMarks(piece, reading.answers));
+			for (const [value, type] of toMarks(piece, reading.answers)) mergeMark(marks, value, type);
+			onmarks(marks);
 			if (!reading.complete) complete = false;
 		}
-		if (!complete) unread++;
+		if (complete) known?.set(piece, marks);
+		else unread++;
 	}
 	return unread;
 }
