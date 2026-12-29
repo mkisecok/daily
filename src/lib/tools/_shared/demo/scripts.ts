@@ -358,13 +358,13 @@ function pseudonymisierer(tool: ToolManifest): Step[] {
 			await open(demo, at(`${tool.slug}/`));
 			await demo.click(await demo.find('[data-demo="sample"]'), m.demo_p_text(), 1200);
 		},
-		async (demo) => demo.point(await demo.find('.detection .summary'), m.demo_p_found(), 2400),
+		async (demo) => demo.point(await demo.find('.group-filter .pills'), m.demo_p_found(), 2400),
 		async (demo) => demo.point(await demo.find('.marked .anon-mark'), m.demo_p_mark(), 2400),
-		async (demo) => demo.point(await demo.find('#anon-output'), m.demo_p_output(), 2400),
-		async (demo) => demo.point(await demo.find('[data-demo="copy"]'), m.demo_p_copy(), 2400),
+		async (demo) => demo.point(await demo.find('.result .text'), m.demo_p_output(), 2400),
+		async (demo) => demo.click(await demo.find('[data-demo="copy"]'), m.demo_p_copy(), 1700),
 		async (demo) => {
 			// the AI's answer uses a placeholder from the text it was given
-			const output = (await demo.find<HTMLTextAreaElement>('#anon-output')).value;
+			const output = (await demo.find('.result .marked')).textContent ?? '';
 			const token = /«NAME_\d+»/.exec(output)?.[0] ?? /«[^»]+»/.exec(output)?.[0];
 			// with nothing replaced there is nothing to restore
 			if (!token) return;

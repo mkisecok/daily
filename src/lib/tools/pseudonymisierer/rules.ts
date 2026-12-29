@@ -1,7 +1,7 @@
 // ported from mkisecok/dataGuard (MIT)
 import { validIban } from '../_shared/scan.js';
 import { FIRST_NAMES } from './names.js';
-import type { Rule, RuleKey, Tier, TokenType } from './types.js';
+import type { Rule, RuleKey, TokenType } from './types.js';
 
 /**
  * detection rules. Recall beats precision: a checksum never rejects a hit,
@@ -445,26 +445,3 @@ export const TOKEN_TYPES: TokenType[] = [
 	'SENSITIVE',
 	'CUSTOM'
 ];
-
-export const TOKEN_TIER: Record<TokenType, Tier> = {
-	NAME: 1,
-	EMAIL: 1,
-	PHONE: 1,
-	ADDRESS: 1,
-	DATE: 1,
-	NUMBER: 2,
-	HEALTH_DATA: 3,
-	RELIGION: 3,
-	POLITICAL: 3,
-	SEXUAL_ORIENT: 3,
-	ETHNIC_ORIGIN: 3,
-	TRADE_UNION: 3,
-	GENETIC_DATA: 3,
-	BIOMETRIC_DATA: 3,
-	ORGANISATION: 1,
-	SENSITIVE: 3,
-	CUSTOM: 0
-};
-
-/** Art. 9 first, so the most sensitive findings are seen without scrolling */
-export const TIER_ORDER: Tier[] = [3, 1, 2, 0];

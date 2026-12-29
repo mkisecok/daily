@@ -85,6 +85,15 @@ html[data-theme='light'] {
 	--law-tdddg: #c2410c;
 	--law-betrvg: #15803d;
 
+	/* the Pseudonymisierer: its sand band, and each group of findings its own colour */
+	--anon-band: #f0e5d3;
+	--anon-person: #2f4a7d;
+	--anon-contact: #0f6b63;
+	--anon-firm: #855405;
+	--anon-number: #475569;
+	--anon-sensitive: #9a3021;
+	--anon-date: #6b4a86;
+
 	/* the DSK risk bands: matrix fills, then tinted pills with their text colour */
 	--risk-low: #6f9f4a;
 	--risk-mid: #ebb740;
@@ -187,6 +196,14 @@ html[data-theme='dark'] {
 	--law-bdsg: #e8b84a;
 	--law-tdddg: #ff9f66;
 	--law-betrvg: #5ccf86;
+
+	--anon-band: #24211d;
+	--anon-person: #9db8ea;
+	--anon-contact: #5fd0c4;
+	--anon-firm: #e6b65c;
+	--anon-number: #b4c0d2;
+	--anon-sensitive: #f39585;
+	--anon-date: #c9aee6;
 
 	--risk-low: #7bab55;
 	--risk-mid: #e2b144;

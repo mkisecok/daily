@@ -1,57 +1,47 @@
 <!--
 	@component
-	Searches the text with a language model that runs in Ollama on this
-	computer, for what no rule knows: names without a title, companies, and
-	sensitive details. What it finds goes into `marks` piece by piece, so the
-	page marks it while the search goes on; the user checks it like any other
-	finding. A new search keeps the earlier marks until it has read the whole
-	text. When Ollama does not answer, the set-up steps open.
+	The button that searches a document with the language model in Ollama on
+	this computer, for what no rule knows: names without a title, companies,
+	and sensitive details. The user checks what it finds like any other
+	finding. When Ollama does not answer, the set-up steps open.
 -->
 <script lang="ts">
 	import { onDestroy } from 'svelte';
-	import type { SvelteMap } from 'svelte/reactivity';
 	import { m } from '#lib/paraglide/messages.js';
 	import LocalAiSetup from '../../_shared/LocalAiSetup.svelte';
-	import { LOCAL_MODEL, LocalAiError } from '../../_shared/ollama.js';
-	import { searchWithLocalAi } from '../local-ai.js';
-	import type { TokenType } from '../types.js';
+	import { LOCAL_MODEL } from '../../_shared/ollama.js';
+	import type { LocalSearch } from './local-search.svelte.js';
 
 	let {
 		text,
-		marks
+		search,
+		count
 	}: {
 		text: string;
-		/** what the model found: value as written → placeholder type */
-		marks: SvelteMap<string, TokenType>;
+		search: LocalSearch;
+		/** values only the AI found */
+		count: number;
 	} = $props();
 
-	type Phase =
-		| { kind: 'idle' }
-		| { kind: 'busy'; done: number; total: number }
-		| { kind: 'done'; searched: string; unread: number }
-		| { kind: 'error'; reason: LocalAiError['reason'] | 'failed' };
-
-	let phase = $state<Phase>({ kind: 'idle' });
 	let setupOpen = $state(false);
-	let controller: AbortController | null = null;
+	const phase = $derived(search.phase);
 
 	const status = $derived.by(() => {
 		if (phase.kind === 'busy') {
 			return m.anon_ai_busy({ n: String(phase.done + 1), total: String(phase.total) });
 		}
 		if (phase.kind === 'done') {
-			if (phase.searched !== text) return m.anon_ai_changed();
 			if (phase.unread > 0) return m.anon_ai_unread({ count: String(phase.unread) });
-			return marks.size === 0 ? m.anon_ai_none() : m.anon_ai_done({ count: String(marks.size) });
+			return count === 0 ? m.anon_ai_none() : m.anon_ai_done({ count: String(count) });
 		}
 		if (phase.kind === 'error') {
 			if (phase.reason === 'offline') {
-				return marks.size === 0 ? m.anon_ai_offline() : m.local_ai_offline();
+				return count === 0 ? m.anon_ai_offline() : m.local_ai_offline();
 			}
 			if (phase.reason === 'browser') return m.local_ai_browser();
 			if (phase.reason === 'model') {
 				const model = { model: LOCAL_MODEL };
-				return marks.size === 0 ? m.anon_ai_model(model) : m.local_ai_model(model);
+				return count === 0 ? m.anon_ai_model(model) : m.local_ai_model(model);
 			}
 			return m.anon_ai_failed();
 		}
@@ -59,53 +49,25 @@
 	});
 	const alarming = $derived(phase.kind === 'error' || (phase.kind === 'done' && phase.unread > 0));
 
-	async function search() {
-		cancel();
-		const own = new AbortController();
-		controller = own;
-		const searched = text;
-		const fresh: string[] = [];
-		phase = { kind: 'busy', done: 0, total: 1 };
-		try {
-			const unread = await searchWithLocalAi(searched, {
-				signal: own.signal,
-				onprogress: (done, total) => (phase = { kind: 'busy', done, total }),
-				onmarks: (found) => {
-					for (const [value, type] of found) {
-						if (fresh.includes(value)) continue;
-						fresh.push(value);
-						marks.set(value, type);
-					}
-				}
-			});
-			if (unread === 0 && searched === text) {
-				for (const value of [...marks.keys()]) if (!fresh.includes(value)) marks.delete(value);
-			}
-			phase = { kind: 'done', searched, unread };
-		} catch (error) {
-			if (own.signal.aborted) return;
-			const reason = error instanceof LocalAiError ? error.reason : 'failed';
-			phase = { kind: 'error', reason };
-			if (reason === 'offline' || reason === 'model') setupOpen = true;
+	async function start() {
+		await search.search(text);
+		const { phase } = search;
+		if (phase.kind === 'error' && (phase.reason === 'offline' || phase.reason === 'model')) {
+			setupOpen = true;
 		}
 	}
 
-	/** stops a running search; what it found so far stays marked */
-	export function cancel() {
-		controller?.abort();
-		controller = null;
-		phase = { kind: 'idle' };
-	}
-
-	onDestroy(() => controller?.abort());
+	onDestroy(() => search.cancel());
 </script>
 
 <div class="local-ai">
 	<div class="row">
-		{#if phase.kind === 'busy'}
-			<button type="button" class="button quiet" onclick={cancel}>{m.anon_ai_cancel()}</button>
+		{#if search.isReading}
+			<button type="button" class="button quiet" onclick={() => search.cancel()}
+				>{m.anon_ai_cancel()}</button
+			>
 		{:else}
-			<button type="button" class="button quiet" disabled={!text.trim()} onclick={search}
+			<button type="button" class="button quiet" disabled={!text.trim()} onclick={start}
 				>{m.anon_ai_search()}</button
 			>
 		{/if}

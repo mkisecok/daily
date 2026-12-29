@@ -1,11 +1,5 @@
 // ported from mkisecok/dataGuard (MIT)
 
-/**
- * sensitivity tier, drives colour and order in the findings list. `3` is
- * Art. 9 DSGVO (special categories) and the only tier in the alarm colour.
- */
-export type Tier = 0 | 1 | 2 | 3;
-
 /** one switchable detector */
 export type RuleKey =
 	| 'name'
